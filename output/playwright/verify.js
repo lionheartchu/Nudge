@@ -1,0 +1,147 @@
+async (page) => {
+  const checks = [];
+  const errors = [];
+  const externalRequests = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  page.on('request', request => { if (!request.url().startsWith('http://127.0.0.1:4173/') && !request.url().startsWith('data:')) externalRequests.push(request.url()); });
+  function assert(ok, message) { if (!ok) throw new Error(message); checks.push(message); }
+  async function amountIs(payment, cash, owed) {
+    assert(await page.locator('.payment-display .financial-amount').innerText() === `$${payment}`, `Payment is $${payment}`);
+    assert(await page.locator('.cash-kept .financial-amount').innerText() === `$${cash}`, `Cash kept is $${cash}`);
+    assert(await page.locator('.still-owed .financial-amount').innerText() === `$${owed}`, `Still owed is $${owed}`);
+  }
+  async function settle() {
+    await page.waitForFunction(() => document.getAnimations().every(animation => animation.playState !== 'running'));
+  }
+  async function screenshot(name) {
+    await settle();
+    await page.getByTestId('device-screen').screenshot({ path: `output/playwright/${name}.png` });
+  }
+  async function pageScreenshot(name) {
+    await settle();
+    await page.screenshot({ path: `output/playwright/${name}.png` });
+  }
+  async function layout(label) {
+    const result = await page.evaluate(() => {
+      const screen = document.querySelector('[data-testid="device-screen"]');
+      const frame = document.querySelector('[data-testid="phone-frame"]');
+      const bounds = screen.getBoundingClientRect();
+      const overflow = [...document.querySelectorAll('main button, main input, main h1, .cash-goal, .cash-summary, .education-note, .timeline')].filter(el => {
+        const box = el.getBoundingClientRect();
+        return box.width > 2 && (box.left < bounds.left - 1 || box.right > bounds.right + 1);
+      }).map(el => el.className || el.tagName);
+      return { viewport: { width: innerWidth, height: innerHeight }, documentWidth: document.documentElement.scrollWidth, screenWidth: screen.clientWidth, contentWidth: screen.scrollWidth, scrollHeight: screen.scrollHeight, clientHeight: screen.clientHeight, frame: frame.getBoundingClientRect().toJSON(), overflow };
+    });
+    assert(result.documentWidth <= result.viewport.width, `${label}: no page horizontal overflow`);
+    assert(result.contentWidth <= result.screenWidth, `${label}: no phone horizontal overflow`);
+    assert(result.overflow.length === 0, `${label}: controls stay within the phone`);
+    if (result.viewport.width > 480) assert(result.frame.y >= 0 && result.frame.bottom <= result.viewport.height + 1, `${label}: whole phone fits vertically`);
+    return result;
+  }
+
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await page.reload();
+  await page.getByRole('button', { name: 'Review my options' }).click();
+  await amountIs(340, 200, 145);
+  await page.getByRole('radio', { name: 'Full', exact: true }).check();
+  await amountIs(485, 55, 0);
+  assert((await page.locator('.education-body').innerText()).includes('below your $200 cash goal'), 'Full payment explains the cash-goal tradeoff');
+  await page.getByRole('radio', { name: 'Full', exact: true }).press('ArrowRight');
+  await amountIs(35, 505, 450);
+  await page.getByRole('radio', { name: 'Minimum', exact: true }).press('ArrowRight');
+  await amountIs(340, 200, 145);
+  await page.getByRole('radio', { name: 'Minimum', exact: true }).check();
+  await amountIs(35, 505, 450);
+  await page.getByRole('radio', { name: 'Custom', exact: true }).check();
+  await amountIs(340, 200, 145);
+  const slider = page.getByRole('slider', { name: 'Payment amount' });
+  await slider.press('Home');
+  await amountIs(35, 505, 450);
+  await slider.press('End');
+  await amountIs(485, 55, 0);
+  await slider.press('Home');
+  for (let i = 0; i < 5; i++) await slider.press('PageUp');
+  await amountIs(260, 280, 225);
+  await slider.press('ArrowRight');
+  await amountIs(261, 279, 224);
+  await slider.press('ArrowLeft');
+  await page.getByRole('radio', { name: 'Minimum', exact: true }).check();
+  await page.getByRole('radio', { name: 'Custom', exact: true }).check();
+  await amountIs(260, 280, 225);
+  await page.getByRole('button', { name: 'Go back' }).click();
+  await page.getByRole('button', { name: 'Review my options' }).click();
+  await amountIs(260, 280, 225);
+  await page.getByRole('button', { name: 'Use this amount' }).click();
+  assert(await page.locator('.plan-selection .financial-amount').innerText() === '$260', 'Plan saves the chosen $260');
+  assert(await page.locator('.cash-kept .financial-amount').innerText() === '$280', 'Plan keeps the same cash calculation');
+  assert(await page.locator('.still-owed .financial-amount').innerText() === '$225', 'Plan keeps the same remaining balance');
+  const reminder = page.getByRole('switch');
+  assert(await reminder.isChecked(), 'Reminder starts on');
+  await reminder.press('Space');
+  assert(!await reminder.isChecked(), 'Reminder turns off with keyboard');
+  await reminder.click();
+  assert(await reminder.isChecked(), 'Reminder turns on with pointer');
+  await page.getByRole('button', { name: 'Continue to Chase' }).click();
+  assert(await page.getByRole('dialog').isVisible(), 'Continue opens a simulated handoff');
+  assert((await page.getByRole('dialog').innerText()).includes('No payment has been made.'), 'Handoff explicitly states no payment occurred');
+  assert(page.url() === 'http://127.0.0.1:4173/', 'Handoff never navigates to a bank');
+  await page.getByRole('button', { name: 'Back to your plan' }).press('Escape');
+  assert(!await page.getByRole('dialog').isVisible(), 'Escape dismisses the modal');
+  assert(await page.getByRole('button', { name: 'Continue to Chase' }).evaluate(el => el === document.activeElement), 'Modal restores keyboard focus');
+  await page.getByRole('button', { name: 'Go back' }).click();
+  await amountIs(260, 280, 225);
+  await page.getByRole('radio', { name: 'Full', exact: true }).check();
+  await page.getByRole('button', { name: 'Use this amount' }).click();
+  assert((await page.locator('.education-body').innerText()).includes('grace-period conditions'), 'Full-payment plan uses the qualified grace-period explanation');
+  await page.getByRole('button', { name: 'Go back' }).click();
+  await slider.press('Home');
+  const rangeBox = await slider.boundingBox();
+  await slider.click({ position: { x: rangeBox.width / 2, y: rangeBox.height / 2 } });
+  await amountIs(260, 280, 225);
+  assert(await page.getByRole('radio', { name: 'Custom', exact: true }).isChecked(), 'Pointer interaction with the slider selects Custom');
+
+  await page.reload();
+  await screenshot('notice');
+  await pageScreenshot('desktop');
+  await page.getByRole('button', { name: 'Review my options' }).click();
+  await screenshot('decide');
+  await page.getByRole('button', { name: 'Use this amount' }).click();
+  await screenshot('plan');
+  await page.getByRole('button', { name: 'Continue to Chase' }).click();
+  await settle();
+  await page.getByRole('dialog').screenshot({ path: 'output/playwright/handoff.png' });
+  await page.getByRole('button', { name: 'Back to your plan' }).click();
+
+  const layouts = [];
+  for (const [width, height] of [[1440, 900], [1280, 720], [390, 844], [375, 812], [320, 568], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    await page.reload();
+    layouts.push(await layout(`Notice ${width}x${height}`));
+    if (width <= 960) await pageScreenshot(`mobile-${width}-notice`);
+    await page.getByRole('button', { name: 'Review my options' }).click();
+    layouts.push(await layout(`Decide ${width}x${height}`));
+    if (width <= 960) await pageScreenshot(`mobile-${width}-decide`);
+    await page.getByRole('button', { name: 'Use this amount' }).click();
+    layouts.push(await layout(`Plan ${width}x${height}`));
+    if (width <= 960) {
+      await pageScreenshot(`mobile-${width}-plan`);
+      await page.getByRole('button', { name: 'Continue to Chase' }).scrollIntoViewIfNeeded();
+      await pageScreenshot(`mobile-${width}-plan-bottom`);
+    }
+    await page.getByRole('button', { name: 'Continue to Chase' }).click();
+    assert(await page.getByRole('dialog').isVisible(), `Handoff reachable at ${width}x${height}`);
+    await page.getByRole('button', { name: 'Back to your plan' }).click();
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await page.getByRole('button', { name: 'Review my options' }).click();
+  assert(await page.locator('.screen-container').evaluate(el => getComputedStyle(el).animationName) === 'none', 'Reduced motion disables screen transitions');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  assert(errors.length === 0, 'No browser console errors or uncaught exceptions');
+  assert(externalRequests.length === 0, 'No external network requests or financial transactions');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.reload();
+  return { passed: checks.length, checks, layouts, consoleErrors: errors, externalRequests };
+}

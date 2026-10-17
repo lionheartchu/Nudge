@@ -1,0 +1,135 @@
+import { useEffect, useRef, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react';
+import {
+  ArrowRightIcon, ArrowSquareOutIcon, CaretLeftIcon, HouseIcon,
+  CreditCardIcon, UserIcon, InfoIcon, WifiHighIcon, CellSignalFullIcon,
+  BatteryFullIcon,
+} from '@phosphor-icons/react';
+import { demo, money, paymentSummary, type PaymentMode } from '../data';
+
+export function StatusBar() {
+  return <div className="status-bar" aria-hidden="true">
+    <span className="status-time">9:41</span>
+    <div className="dynamic-island" />
+    <div className="status-icons"><CellSignalFullIcon weight="bold" /><WifiHighIcon weight="bold" /><BatteryFullIcon weight="fill" /></div>
+  </div>;
+}
+
+export function AppHeader({ variant = 'flow', title, subtitle, onBack }: {
+  variant?: 'notice' | 'flow'; title?: string; subtitle?: string; onBack?: () => void;
+}) {
+  if (variant === 'notice') return <header className="app-header app-header--notice">
+    <span className="wordmark" aria-label="Nudge">nudge</span>
+    <button className="avatar" disabled aria-label="Profile, unavailable in this prototype" title="Profile is outside this prototype">A</button>
+  </header>;
+  return <header className="app-header app-header--flow">
+    <button className="icon-button back-button" onClick={onBack} aria-label="Go back"><CaretLeftIcon size={26} aria-hidden="true" /></button>
+    <div className="header-titles"><span className="header-title">{title}</span>{subtitle && <span className="header-subtitle">{subtitle}</span>}</div>
+  </header>;
+}
+
+export function BottomNavigation() {
+  return <nav className="bottom-navigation" aria-label="Main navigation">
+    <button className="nav-item is-active" aria-current="page" aria-label="Home"><HouseIcon weight="fill" aria-hidden="true" /><span>Home</span></button>
+    <button className="nav-item" disabled title="Accounts is outside this prototype"><CreditCardIcon weight="light" aria-hidden="true" /><span>Accounts</span></button>
+    <button className="nav-item" disabled title="Profile is outside this prototype"><UserIcon weight="light" aria-hidden="true" /><span>Profile</span></button>
+  </nav>;
+}
+
+export function PrimaryButton({ children, icon = 'arrow', className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { icon?: 'arrow' | 'external' }) {
+  const Icon = icon === 'external' ? ArrowSquareOutIcon : ArrowRightIcon;
+  return <button className={`primary-button ${className}`} {...props}><span>{children}</span><Icon size={25} weight="light" aria-hidden="true" /></button>;
+}
+
+export function SecondaryButton({ children, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return <button className="secondary-button" {...props}>{children}</button>;
+}
+
+export function RoundedCard({ children, variant = 'surface', className = '' }: {
+  children: ReactNode; variant?: 'surface' | 'sheet' | 'mint' | 'lavender' | 'neutral'; className?: string;
+}) {
+  return <div className={`rounded-card rounded-card--${variant} ${className}`}>{variant === 'sheet' && <div className="sheet-handle" aria-hidden="true" />}{children}</div>;
+}
+
+export function StatusBadge({ children }: { children: ReactNode }) {
+  return <span className="status-badge">{children}</span>;
+}
+
+export function FinancialAmount({ amount, size = 'hero', className = '' }: {
+  amount: number; size?: 'hero' | 'statement' | 'inline'; className?: string;
+}) {
+  return <span className={`financial-amount financial-amount--${size} ${className}`}>{money(amount)}</span>;
+}
+
+export function AccountRow({ label, amount, className = '' }: { label: string; amount: number; className?: string }) {
+  return <div className={`account-row ${className}`}><span>{label}</span><FinancialAmount amount={amount} size="inline" /></div>;
+}
+
+export function Timeline() {
+  return <div className="timeline" aria-label={`Bill due ${demo.dueDate}, payday ${demo.payday}`}>
+    <div className="timeline-line" aria-hidden="true"><span /><span /></div>
+    <div className="timeline-labels"><span>{demo.dueDate} · Bill due</span><span>{demo.payday} · Payday</span></div>
+  </div>;
+}
+
+const modes: { value: PaymentMode; label: string }[] = [
+  { value: 'full', label: 'Full' }, { value: 'minimum', label: 'Minimum' }, { value: 'custom', label: 'Custom' },
+];
+
+export function SegmentedControl({ value, onChange }: { value: PaymentMode; onChange: (mode: PaymentMode) => void }) {
+  return <fieldset className="segmented-control">
+    <legend className="sr-only">Payment option</legend>
+    {modes.map(mode => <label className={`segment ${value === mode.value ? 'is-selected' : ''}`} key={mode.value}>
+      <input type="radio" name="payment-mode" value={mode.value} checked={value === mode.value} onChange={() => onChange(mode.value)} />
+      <span>{mode.label}</span>
+    </label>)}
+  </fieldset>;
+}
+
+export function AmountSlider({ value, onChange }: { value: number; onChange: (amount: number) => void }) {
+  const progress = (value - demo.minimumPayment) / (demo.statementBalance - demo.minimumPayment) * 100;
+  return <div className="amount-slider">
+    <label htmlFor="payment-amount" className="sr-only">Payment amount</label>
+    <input id="payment-amount" type="range" min={demo.minimumPayment} max={demo.statementBalance} step="1" value={value}
+      aria-valuetext={`${money(value)} payment, ${money(demo.checkingBalance - value)} cash kept, ${money(demo.statementBalance - value)} still owed`}
+      onChange={event => onChange(Number(event.target.value))} style={{ '--range-progress': `${progress}%` } as CSSProperties} />
+    <div className="slider-endpoints" aria-hidden="true"><span>{money(demo.minimumPayment)}</span><span>{money(demo.statementBalance)}</span></div>
+  </div>;
+}
+
+export function CashSummary({ amount, variant = 'columns' }: { amount: number; variant?: 'columns' | 'rows' }) {
+  const { cashKept, stillOwed } = paymentSummary(amount);
+  return <div className={`cash-summary cash-summary--${variant}`}>
+    <div className="cash-kept"><FinancialAmount amount={cashKept} size="inline" /><span>Cash kept</span></div>
+    <div className="still-owed"><FinancialAmount amount={stillOwed} size="inline" /><span>Still owed</span></div>
+  </div>;
+}
+
+export function EducationNote({ title, children, compact = false }: { title?: string; children: ReactNode; compact?: boolean }) {
+  return <RoundedCard variant={compact ? 'neutral' : 'lavender'} className={`education-note ${compact ? 'education-note--compact' : ''}`}>
+    <InfoIcon weight="fill" className="info-icon" aria-hidden="true" />
+    <div>{title && <p className="education-title">{title}</p>}<p className="education-body">{children}</p></div>
+  </RoundedCard>;
+}
+
+export function ToggleSwitch({ checked, onChange }: { checked: boolean; onChange: (checked: boolean) => void }) {
+  return <label className="toggle-switch">
+    <input type="checkbox" role="switch" aria-label={`Review after payday, ${demo.payday}`} checked={checked} onChange={event => onChange(event.target.checked)} />
+    <span className="toggle-track" aria-hidden="true"><span /></span>
+  </label>;
+}
+
+export function HandoffDialog({ open, amount, reminder, onClose }: { open: boolean; amount: number; reminder: boolean; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (open && !dialog.current?.open) dialog.current?.showModal();
+    if (!open && dialog.current?.open) dialog.current?.close();
+  }, [open]);
+  return <dialog ref={dialog} className="handoff-dialog" aria-labelledby="handoff-title" aria-describedby="handoff-description" onClose={onClose}>
+    <span className="handoff-label">Simulated handoff</span>
+    <h2 id="handoff-title">Your next step is in Chase</h2>
+    <p id="handoff-description">You chose to pay <strong>{money(amount)}</strong> by {demo.dueDate}. In a connected product, you would review and complete the payment in Chase.</p>
+    <RoundedCard variant="lavender"><p><strong>No payment has been made.</strong><br />This preview doesn’t open your bank or send money.</p></RoundedCard>
+    <p className="handoff-reminder">{reminder ? `Your ${demo.payday} reminder is on for this preview only. No notification has been scheduled.` : 'Your review reminder is off.'}</p>
+    <SecondaryButton onClick={() => dialog.current?.close()}>Back to your plan</SecondaryButton>
+  </dialog>;
+}

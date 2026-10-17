@@ -1,0 +1,533 @@
+{
+  "passed": 128,
+  "checks": [
+    "Payment is $340",
+    "Cash kept is $200",
+    "Still owed is $145",
+    "Payment is $485",
+    "Cash kept is $55",
+    "Still owed is $0",
+    "Full payment explains the cash-goal tradeoff",
+    "Payment is $35",
+    "Cash kept is $505",
+    "Still owed is $450",
+    "Payment is $340",
+    "Cash kept is $200",
+    "Still owed is $145",
+    "Payment is $35",
+    "Cash kept is $505",
+    "Still owed is $450",
+    "Payment is $340",
+    "Cash kept is $200",
+    "Still owed is $145",
+    "Payment is $35",
+    "Cash kept is $505",
+    "Still owed is $450",
+    "Payment is $485",
+    "Cash kept is $55",
+    "Still owed is $0",
+    "Payment is $260",
+    "Cash kept is $280",
+    "Still owed is $225",
+    "Payment is $261",
+    "Cash kept is $279",
+    "Still owed is $224",
+    "Payment is $260",
+    "Cash kept is $280",
+    "Still owed is $225",
+    "Payment is $260",
+    "Cash kept is $280",
+    "Still owed is $225",
+    "Plan saves the chosen $260",
+    "Plan keeps the same cash calculation",
+    "Plan keeps the same remaining balance",
+    "Reminder starts on",
+    "Reminder turns off with keyboard",
+    "Reminder turns on with pointer",
+    "Continue opens a simulated handoff",
+    "Handoff explicitly states no payment occurred",
+    "Handoff never navigates to a bank",
+    "Escape dismisses the modal",
+    "Modal restores keyboard focus",
+    "Payment is $260",
+    "Cash kept is $280",
+    "Still owed is $225",
+    "Full-payment plan uses the qualified grace-period explanation",
+    "Payment is $260",
+    "Cash kept is $280",
+    "Still owed is $225",
+    "Pointer interaction with the slider selects Custom",
+    "Notice 1440x900: no page horizontal overflow",
+    "Notice 1440x900: no phone horizontal overflow",
+    "Notice 1440x900: controls stay within the phone",
+    "Notice 1440x900: whole phone fits vertically",
+    "Decide 1440x900: no page horizontal overflow",
+    "Decide 1440x900: no phone horizontal overflow",
+    "Decide 1440x900: controls stay within the phone",
+    "Decide 1440x900: whole phone fits vertically",
+    "Plan 1440x900: no page horizontal overflow",
+    "Plan 1440x900: no phone horizontal overflow",
+    "Plan 1440x900: controls stay within the phone",
+    "Plan 1440x900: whole phone fits vertically",
+    "Handoff reachable at 1440x900",
+    "Notice 1280x720: no page horizontal overflow",
+    "Notice 1280x720: no phone horizontal overflow",
+    "Notice 1280x720: controls stay within the phone",
+    "Notice 1280x720: whole phone fits vertically",
+    "Decide 1280x720: no page horizontal overflow",
+    "Decide 1280x720: no phone horizontal overflow",
+    "Decide 1280x720: controls stay within the phone",
+    "Decide 1280x720: whole phone fits vertically",
+    "Plan 1280x720: no page horizontal overflow",
+    "Plan 1280x720: no phone horizontal overflow",
+    "Plan 1280x720: controls stay within the phone",
+    "Plan 1280x720: whole phone fits vertically",
+    "Handoff reachable at 1280x720",
+    "Notice 390x844: no page horizontal overflow",
+    "Notice 390x844: no phone horizontal overflow",
+    "Notice 390x844: controls stay within the phone",
+    "Decide 390x844: no page horizontal overflow",
+    "Decide 390x844: no phone horizontal overflow",
+    "Decide 390x844: controls stay within the phone",
+    "Plan 390x844: no page horizontal overflow",
+    "Plan 390x844: no phone horizontal overflow",
+    "Plan 390x844: controls stay within the phone",
+    "Handoff reachable at 390x844",
+    "Notice 375x812: no page horizontal overflow",
+    "Notice 375x812: no phone horizontal overflow",
+    "Notice 375x812: controls stay within the phone",
+    "Decide 375x812: no page horizontal overflow",
+    "Decide 375x812: no phone horizontal overflow",
+    "Decide 375x812: controls stay within the phone",
+    "Plan 375x812: no page horizontal overflow",
+    "Plan 375x812: no phone horizontal overflow",
+    "Plan 375x812: controls stay within the phone",
+    "Handoff reachable at 375x812",
+    "Notice 320x568: no page horizontal overflow",
+    "Notice 320x568: no phone horizontal overflow",
+    "Notice 320x568: controls stay within the phone",
+    "Decide 320x568: no page horizontal overflow",
+    "Decide 320x568: no phone horizontal overflow",
+    "Decide 320x568: controls stay within the phone",
+    "Plan 320x568: no page horizontal overflow",
+    "Plan 320x568: no phone horizontal overflow",
+    "Plan 320x568: controls stay within the phone",
+    "Handoff reachable at 320x568",
+    "Notice 844x390: no page horizontal overflow",
+    "Notice 844x390: no phone horizontal overflow",
+    "Notice 844x390: controls stay within the phone",
+    "Notice 844x390: whole phone fits vertically",
+    "Decide 844x390: no page horizontal overflow",
+    "Decide 844x390: no phone horizontal overflow",
+    "Decide 844x390: controls stay within the phone",
+    "Decide 844x390: whole phone fits vertically",
+    "Plan 844x390: no page horizontal overflow",
+    "Plan 844x390: no phone horizontal overflow",
+    "Plan 844x390: controls stay within the phone",
+    "Plan 844x390: whole phone fits vertically",
+    "Handoff reachable at 844x390",
+    "Reduced motion disables screen transitions",
+    "No browser console errors or uncaught exceptions",
+    "No external network requests or financial transactions"
+  ],
+  "layouts": [
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "documentWidth": 1440,
+      "screenWidth": 390,
+      "contentWidth": 390,
+      "scrollHeight": 890,
+      "clientHeight": 890,
+      "frame": {
+        "x": 527.546875,
+        "y": 24,
+        "width": 384.894775390625,
+        "height": 852,
+        "top": 24,
+        "right": 912.441650390625,
+        "bottom": 876,
+        "left": 527.546875
+      },
+      "overflow": []
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "documentWidth": 1440,
+      "screenWidth": 390,
+      "contentWidth": 390,
+      "scrollHeight": 890,
+      "clientHeight": 890,
+      "frame": {
+        "x": 527.546875,
+        "y": 24,
+        "width": 384.894775390625,
+        "height": 852,
+        "top": 24,
+        "right": 912.441650390625,
+        "bottom": 876,
+        "left": 527.546875
+      },
+      "overflow": []
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "documentWidth": 1440,
+      "screenWidth": 390,
+      "contentWidth": 390,
+      "scrollHeight": 890,
+      "clientHeight": 890,
+      "frame": {
+        "x": 527.546875,
+        "y": 24,
+        "width": 384.894775390625,
+        "height": 852,
+        "top": 24,
+        "right": 912.441650390625,
+        "bottom": 876,
+        "left": 527.546875
+      },
+      "overflow": []
+    },
+    {
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "documentWidth": 1280,
+      "screenWidth": 390,
+      "contentWidth": 390,
+      "scrollHeight": 890,
+      "clientHeight": 890,
+      "frame": {
+        "x": 488.203125,
+        "y": 24,
+        "width": 303.5789794921875,
+        "height": 672,
+        "top": 24,
+        "right": 791.7821044921875,
+        "bottom": 696,
+        "left": 488.203125
+      },
+      "overflow": []
+    },
+    {
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "documentWidth": 1280,
+      "screenWidth": 390,
+      "contentWidth": 390,
+      "scrollHeight": 890,
+      "clientHeight": 890,
+      "frame": {
+        "x": 488.203125,
+        "y": 24,
+        "width": 303.5789794921875,
+        "height": 672,
+        "top": 24,
+        "right": 791.7821044921875,
+        "bottom": 696,
+        "left": 488.203125
+      },
+      "overflow": []
+    },
+    {
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "documentWidth": 1280,
+      "screenWidth": 390,
+      "contentWidth": 390,
+      "scrollHeight": 890,
+      "clientHeight": 890,
+      "frame": {
+        "x": 488.203125,
+        "y": 24,
+        "width": 303.5789794921875,
+        "height": 672,
+        "top": 24,
+        "right": 791.7821044921875,
+        "bottom": 696,
+        "left": 488.203125
+      },
+      "overflow": []
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "documentWidth": 390,
+      "screenWidth": 390,
+      "contentWidth": 390,
+      "scrollHeight": 844,
+      "clientHeight": 844,
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "top": 0,
+        "right": 390,
+        "bottom": 844,
+        "left": 0
+      },
+      "overflow": []
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "documentWidth": 390,
+      "screenWidth": 390,
+      "contentWidth": 390,
+      "scrollHeight": 844,
+      "clientHeight": 844,
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "top": 0,
+        "right": 390,
+        "bottom": 844,
+        "left": 0
+      },
+      "overflow": []
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "documentWidth": 390,
+      "screenWidth": 390,
+      "contentWidth": 390,
+      "scrollHeight": 844,
+      "clientHeight": 844,
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "top": 0,
+        "right": 390,
+        "bottom": 844,
+        "left": 0
+      },
+      "overflow": []
+    },
+    {
+      "viewport": {
+        "width": 375,
+        "height": 812
+      },
+      "documentWidth": 375,
+      "screenWidth": 375,
+      "contentWidth": 375,
+      "scrollHeight": 843,
+      "clientHeight": 812,
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "width": 375,
+        "height": 812,
+        "top": 0,
+        "right": 375,
+        "bottom": 812,
+        "left": 0
+      },
+      "overflow": []
+    },
+    {
+      "viewport": {
+        "width": 375,
+        "height": 812
+      },
+      "documentWidth": 375,
+      "screenWidth": 375,
+      "contentWidth": 375,
+      "scrollHeight": 842,
+      "clientHeight": 812,
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "width": 375,
+        "height": 812,
+        "top": 0,
+        "right": 375,
+        "bottom": 812,
+        "left": 0
+      },
+      "overflow": []
+    },
+    {
+      "viewport": {
+        "width": 375,
+        "height": 812
+      },
+      "documentWidth": 375,
+      "screenWidth": 375,
+      "contentWidth": 375,
+      "scrollHeight": 842,
+      "clientHeight": 812,
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "width": 375,
+        "height": 812,
+        "top": 0,
+        "right": 375,
+        "bottom": 812,
+        "left": 0
+      },
+      "overflow": []
+    },
+    {
+      "viewport": {
+        "width": 320,
+        "height": 568
+      },
+      "documentWidth": 320,
+      "screenWidth": 320,
+      "contentWidth": 320,
+      "scrollHeight": 821,
+      "clientHeight": 568,
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "width": 320,
+        "height": 568,
+        "top": 0,
+        "right": 320,
+        "bottom": 568,
+        "left": 0
+      },
+      "overflow": []
+    },
+    {
+      "viewport": {
+        "width": 320,
+        "height": 568
+      },
+      "documentWidth": 320,
+      "screenWidth": 320,
+      "contentWidth": 320,
+      "scrollHeight": 868,
+      "clientHeight": 568,
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "width": 320,
+        "height": 568,
+        "top": 0,
+        "right": 320,
+        "bottom": 568,
+        "left": 0
+      },
+      "overflow": []
+    },
+    {
+      "viewport": {
+        "width": 320,
+        "height": 568
+      },
+      "documentWidth": 320,
+      "screenWidth": 320,
+      "contentWidth": 320,
+      "scrollHeight": 830,
+      "clientHeight": 568,
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "width": 320,
+        "height": 568,
+        "top": 0,
+        "right": 320,
+        "bottom": 568,
+        "left": 0
+      },
+      "overflow": []
+    },
+    {
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "documentWidth": 844,
+      "screenWidth": 480,
+      "contentWidth": 480,
+      "scrollHeight": 843,
+      "clientHeight": 390,
+      "frame": {
+        "x": 182,
+        "y": 0,
+        "width": 480,
+        "height": 390,
+        "top": 0,
+        "right": 662,
+        "bottom": 390,
+        "left": 182
+      },
+      "overflow": []
+    },
+    {
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "documentWidth": 844,
+      "screenWidth": 480,
+      "contentWidth": 480,
+      "scrollHeight": 823,
+      "clientHeight": 390,
+      "frame": {
+        "x": 182,
+        "y": 0,
+        "width": 480,
+        "height": 390,
+        "top": 0,
+        "right": 662,
+        "bottom": 390,
+        "left": 182
+      },
+      "overflow": []
+    },
+    {
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "documentWidth": 844,
+      "screenWidth": 480,
+      "contentWidth": 480,
+      "scrollHeight": 842,
+      "clientHeight": 390,
+      "frame": {
+        "x": 182,
+        "y": 0,
+        "width": 480,
+        "height": 390,
+        "top": 0,
+        "right": 662,
+        "bottom": 390,
+        "left": 182
+      },
+      "overflow": []
+    }
+  ],
+  "consoleErrors": [],
+  "externalRequests": []
+}

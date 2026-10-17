@@ -1,0 +1,123 @@
+# Nudge visual and interaction verification
+
+**final result: passed**
+
+Verified on October 16, 2026. The final production build and 128 Playwright assertions pass. The rendered three-screen flow was compared with the supplied image, including focused regions. No actionable P0/P1/P2 issue remains within the requested prototype scope. Small differences and untested environments are listed below.
+
+## Evidence and normalization
+
+- Visual source: `assets/Three-Screen Mockup.png`, 1536 × 1024 pixels.
+- Source interiors: Notice `(94,45)–(501,977)`; Decide `(564,45)–(974,977)`; Plan `(1034,45)–(1443,977)`. Each is normalized to 390 × 890 for comparison, excluding most photographic device hardware.
+- Implementation: `http://127.0.0.1:4173/`, Chrome driven by Playwright CLI. Reference-sized captures use a 1440 × 1100 browser viewport and an unscaled 390 × 890 CSS device screen, at one screenshot pixel per CSS pixel.
+- Matched state: $340 payment, $200 cash kept, $145 still owed, Custom selected, reminder enabled.
+- Captures wait for transitions to finish. The final mobile Plan capture includes the status bar and back button at the document top.
+
+| Screen | Final render | Full comparison | Focused comparison |
+| --- | --- | --- | --- |
+| Notice | [notice.png](output/playwright/notice.png) | [notice-comparison.png](output/playwright/notice-comparison.png) | [notice-detail-comparison.png](output/playwright/notice-detail-comparison.png) |
+| Decide | [decide.png](output/playwright/decide.png) | [decide-comparison.png](output/playwright/decide-comparison.png) | [decide-detail-comparison.png](output/playwright/decide-detail-comparison.png) |
+| Plan | [plan.png](output/playwright/plan.png) | [plan-comparison.png](output/playwright/plan-comparison.png) | [plan-detail-comparison.png](output/playwright/plan-detail-comparison.png) |
+
+Additional evidence: [three-screen overview](output/playwright/three-screens.png), [desktop presentation](output/playwright/desktop.png), [handoff](output/playwright/handoff.png), and [machine-readable verification results](output/playwright/verification.json).
+
+## Comparison history
+
+### First render — corrections required
+
+- **P2, Notice vertical rhythm:** the first sheet and its main action sat roughly 10–20px below the normalized source. Reduced the Notice header and introduction spacing, tightened the account-title spacing, and adjusted the checking-row padding.
+- **P2, Decide vertical rhythm:** the cash summary and action were approximately 20–25px too low. Reduced the amount/slider gaps, aligned the flow gutters, and tightened the qualification note's bottom spacing.
+- **P2, header color distribution:** the gradient was sized to the entire long screen, leaving the visible header too lavender. Limited it to a 300px header region and restricted the curved sheen to Notice.
+
+Initial evidence is retained as `output/playwright/*-comparison-initial.png`. Revised evidence is in the comparison table above. The major regions now retain the reference's sequence, relative proportions, alignment, and visual hierarchy.
+
+### Responsive verification — corrections required
+
+- **P2, first-paint desktop fit:** phone scaling initially ran after paint, allowing a brief oversized frame. Moved sizing to a layout effect. The final viewport checks confirm the entire phone fits at 1440 × 900 and 1280 × 720.
+- **P2, mobile and landscape usability:** a fixed 890px minimum height unnecessarily pushed mobile navigation below the viewport, while landscape scaled controls too small. Added compact mobile spacing and a centered, unscaled landscape presentation. All three screens now fit at 390 × 844; smaller viewports scroll normally.
+- **Capture validity:** one early mobile Plan screenshot omitted the top chrome even though DOM scroll and geometry checks showed no persistent clipping. Recaptured after waiting for transitions to settle and verified `scrollY = 0`, phone scroll = 0, and status-bar top = 0. The final screenshots replace the transient captures.
+
+## Required fidelity surfaces
+
+| Surface | Result and evidence |
+| --- | --- |
+| Fonts / typography | System-native sans-serif retained, with large financial amounts, a two-line Notice headline, and lower-emphasis lavender labels. Headline sizes/tracking were adjusted after comparison. Glyph shapes and some line breaks differ slightly from the raster, as expected without source-font metadata. |
+| Spacing / layout | Sheet start positions, content gutters, large amounts, timeline, summaries, notes, and primary actions follow the source. The 390 × 890 desktop screen preserves its proportions; compact mobile spacing keeps controls reachable. |
+| Colors / tokens | Sampled mint, lavender, and action-purple inform the centralized palette. Navy text, mint cash surfaces, lavender education, orange deadline, restrained header gradients, and purple actions are retained. The source has subtle photographic/raster texture that is intentionally absent from clean HTML/CSS. |
+| Assets / image quality | The screenshot is never used as interface content. The Chase mark is an existing locally bundled vector. Standard Phosphor icons replace only ordinary UI icons. The supplied separate Nudge logo remains unchanged in assets; the screen wordmark is live text. |
+| Copy / content | Dates, balances, goal, labels, primary actions, and navigation copy follow the brief. Late-fee and grace-period language is appropriately qualified. Full/minimum explanations update with the amount; the extra handoff explicitly states that no payment occurred. |
+
+## Interaction checks actually run
+
+The script is `output/playwright/verify.js`; the final result is **128 assertions passed**.
+
+- Full, Minimum, and Custom selection, including native radio-group arrow-key navigation.
+- Slider Home/End, Page Up, one-dollar arrow changes, and pointer selection.
+- Default, minimum, full, and intermediate values:
+
+| Payment | Cash kept | Still owed | Result |
+| --- | --- | --- | --- |
+| $35 | $505 | $450 | Passed |
+| $260 | $280 | $225 | Passed |
+| $261 | $279 | $224 | Passed |
+| $340 | $200 | $145 | Passed |
+| $485 | $55 | $0 | Passed |
+
+- Custom restores the last custom amount; leaving and returning to Decide retains it.
+- Use this amount saves the selected amount and consistent balances to Plan.
+- Full payment explains the cash-goal tradeoff and uses qualified grace-period copy.
+- Reminder switches off with Space and on with a pointer.
+- Continue to Chase opens only the local simulated handoff. Escape closes it and restores focus to the originating button.
+- Handoff stays on the same local URL. **Zero external network requests**, **zero console errors**, and **zero uncaught exceptions** were recorded during the final run.
+- Reduced-motion preference disables the screen transition.
+
+## Responsive checks actually run
+
+| Browser viewport | Result |
+| --- | --- |
+| 1440 × 1100 | Unscaled 390 × 890 screenshot comparison; all three screens captured |
+| 1440 × 900 | Whole phone visible; no horizontal overflow; complete flow reachable |
+| 1280 × 720 | Whole phone visible; no horizontal overflow; complete flow reachable |
+| 390 × 844 | All three screens fit without vertical or horizontal overflow |
+| 375 × 812 | No horizontal overflow; short vertical scrolling preserves readable controls |
+| 320 × 568 | No horizontal overflow; narrow text reflows; bottom actions and handoff reachable by scrolling |
+| 844 × 390 | Readable centered landscape layout; vertical scrolling; handoff reachable |
+
+Mobile captures use `output/playwright/mobile-{width}-{notice,decide,plan}.png`; bottom-of-Plan captures use `mobile-{width}-plan-bottom.png`. Controls were checked against phone bounds, and the complete handoff was exercised at every listed responsive viewport.
+
+## Build and preview
+
+- `npm run build`: passed, including TypeScript compilation and the Vite production bundle.
+- Browser-rendered interaction and visual checks: passed in Chrome.
+- In-app HTTP preview opened successfully and reported no error-level console logs.
+- Local server: `http://127.0.0.1:4173/`. The sandbox initially rejected the bind; the authorized local-server launch succeeded. A later sandboxed curl failure did not establish a server outage; the running server and browser preview were verified separately.
+- Direct `file://` browsing is not the application entry point. The in-app browser rejected that protocol; the supported Vite HTTP preview is provided instead.
+
+## Finish review
+
+**disposition: ship** — self-review of the requested prototype scope.
+
+An independent finish-review agent was attempted but returned an account usage-limit error before reviewing. This report substitutes a fresh in-thread visual and source review; it does not claim independent approval. The user-specified minimal project, provided mockup, native font, and documentation locations take precedence over generic design-workflow scaffolding.
+
+- **Persistence:** the requested design-system document, tokens, reusable components, project rules, README, screenshots, and verification record exist.
+- **Fidelity:** screen topology, hierarchy, palette, copy/data, rounded surfaces, and primary actions match the provided product. Device hardware, native-font glyphs, standard icon variants, compact mobile spacing, qualified financial copy, and the simulated handoff are documented adaptations.
+- **Ceiling:** the supplied visual direction is retained. No redesign, mascot, unrelated dashboard, or additional service has been introduced.
+- **Material fixes:** none outstanding within this scope after the documented corrections and final captures.
+- **Keep:** preserve the calm purple/navy/mint system, user-controlled choice, and explicit separation between a plan and a completed payment.
+
+## Limitations and intentional differences
+
+- This is a concept prototype: peripheral navigation and the cash-goal editor are disabled, reminder state is not a scheduled notification, and the handoff never opens a bank.
+- P3 visual differences remain in standard icon shapes, native system-font rendering, minor gradient contours, and a few pixels of spacing. The slider intentionally uses the correct numeric position rather than the mockup's approximate thumb placement.
+- The light lavender secondary text is retained for visual fidelity. Full WCAG contrast compliance is not claimed.
+- Safari, Firefox, physical iOS/Android devices, screen readers, and large text/zoom settings were not tested. Verification covers the recorded Chromium viewports, pointer/keyboard interactions, and reduced motion.
+- No deployment, commit, or push was performed.
+
+## Implementation checklist
+
+- [x] Documented system and centralized semantic tokens
+- [x] All requested reusable components
+- [x] Three implemented screens with consistent calculations
+- [x] Functional payment controls, back navigation, reminder, and simulated handoff
+- [x] Rendered reference comparisons and corrected material differences
+- [x] Desktop, mobile, narrow, and landscape checks
+- [x] Final screenshots, README, AGENTS.md, and verification evidence
