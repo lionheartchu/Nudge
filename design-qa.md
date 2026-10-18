@@ -92,6 +92,13 @@ Mobile captures use `output/playwright/mobile-{width}-{notice,decide,plan}.png`;
 - Local server: `http://127.0.0.1:4173/`. The sandbox initially rejected the bind; the authorized local-server launch succeeded. A later sandboxed curl failure did not establish a server outage; the running server and browser preview were verified separately.
 - Direct `file://` browsing is not the application entry point. The in-app browser rejected that protocol; the supported Vite HTTP preview is provided instead.
 
+## Visual regression baseline
+
+`output/playwright/baseline/` holds the approved screenshots: Notice, Decide at $35 / $340 / $485, Plan, and the handoff dialog, at 390 × 844 and 374 × 812 (2× device scale). At 374px, screens that scroll also get a scrolled-to-bottom capture. `output/playwright/capture.mjs` produces a new set and `output/playwright/diff.mjs` compares two sets pixel by pixel; usage is in each script's header.
+
+- **Software rendering is required.** `capture.mjs` launches Chrome with `--disable-gpu --disable-gpu-rasterization --force-color-profile=srgb --disable-lcd-text` and reduced motion. With GPU rasterization, two captures of the same code differed by 54,026 px of gradient-dithering noise on the 374px Notice screen. With software rendering, three repeat captures were pixel-identical.
+- **Phase 1 consolidation (October 18, 2026):** token and component consolidation was verified as zero visual change. All 16 captures were pixel-identical before and after (threshold 0). The 128 `verify.js` assertions still passed, with no console errors and no external requests.
+
 ## Finish review
 
 **disposition: ship** — self-review of the requested prototype scope.

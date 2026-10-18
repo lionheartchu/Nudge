@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ElementType, type HTMLAttributes, type ReactNode, type Ref } from 'react';
 import {
   ArrowRightIcon, ArrowSquareOutIcon, CaretLeftIcon, HouseIcon,
   CreditCardIcon, UserIcon, InfoIcon, WifiHighIcon, CellSignalFullIcon,
@@ -14,15 +14,57 @@ export function StatusBar() {
   </div>;
 }
 
+export function PhoneFrame({ screenRef, children }: { screenRef: Ref<HTMLDivElement>; children: ReactNode }) {
+  const [scale, setScale] = useState(1);
+
+  useLayoutEffect(() => {
+    function resize() {
+      const style = getComputedStyle(document.documentElement);
+      const width = parseFloat(style.getPropertyValue('--phone-width'));
+      const height = parseFloat(style.getPropertyValue('--phone-height'));
+      const bezel = parseFloat(style.getPropertyValue('--phone-bezel'));
+      setScale(Math.min(1, (window.innerHeight - 48) / (height + bezel * 2), (window.innerWidth - 48) / (width + bezel * 2)));
+    }
+    resize();
+    window.addEventListener('resize', resize);
+    return () => window.removeEventListener('resize', resize);
+  }, []);
+
+  return <div className="phone-space" style={{ '--phone-scale': scale } as CSSProperties}>
+    <div className="phone-frame" data-testid="phone-frame">
+      <div className="phone-screen" data-testid="device-screen" ref={screenRef}>
+        <div className="app-surface">
+          <StatusBar />
+          {children}
+          <div className="home-indicator" aria-hidden="true"><span /></div>
+        </div>
+      </div>
+    </div>
+  </div>;
+}
+
+type IconCircleProps = {
+  size: 'xsmall' | 'small' | 'medium' | 'large' | 'tile'; tone: 'surface' | 'neutral' | 'outline'; as?: 'div' | 'button'; disabled?: boolean;
+} & HTMLAttributes<HTMLElement>;
+
+export function IconCircle({ size, tone, as = 'div', className = '', children, ...props }: IconCircleProps) {
+  const Tag: ElementType = as;
+  return <Tag className={`icon-circle icon-circle--${size} icon-circle--${tone} ${className}`} {...props}>{children}</Tag>;
+}
+
+export function Eyebrow({ children }: { children: ReactNode }) {
+  return <p className="eyebrow">{children}</p>;
+}
+
 export function AppHeader({ variant = 'flow', title, subtitle, onBack }: {
   variant?: 'notice' | 'flow'; title?: string; subtitle?: string; onBack?: () => void;
 }) {
   if (variant === 'notice') return <header className="app-header app-header--notice">
     <span className="wordmark" aria-label="Nudge">nudge</span>
-    <button className="avatar" disabled aria-label="Profile, unavailable in this prototype" title="Profile is outside this prototype">A</button>
+    <IconCircle as="button" size="small" tone="surface" className="avatar" disabled aria-label="Profile, unavailable in this prototype" title="Profile is outside this prototype">A</IconCircle>
   </header>;
   return <header className="app-header app-header--flow">
-    <button className="icon-button back-button" onClick={onBack} aria-label="Go back"><CaretLeftIcon size={26} aria-hidden="true" /></button>
+    <button className="icon-button back-button" onClick={onBack} aria-label="Go back"><CaretLeftIcon aria-hidden="true" /></button>
     <div className="header-titles"><span className="header-title">{title}</span>{subtitle && <span className="header-subtitle">{subtitle}</span>}</div>
   </header>;
 }
@@ -37,7 +79,7 @@ export function BottomNavigation() {
 
 export function PrimaryButton({ children, icon = 'arrow', className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { icon?: 'arrow' | 'external' }) {
   const Icon = icon === 'external' ? ArrowSquareOutIcon : ArrowRightIcon;
-  return <button className={`primary-button ${className}`} {...props}><span>{children}</span><Icon size={25} weight="light" aria-hidden="true" /></button>;
+  return <button className={`primary-button ${className}`} {...props}><span>{children}</span><Icon weight="light" aria-hidden="true" /></button>;
 }
 
 export function SecondaryButton({ children, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
@@ -60,8 +102,14 @@ export function FinancialAmount({ amount, size = 'hero', className = '' }: {
   return <span className={`financial-amount financial-amount--${size} ${className}`}>{money(amount)}</span>;
 }
 
-export function AccountRow({ label, amount, className = '' }: { label: string; amount: number; className?: string }) {
-  return <div className={`account-row ${className}`}><span>{label}</span><FinancialAmount amount={amount} size="inline" /></div>;
+export function ListRow({ label, detail, icon, trailing, className = '' }: {
+  label: ReactNode; detail?: ReactNode; icon?: ReactNode; trailing?: ReactNode; className?: string;
+}) {
+  return <div className={`list-row ${className}`}>
+    {icon}
+    <div className="list-row-text"><span className="list-row-label">{label}</span>{detail && <span className="list-row-detail">{detail}</span>}</div>
+    {trailing && <div className="list-row-trailing">{trailing}</div>}
+  </div>;
 }
 
 export function Timeline() {
@@ -87,10 +135,11 @@ export function SegmentedControl({ value, onChange }: { value: PaymentMode; onCh
 
 export function AmountSlider({ value, onChange }: { value: number; onChange: (amount: number) => void }) {
   const progress = (value - demo.minimumPayment) / (demo.statementBalance - demo.minimumPayment) * 100;
+  const { cashKept, stillOwed } = paymentSummary(value);
   return <div className="amount-slider">
     <label htmlFor="payment-amount" className="sr-only">Payment amount</label>
     <input id="payment-amount" type="range" min={demo.minimumPayment} max={demo.statementBalance} step="1" value={value}
-      aria-valuetext={`${money(value)} payment, ${money(demo.checkingBalance - value)} cash kept, ${money(demo.statementBalance - value)} still owed`}
+      aria-valuetext={`${money(value)} payment, ${money(cashKept)} cash kept, ${money(stillOwed)} still owed`}
       onChange={event => onChange(Number(event.target.value))} style={{ '--range-progress': `${progress}%` } as CSSProperties} />
     <div className="slider-endpoints" aria-hidden="true"><span>{money(demo.minimumPayment)}</span><span>{money(demo.statementBalance)}</span></div>
   </div>;

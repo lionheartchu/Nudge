@@ -29,8 +29,19 @@
   --color-stage-light: #555553;
   --color-icon-dark: #2b2b38;
   --color-scrim: rgb(12 11 45 / 22%);
-  --gradient-header: linear-gradient(125deg, #f9f6ff 4%, #ebe8ff 44%, #d6f2ef 100%);
-  --gradient-header-sheen: linear-gradient(100deg, #f6f2ff 4%, #eeedff 57%, #f0fcf8 100%);
+  --color-shadow-soft: rgb(12 11 45 / 9%);
+  --color-shadow-thumb: rgb(12 11 45 / 18%);
+  --color-shadow-phone: rgb(0 0 0 / 34%);
+  /* Mirrored by hand in the index.html theme-color meta tag. */
+  --color-browser-theme: #f6f4ff;
+  --color-header-start: #f9f6ff;
+  --color-header-mid: #ebe8ff;
+  --color-header-end: #d6f2ef;
+  --color-sheen-start: #f6f2ff;
+  --color-sheen-mid: #eeedff;
+  --color-sheen-end: #f0fcf8;
+  --gradient-header: linear-gradient(125deg, var(--color-header-start) 4%, var(--color-header-mid) 44%, var(--color-header-end) 100%);
+  --gradient-header-sheen: linear-gradient(100deg, var(--color-sheen-start) 4%, var(--color-sheen-mid) 57%, var(--color-sheen-end) 100%);
 
   --font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
   --font-caption: 12px;
@@ -51,11 +62,16 @@
   --weight-medium: 500;
   --weight-semibold: 600;
   --weight-bold: 700;
+  --line-none: 1;
   --line-tight: 1.12;
   --line-heading: 1.18;
   --line-notice: 1.15;
   --line-body: 1.35;
-  --tracking-heading: -0.025em;
+  --line-relaxed: 1.45;
+  --tracking-snug: -0.015em;
+  --tracking-tight: -0.025em;
+  --tracking-tighter: -0.035em;
+  --tracking-heading: var(--tracking-tight);
   --tracking-amount: -0.04em;
   --tracking-label: 0.075em;
 
@@ -77,11 +93,16 @@
   --radius-small: 10px;
   --radius-card: 16px;
   --radius-note: 18px;
+  --radius-tile: 22px;
   --radius-sheet: 32px;
   --radius-pill: 999px;
-  --shadow-soft: 0 3px 9px rgb(12 11 45 / 9%);
-  --shadow-thumb: 0 3px 9px rgb(12 11 45 / 18%);
-  --shadow-phone: 0 18px 48px rgb(0 0 0 / 34%);
+  --shadow-soft: 0 3px 9px var(--color-shadow-soft);
+  --shadow-thumb: 0 3px 9px var(--color-shadow-thumb);
+  --shadow-phone: 0 18px 48px var(--color-shadow-phone);
+  --shadow-phone-edge: inset 0 0 0 3px var(--color-chrome);
+  --border-divider: 1px solid var(--color-border);
+  --focus-outline: 3px solid var(--color-primary);
+  --focus-offset: 4px;
 
   --phone-width: 390px;
   --phone-height: 890px;
@@ -89,6 +110,7 @@
   --phone-radius: 65px;
   --screen-radius: 54px;
   --status-height: 54px;
+  --status-row-height: 26px;
   --header-height: 62px;
   --home-height: 28px;
   --nav-height: 70px;
@@ -98,10 +120,19 @@
   --header-gradient-height: 300px;
   --content-inset: 26px;
   --control-height: 56px;
+  --icon-circle-xsmall: 44px;
+  --icon-circle-small: 46px;
+  --icon-circle-medium: 50px;
+  --icon-circle-large: 62px;
+  --icon-tile-width: 86px;
+  --icon-tile-height: 82px;
+  --icon-circle-ring: 4px;
   --touch-target: 44px;
   --icon-small: 20px;
   --icon-medium: 26px;
+  --icon-action: 25px;
   --icon-large: 30px;
+  --icon-xlarge: 45px;
   --duration-control: 140ms;
   --duration-screen: 180ms;
   --ease-out: cubic-bezier(0.2, 0.7, 0.3, 1);
