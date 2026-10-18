@@ -99,6 +99,25 @@ Mobile captures use `output/playwright/mobile-{width}-{notice,decide,plan}.png`;
 - **Software rendering is required.** `capture.mjs` launches Chrome with `--disable-gpu --disable-gpu-rasterization --force-color-profile=srgb --disable-lcd-text` and reduced motion. With GPU rasterization, two captures of the same code differed by 54,026 px of gradient-dithering noise on the 374px Notice screen. With software rendering, three repeat captures were pixel-identical.
 - **Phase 1 consolidation (October 18, 2026):** token and component consolidation was verified as zero visual change. All 16 captures were pixel-identical before and after (threshold 0). The 128 `verify.js` assertions still passed, with no console errors and no external requests.
 
+## Phase 2: contrast, education zones and copy glossary (October 18, 2026)
+
+Intentional visual change, so this phase was reviewed as before/after pairs instead of pixel identity. Pairs for every screen at 390px and 374px are in `output/playwright/phase2/pairs/` (before = the Phase 1 baseline). The after captures became the new `output/playwright/baseline/`. The 374px Decide at $340 no longer scrolls, because the new note is shorter, so it has no bottom capture.
+
+Review decisions: secondary text set to `#66629f` (the first proposal, `#726eae`, failed 4.5:1 on the header gradient and the neutral note); "Pay now" became "Your payment"; the full-payment note title became "Pays the full statement balance"; curly apostrophes are kept.
+
+- `verify.js`: **156 assertions passed**, with zero console errors and zero external requests. The original 128 plus 28 for zone copy (at $35, $36, $340, $341, $484, $485), the header subtitle, the "Your payment" caption, the grace-period sentence, the Plan note and the handoff reminder text.
+- Contrast with the new text tokens, measured on rendered pixels:
+
+| Text | Background | Ratio | 4.5:1 |
+| --- | --- | --- | --- |
+| Secondary text `#66629f` | Sheet `#fefdfd` | 5.42 | Pass |
+| Secondary text `#66629f` | Plan compact note `#f4f4f7` | 5.02 | Pass |
+| Secondary text `#66629f` | Decide header subtitle on gradient | 4.60–4.75 | Pass |
+| Secondary text `#66629f` | Notice date on gradient | 4.86–4.96 | Pass |
+| Deadline text `#bd3f00` | Badge `#ffead4` | 4.64 | Pass |
+| Deadline text on surface `#ce4500` | Sheet `#fefdfd` | 4.62 | Pass |
+| Positive text `#13795b` | Sheet / mint | 5.28 / 4.75 | Pass |
+
 ## Finish review
 
 **disposition: ship** — self-review of the requested prototype scope.
@@ -115,7 +134,7 @@ An independent finish-review agent was attempted but returned an account usage-l
 
 - This is a concept prototype: peripheral navigation and the cash-goal editor are disabled, reminder state is not a scheduled notification, and the handoff never opens a bank.
 - P3 visual differences remain in standard icon shapes, native system-font rendering, minor gradient contours, and a few pixels of spacing. The slider intentionally uses the correct numeric position rather than the mockup's approximate thumb placement.
-- The light lavender secondary text is retained for visual fidelity. Full WCAG contrast compliance is not claimed.
+- All measured text meets 4.5:1 through the text-safe color tokens (lowest 4.60, the Decide header subtitle on the gradient; see Phase 2). Disabled navigation icons keep `--color-icon-muted`. No full WCAG audit (screen readers, zoom, non-text contrast) has been run, so full compliance is not claimed.
 - Safari, Firefox, physical iOS/Android devices, screen readers, and large text/zoom settings were not tested. Verification covers the recorded Chromium viewports, pointer/keyboard interactions, and reduced motion.
 - No deployment, commit, or push was performed.
 

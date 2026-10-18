@@ -178,7 +178,7 @@ export function HandoffDialog({ open, amount, reminder, onClose }: { open: boole
     <h2 id="handoff-title">Your next step is in Chase</h2>
     <p id="handoff-description">You chose to pay <strong>{money(amount)}</strong> by {demo.dueDate}. In a connected product, you would review and complete the payment in Chase.</p>
     <RoundedCard variant="lavender"><p><strong>No payment has been made.</strong><br />This preview doesn’t open your bank or send money.</p></RoundedCard>
-    <p className="handoff-reminder">{reminder ? `Your ${demo.payday} reminder is on for this preview only. No notification has been scheduled.` : 'Your review reminder is off.'}</p>
+    <p className="handoff-reminder">{reminder ? `Review after payday (${demo.payday}) is on for this preview only. No notification has been scheduled.` : 'Review after payday is off.'}</p>
     <SecondaryButton onClick={() => dialog.current?.close()}>Back to your plan</SecondaryButton>
   </dialog>;
 }

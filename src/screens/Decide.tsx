@@ -1,4 +1,4 @@
-import { demo, money, paymentEducation, type PaymentMode } from '../data';
+import { demo, gracePeriodNote, money, paymentEducation, type PaymentMode } from '../data';
 import { AmountSlider, AppHeader, CashSummary, EducationNote, FinancialAmount, PrimaryButton, RoundedCard, SegmentedControl } from '../components/ui';
 
 export function Decide({ amount, mode, onMode, onAmount, onBack, onNext }: {
@@ -6,16 +6,16 @@ export function Decide({ amount, mode, onMode, onAmount, onBack, onNext }: {
 }) {
   const education = paymentEducation(amount);
   return <section className="screen screen--decide" aria-labelledby="screen-title">
-    <AppHeader title={demo.accountName} subtitle={`${money(demo.statementBalance)} due ${demo.dueDate}`} onBack={onBack} />
+    <AppHeader title={demo.accountName} subtitle={`${money(demo.statementBalance)} · Due ${demo.dueDate}`} onBack={onBack} />
     <RoundedCard variant="sheet" className="decision-sheet">
       <div className="decision-content">
         <h1 id="screen-title" tabIndex={-1}>How much to pay?</h1>
         <SegmentedControl value={mode} onChange={onMode} />
-        <div className="payment-display"><FinancialAmount amount={amount} /><p>Pay now</p></div>
+        <div className="payment-display"><FinancialAmount amount={amount} /><p>Your payment</p></div>
         <AmountSlider value={amount} onChange={onAmount} />
         <div aria-live="polite" aria-atomic="true"><CashSummary amount={amount} /></div>
         <EducationNote title={education.title}>{education.body}</EducationNote>
-        <p className="grace-note">Full payment may avoid purchase interest when a grace period applies.</p>
+        <p className="grace-note">{gracePeriodNote}</p>
         <PrimaryButton onClick={onNext}>Use this amount</PrimaryButton>
       </div>
     </RoundedCard>

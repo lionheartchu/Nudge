@@ -11,6 +11,10 @@ async (page) => {
     assert(await page.locator('.cash-kept .financial-amount').innerText() === `$${cash}`, `Cash kept is $${cash}`);
     assert(await page.locator('.still-owed .financial-amount').innerText() === `$${owed}`, `Still owed is $${owed}`);
   }
+  async function noteIs(title, body) {
+    assert(await page.locator('.decision-content .education-title').innerText() === title, `Education title is "${title}"`);
+    assert(await page.locator('.decision-content .education-body').innerText() === body, `Education body is "${body}"`);
+  }
   async function settle() {
     await page.waitForFunction(() => document.getAnimations().every(animation => animation.playState !== 'running'));
   }
@@ -44,22 +48,39 @@ async (page) => {
   await page.reload();
   await page.getByRole('button', { name: 'Review my options' }).click();
   await amountIs(340, 200, 145);
+  assert(await page.locator('.header-subtitle').innerText() === '$485 · Due Oct 18', 'Header subtitle reads "$485 · Due Oct 18"');
+  assert(await page.locator('.payment-display p').innerText() === 'Your payment', 'Amount caption reads "Your payment"');
+  assert(await page.locator('.grace-note').innerText() === 'Paying the full statement balance may avoid purchase interest when a grace period applies.', 'Decide uses the glossary grace-period sentence');
+  await noteIs('Keeps your $200 cash goal', 'You’ll keep $200 in checking. The $145 still owed may accrue interest.');
   await page.getByRole('radio', { name: 'Full', exact: true }).check();
   await amountIs(485, 55, 0);
   assert((await page.locator('.education-body').innerText()).includes('below your $200 cash goal'), 'Full payment explains the cash-goal tradeoff');
+  await noteIs('Pays the full statement balance', 'Paying $485 clears this statement balance. You’ll keep $55, below your $200 cash goal.');
   await page.getByRole('radio', { name: 'Full', exact: true }).press('ArrowRight');
   await amountIs(35, 505, 450);
   await page.getByRole('radio', { name: 'Minimum', exact: true }).press('ArrowRight');
   await amountIs(340, 200, 145);
   await page.getByRole('radio', { name: 'Minimum', exact: true }).check();
   await amountIs(35, 505, 450);
+  await noteIs('Minimum doesn’t mean interest-free', 'Paying the $35 minimum on time generally avoids a late fee. The $450 still owed may accrue interest.');
   await page.getByRole('radio', { name: 'Custom', exact: true }).check();
   await amountIs(340, 200, 145);
   const slider = page.getByRole('slider', { name: 'Payment amount' });
+  await slider.press('ArrowRight');
+  await amountIs(341, 199, 144);
+  await noteIs('Below your $200 cash goal', 'You’ll keep $199, below your $200 goal. The $144 still owed may accrue interest.');
+  await slider.press('ArrowLeft');
   await slider.press('Home');
   await amountIs(35, 505, 450);
+  await slider.press('ArrowRight');
+  await amountIs(36, 504, 449);
+  await noteIs('Keeps your $200 cash goal', 'You’ll keep $504 in checking. The $449 still owed may accrue interest.');
   await slider.press('End');
   await amountIs(485, 55, 0);
+  await slider.press('ArrowLeft');
+  await amountIs(484, 56, 1);
+  await noteIs('Below your $200 cash goal', 'You’ll keep $56, below your $200 goal. The $1 still owed may accrue interest.');
+  await slider.press('End');
   await slider.press('Home');
   for (let i = 0; i < 5; i++) await slider.press('PageUp');
   await amountIs(260, 280, 225);
@@ -75,7 +96,8 @@ async (page) => {
   await page.getByRole('button', { name: 'Use this amount' }).click();
   assert(await page.locator('.plan-selection .financial-amount').innerText() === '$260', 'Plan saves the chosen $260');
   assert(await page.locator('.cash-kept .financial-amount').innerText() === '$280', 'Plan keeps the same cash calculation');
-  assert(await page.locator('.still-owed .financial-amount').innerText() === '$225', 'Plan keeps the same remaining balance');
+  assert(await page.locator('.still-owed .financial-amount').innerText() === '$225', 'Plan keeps the same Still owed amount');
+  assert(await page.locator('.plan-content .education-body').innerText() === 'The $225 still owed and new purchases may accrue interest.', 'Plan note names the amount still owed');
   const reminder = page.getByRole('switch');
   assert(await reminder.isChecked(), 'Reminder starts on');
   await reminder.press('Space');
@@ -85,15 +107,22 @@ async (page) => {
   await page.getByRole('button', { name: 'Continue to Chase' }).click();
   assert(await page.getByRole('dialog').isVisible(), 'Continue opens a simulated handoff');
   assert((await page.getByRole('dialog').innerText()).includes('No payment has been made.'), 'Handoff explicitly states no payment occurred');
+  assert(await page.locator('.handoff-reminder').innerText() === 'Review after payday (Oct 20) is on for this preview only. No notification has been scheduled.', 'Handoff names Review after payday when on');
   assert(page.url() === 'http://127.0.0.1:4173/', 'Handoff never navigates to a bank');
   await page.getByRole('button', { name: 'Back to your plan' }).press('Escape');
   assert(!await page.getByRole('dialog').isVisible(), 'Escape dismisses the modal');
   assert(await page.getByRole('button', { name: 'Continue to Chase' }).evaluate(el => el === document.activeElement), 'Modal restores keyboard focus');
+  await reminder.press('Space');
+  await page.getByRole('button', { name: 'Continue to Chase' }).click();
+  assert(await page.locator('.handoff-reminder').innerText() === 'Review after payday is off.', 'Handoff names Review after payday when off');
+  await page.getByRole('button', { name: 'Back to your plan' }).press('Escape');
+  await reminder.press('Space');
+  assert(await reminder.isChecked(), 'Reminder turns back on');
   await page.getByRole('button', { name: 'Go back' }).click();
   await amountIs(260, 280, 225);
   await page.getByRole('radio', { name: 'Full', exact: true }).check();
   await page.getByRole('button', { name: 'Use this amount' }).click();
-  assert((await page.locator('.education-body').innerText()).includes('grace-period conditions'), 'Full-payment plan uses the qualified grace-period explanation');
+  assert(await page.locator('.education-body').innerText() === 'Paying the full statement balance may avoid purchase interest when a grace period applies.', 'Full-payment plan uses the glossary grace-period sentence');
   await page.getByRole('button', { name: 'Go back' }).click();
   await slider.press('Home');
   const rangeBox = await slider.boundingBox();

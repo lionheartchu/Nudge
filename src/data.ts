@@ -32,22 +32,32 @@ export function paymentSummary(amount: number) {
   };
 }
 
+export const gracePeriodNote = 'Paying the full statement balance may avoid purchase interest when a grace period applies.';
+
 export function paymentEducation(amount: number) {
-  const { cashKept, stillOwed } = paymentSummary(amount);
+  const { payment, cashKept, stillOwed } = paymentSummary(amount);
+  const goal = money(demo.cashBufferGoal);
+  const goalLine = demo.checkingBalance - demo.cashBufferGoal;
   if (stillOwed === 0) {
     return {
-      title: 'Paying your statement in full',
-      body: `Paying ${money(amount)} clears this statement balance. You’ll keep ${money(cashKept)}, below your ${money(demo.cashBufferGoal)} cash goal.`,
+      title: 'Pays the full statement balance',
+      body: `Paying ${money(payment)} clears this statement balance. You’ll keep ${money(cashKept)}, below your ${goal} cash goal.`,
     };
   }
-  if (amount === demo.minimumPayment) {
+  if (payment === demo.minimumPayment) {
     return {
       title: 'Minimum doesn’t mean interest-free',
-      body: `Paying the required minimum on time generally avoids a late fee. The remaining ${money(stillOwed)} may accrue interest.`,
+      body: `Paying the ${money(demo.minimumPayment)} minimum on time generally avoids a late fee. The ${money(stillOwed)} still owed may accrue interest.`,
+    };
+  }
+  if (payment <= goalLine) {
+    return {
+      title: `Keeps your ${goal} cash goal`,
+      body: `You’ll keep ${money(cashKept)} in checking. The ${money(stillOwed)} still owed may accrue interest.`,
     };
   }
   return {
-    title: 'Minimum doesn’t mean interest-free',
-    body: `Pay at least ${money(demo.minimumPayment)} on time to generally avoid a late fee. A smaller-than-full payment may add interest.`,
+    title: `Below your ${goal} cash goal`,
+    body: `You’ll keep ${money(cashKept)}, below your ${goal} goal. The ${money(stillOwed)} still owed may accrue interest.`,
   };
 }

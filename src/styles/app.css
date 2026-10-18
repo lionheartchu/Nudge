@@ -83,24 +83,25 @@ h1, h2 { font-weight: var(--weight-semibold); }
 .statement-details h2 { font-size: var(--font-subheading); font-weight: var(--weight-medium); margin: var(--space-1) 0 var(--space-1); letter-spacing: var(--tracking-snug); }
 .statement-details .financial-amount { display: block; }
 .statement-caption { color: var(--color-text-secondary); font-size: var(--font-label); margin-top: var(--space-1); }
-.status-badge { display: inline-block; color: var(--color-deadline); background: var(--color-deadline-surface); border-radius: var(--radius-small); padding: var(--space-1) var(--space-3); margin-top: 2px; }
+.status-badge { display: inline-block; color: var(--color-deadline-text); background: var(--color-deadline-surface); border-radius: var(--radius-small); padding: var(--space-1) var(--space-3); margin-top: 2px; }
 .timeline { margin: var(--space-5) var(--space-2) 0; }
 .timeline-line { display: flex; align-items: center; justify-content: space-between; height: 3px; margin: 0 var(--space-1) var(--space-4); background: var(--color-track); }
 .timeline-line span { width: 17px; height: 17px; border-radius: var(--radius-pill); background: var(--color-deadline); }
 .timeline-line span:last-child { background: var(--color-positive); }
-.timeline-labels { display: flex; justify-content: space-between; color: var(--color-deadline); }
-.timeline-labels span:last-child { color: var(--color-positive); }
+.timeline-labels { display: flex; justify-content: space-between; color: var(--color-deadline-text-on-surface); }
+.timeline-labels span:last-child { color: var(--color-positive-text); }
 .checking-row { padding: var(--space-4) 0; margin: var(--space-4) var(--space-2) 0; border-top: var(--border-divider); }
 .cash-goal { display: flex; align-items: center; gap: var(--space-5); padding: var(--space-4) var(--space-3) var(--space-4) var(--space-5); margin-bottom: var(--space-3); }
 .goal-icon { width: var(--icon-large); height: var(--icon-large); flex-shrink: 0; color: var(--color-positive); }
 .cash-goal p { font-size: var(--font-label); letter-spacing: var(--tracking-tight); white-space: nowrap; }
-.cash-goal span { display: block; font-size: var(--font-small); color: var(--color-positive); margin-top: var(--space-1); }
+.cash-goal span { display: block; font-size: var(--font-small); color: var(--color-positive-text); margin-top: var(--space-1); }
 .goal-edit { margin-left: auto; color: var(--color-positive); min-width: 32px; }
 .goal-edit svg { width: var(--icon-action); height: var(--icon-action); }
 .bottom-navigation { display: flex; justify-content: space-around; min-height: var(--nav-height); padding: var(--space-3) var(--space-2) 0; margin-top: auto; border-top: var(--border-divider); }
-.nav-item { min-width: var(--touch-target); display: flex; flex-direction: column; align-items: center; gap: var(--space-1); padding: 0 var(--space-3); background: transparent; font-size: var(--font-caption); color: var(--color-text-muted); }
-.nav-item svg { width: var(--icon-large); height: var(--icon-large); }
+.nav-item { min-width: var(--touch-target); display: flex; flex-direction: column; align-items: center; gap: var(--space-1); padding: 0 var(--space-3); background: transparent; font-size: var(--font-caption); color: var(--color-text-secondary); }
+.nav-item svg { width: var(--icon-large); height: var(--icon-large); color: var(--color-icon-muted); }
 .nav-item.is-active { color: var(--color-primary-dark); }
+.nav-item.is-active svg { color: inherit; }
 
 /* Understand & Decide */
 .decision-content { padding: var(--space-4) var(--flow-padding) var(--space-4); }
@@ -139,7 +140,7 @@ h1, h2 { font-weight: var(--weight-semibold); }
 .plan-selection { text-align: center; padding-bottom: var(--space-6); margin: 0 var(--space-2); border-bottom: var(--border-divider); }
 .plan-card-icon { margin: 0 auto var(--space-6); color: var(--color-icon-dark); }
 .plan-card-icon svg { width: var(--icon-xlarge); height: var(--icon-xlarge); }
-.plan-selection .eyebrow { color: var(--color-text-muted); margin-bottom: var(--space-3); }
+.plan-selection .eyebrow { color: var(--color-text-secondary); margin-bottom: var(--space-3); }
 .pay-by { font-size: var(--font-title); color: var(--color-text-secondary); margin-top: var(--space-1); }
 .cash-summary--rows { margin: var(--space-3) calc(-1 * var(--space-1)) 0; }
 .cash-summary--rows > div { display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; min-height: var(--space-14); border-radius: var(--radius-note); padding: 0 var(--space-3); font-size: var(--font-title); letter-spacing: var(--tracking-tight); }

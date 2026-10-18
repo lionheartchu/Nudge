@@ -1,5 +1,5 @@
 import { CalendarDotsIcon, CreditCardIcon } from '@phosphor-icons/react';
-import { demo, paymentSummary } from '../data';
+import { demo, gracePeriodNote, money, paymentSummary } from '../data';
 import { AppHeader, CashSummary, EducationNote, Eyebrow, FinancialAmount, IconCircle, ListRow, PrimaryButton, RoundedCard, ToggleSwitch } from '../components/ui';
 
 export function Plan({ amount, reminder, onReminder, onBack, onContinue }: {
@@ -16,7 +16,7 @@ export function Plan({ amount, reminder, onReminder, onBack, onContinue }: {
           <Eyebrow>You chose</Eyebrow><FinancialAmount amount={amount} /><p className="pay-by">Pay by {demo.dueDate}</p>
         </div>
         <CashSummary amount={amount} variant="rows" />
-        <EducationNote compact>{stillOwed > 0 ? 'Interest may apply to the remaining balance and new purchases.' : 'Full payment may avoid purchase interest when the applicable grace-period conditions are met.'}</EducationNote>
+        <EducationNote compact>{stillOwed > 0 ? `The ${money(stillOwed)} still owed and new purchases may accrue interest.` : gracePeriodNote}</EducationNote>
         <ListRow className="reminder-row" icon={<IconCircle size="medium" tone="neutral" className="calendar-icon"><CalendarDotsIcon aria-hidden="true" /></IconCircle>}
           label="Review after payday" detail={demo.payday} trailing={<ToggleSwitch checked={reminder} onChange={onReminder} />} />
         <PrimaryButton icon="external" onClick={onContinue}>Continue to Chase</PrimaryButton>

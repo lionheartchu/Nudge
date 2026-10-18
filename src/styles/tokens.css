@@ -8,17 +8,20 @@
   --color-primary-dark: #3513aa;
   --gradient-primary: linear-gradient(115deg, var(--color-primary-start), var(--color-primary-end));
   --color-text: #0c0b2d;
-  --color-text-secondary: #7f7bb5;
-  --color-text-muted: #8985b7;
+  --color-text-secondary: #66629f;
   --color-surface: #ffffff;
   --color-surface-warm: #fefdfd;
   --color-surface-neutral: #f4f4f7;
   --color-lavender: #efeefd;
   --color-mint: #e3f5ef;
   --color-mint-text: #064b3d;
+  /* Accent colors are for dots, icons, toggles and fills; text uses the *-text tokens. */
   --color-positive: #168b68;
+  --color-positive-text: #13795b;
   --color-deadline: #e84e00;
   --color-deadline-surface: #ffead4;
+  --color-deadline-text: #bd3f00;
+  --color-deadline-text-on-surface: #ce4500;
   --color-border: #f0f0f5;
   --color-track: #ddddeb;
   --color-handle: #d8d8e5;
@@ -28,6 +31,7 @@
   --color-stage: #353534;
   --color-stage-light: #555553;
   --color-icon-dark: #2b2b38;
+  --color-icon-muted: #8985b7;
   --color-scrim: rgb(12 11 45 / 22%);
   --color-shadow-soft: rgb(12 11 45 / 9%);
   --color-shadow-thumb: rgb(12 11 45 / 18%);
