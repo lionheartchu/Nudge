@@ -20,9 +20,10 @@ One meaning per color. Color never carries a financial consequence alone; every 
 | Role | Token | Value | Use |
 | --- | --- | --- | --- |
 | Brand action | `--color-primary` | `#4b2bf7` | Slider, focus ring, info icon, selected states |
-| Brand action gradient | `--gradient-primary` | `#512bfa` to `#4831f2` | Primary button and selected segment only |
+| Brand action gradient | `--gradient-primary` | `--color-primary-start` `#512bfa` to `--color-primary-end` `#4831f2` | Primary button and selected segment only |
+| Brand action, dark | `--color-primary-dark` | `#3513aa` | Active navigation item, text selection |
 | Ink | `--color-text` | `#0c0b2d` | Headlines, amounts, body copy |
-| Secondary text | `--color-text-secondary` | `#726eae` | Subtitles, captions, endpoints, notes |
+| Secondary text | `--color-text-secondary` | `#66629f` | Subtitles, captions, endpoints, notes, navigation labels, Plan eyebrow |
 | Learn | `--color-lavender` | `#efeefd` | Education note background |
 | Kept / goal (fill) | `--color-mint` | `#e3f5ef` | Cash goal card, Cash kept |
 | Kept / goal (text on mint) | `--color-mint-text` | `#064b3d` | Text on mint fills |
@@ -33,11 +34,16 @@ One meaning per color. Color never carries a financial consequence alone; every 
 | Deadline (text on fill) | `--color-deadline-text` | `#bd3f00` | Status badge text |
 | Deadline (text on white) | `--color-deadline-text-on-surface` | `#ce4500` | Timeline "Bill due" label |
 | Neutral fill | `--color-surface-neutral` | `#f4f4f7` | Icon circles, segmented control, neutral notes |
+| Icons | `--color-icon-dark` / `--color-icon-muted` | `#2b2b38` / `#8985b7` | Plan card icon and compact-note icon / disabled navigation icons. Not for text |
 | Divider / track | `--color-border` / `--color-track` | `#f0f0f5` / `#ddddeb` | Separators, slider track, toggle off |
 | Surfaces | `--color-surface` / `--color-surface-warm` | `#ffffff` / `#fefdfd` | Cards / phone screen and sheets |
-| Header | `--gradient-header` | lavender to mint | App header background only |
+| Header | `--gradient-header` | `--color-header-start` `#f9f6ff`, `--color-header-mid` `#ebe8ff`, `--color-header-end` `#d6f2ef` | App header background only |
+| Header sheen | `--gradient-header-sheen` | `--color-sheen-start` `#f6f2ff`, `--color-sheen-mid` `#eeedff`, `--color-sheen-end` `#f0fcf8` | Curved overlay on the Notice header only |
+| Supporting | `--color-handle` / `--color-chase` / `--color-scrim` | `#d8d8e5` / `#0088cf` / `rgb(12 11 45 / 22%)` | Sheet handle / Chase mark / dialog backdrop |
+| Shadow colors | `--color-shadow-soft` / `--color-shadow-thumb` / `--color-shadow-phone` | `rgb(12 11 45 / 9%)` / `rgb(12 11 45 / 18%)` / `rgb(0 0 0 / 34%)` | Used only inside the shadow tokens |
+| Browser theme | `--color-browser-theme` | `#f6f4ff` | Not used in CSS. Mirrored by hand in the `theme-color` meta tag in `index.html` |
 
-Presentation-only tokens (`--color-chrome`, `--color-chrome-edge`, `--color-stage`, `--color-stage-light`) style the phone frame and stage. They are not part of the product UI.
+Presentation-only tokens (`--color-chrome`, `--color-chrome-edge`, `--color-stage`, `--color-stage-light`, `--shadow-phone-edge`) style the phone frame and stage. They are not part of the product UI.
 
 **Rules**
 - Text uses text-safe tokens only, at 4.5:1 or higher against its background. Accent tokens (`--color-positive`, `--color-deadline`) are for dots, icons and fills.
@@ -46,67 +52,76 @@ Presentation-only tokens (`--color-chrome`, `--color-chrome-edge`, `--color-stag
 
 ## 3. Typography
 
-System font stack: `-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif`. No remote fonts.
+System font stack (`--font-family`): `-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif`. No remote fonts. Weights: `--weight-regular` 400, `--weight-medium` 500, `--weight-semibold` 600.
 
-| Role | Size / weight | Line height |
-| --- | --- | --- |
-| Payment amount (hero) | 58px / 600 (54px at 374px or less) | 1.12 |
-| Statement amount | 52px / 600 | 1.12 |
-| Notice headline | 35px / 600 (29px at 374px or less) | 1.15 |
-| Decision heading | 29px / 600 | 1.18 |
-| Summary amount | 26px / 400 | 1.12 |
-| Account title / inline amount | 22px / 500, 22px / 400 | 1.35 / 1.12 |
-| Header title | 20px / 500 | 1.35 |
-| Primary action | 19px / 400 | 1.35 |
-| Labels | 18px / 400 | 1.35 |
-| Body | 16px / 400 | 1.35 |
-| Notes | 14px / 400 | 1.35 |
-| Eyebrow | 13px / 600, uppercase, 0.075em | 1.35 |
-| Navigation | 12px / 400 | 1.35 |
+| Role | Tokens | Size / weight | Line height |
+| --- | --- | --- | --- |
+| Payment amount (hero) | `--font-amount`, `--line-tight` | 58px / 600 (54px at 374px or less) | 1.12 |
+| Statement amount | `--font-statement`, `--line-tight` | 52px / 600 | 1.12 |
+| Wordmark | `--font-brand`, `--line-none` | 30px / 600 | 1 |
+| Notice headline | `--font-headline`, `--line-notice` | 35px / 600 (29px at 374px or less) | 1.15 |
+| Decision heading | `--font-section`, `--line-heading` | 29px / 600 | 1.18 |
+| Summary amount | `--font-summary`, `--line-tight` | 26px / 400 | 1.12 |
+| Account title / inline amount | `--font-subheading` | 22px / 500, 22px / 400 | 1.35 / 1.12 |
+| Header title | `--font-title`, `--weight-medium` | 20px / 500 | 1.35 |
+| Amount caption, Plan rows | `--font-title` | 20px / 400 | 1.35 |
+| Primary action | `--font-action` | 19px / 400 | 1.35 |
+| Labels | `--font-label` | 18px / 400 (16px at 374px or less) | 1.35 |
+| Body | `--font-body`, `--line-body` | 16px / 400 | 1.35 |
+| Notes | `--font-small` | 14px / 400 | 1.35 (grace-period note 1.45, `--line-relaxed`) |
+| Eyebrow | `--font-eyebrow`, `--tracking-label` | 13px / 600, uppercase, 0.075em | 1.35 |
+| Navigation | `--font-caption` | 12px / 400 | 1.35 |
 
 **Rules**
 - All money uses tabular numerals, including inline amounts in sentences, endpoints and dialogs.
 - One hero number per screen.
 - Headings use `--tracking-heading` (-0.025em). Do not repeat the literal value.
+- Tracking scale: `--tracking-snug` -0.015em, `--tracking-tight` -0.025em (`--tracking-heading` is an alias), `--tracking-tighter` -0.035em, `--tracking-amount` -0.04em, `--tracking-label` 0.075em.
 
 ## 4. Spacing, radius, elevation
 
-- **Spacing:** 4px base. In use: 4, 8, 12, 16, 20, 24, 28, 32, 36, 56, 72. Reserved: 40, 48, 64, 80.
-- **Semantic spacing:** card padding 18px (14px at 374px or less), flow padding 14px, content inset 26px (22px at 374px or less), slider inset 10px.
-- **Radius:** badge 10, card 16, note 18, icon tile 22, sheet 32, pill 999. Phone frame 65 and screen 54 are presentation only.
+- **Spacing:** 4px base, `--space-1` to `--space-20` (the number × 4px). In use: 4, 8, 12, 16, 20, 24, 28, 32, 36, 56, 72. Reserved: 40, 48, 64, 80.
+- **Semantic spacing:** `--card-padding` 18px (14px at 374px or less), `--flow-padding` 14px, `--content-inset` 26px (22px at 374px or less), `--slider-inset` 10px.
+- **Radius:** `--radius-small` 10 (badge), `--radius-card` 16, `--radius-note` 18, `--radius-tile` 22, `--radius-sheet` 32, `--radius-pill` 999. `--phone-radius` 65 and `--screen-radius` 54 are presentation only.
 - **Elevation:** `--shadow-soft` (avatar, toggle knob), `--shadow-thumb` (slider thumb), `--shadow-phone` (phone frame, dialog). Cards use tonal surfaces, not shadows.
-- **Touch targets:** primary actions 56px high; all other interactive regions at least 44px.
+- **Lines:** `--border-divider` (1px `--color-border`) for every divider; focus uses `--focus-outline` (3px primary) and `--focus-offset` (4px).
+- **Icon sizes:** `--icon-small` 20 (reserved), `--icon-action` 25 (button and pencil icons), `--icon-medium` 26, `--icon-large` 30, `--icon-xlarge` 45 (Plan card icon).
+- **Icon circle sizes:** `--icon-circle-xsmall` 44 (calendar at 374px or less), `--icon-circle-small` 46, `--icon-circle-medium` 50, `--icon-circle-large` 62, tile `--icon-tile-width` × `--icon-tile-height` 86 × 82, ring `--icon-circle-ring` 4. New components reuse these sizes; do not add new ones.
+- **Reserved tokens** (defined, not yet used; keep them): `--weight-bold`, `--icon-small`, `--space-10`, `--space-12`, `--space-16`, `--space-20`.
+- Device-chrome and component-internal sizes stay as literals in `app.css`; anything shared across components belongs in `tokens.css`.
+- **Touch targets:** primary actions 56px high (`--control-height`); all other interactive regions at least 44px (`--touch-target`).
 
 ## 5. Layout and presentation
 
-- Screen canvas 390 × 890 CSS px. Desktop shows one phone scaled to fit on a charcoal stage; mobile renders the app full-screen at 390 × 844 and scrolls vertically on smaller phones. No horizontal overflow.
-- Device chrome (status bar, dynamic island, home indicator) is illustrative and not connected to system state.
-- Screen transitions are a 180ms fade, removed under `prefers-reduced-motion`.
+- Screen canvas 390 × 890 CSS px (`--phone-width`, `--phone-height`, bezel `--phone-bezel`). Desktop shows one phone scaled to fit on a charcoal stage; mobile renders the app full-screen at 390 × 844 and scrolls vertically on smaller phones. No horizontal overflow.
+- Device chrome (status bar, dynamic island, home indicator) is illustrative and not connected to system state. Fixed heights: `--status-height` 54, `--status-row-height` 26, `--header-height` 62, `--home-height` 28, `--nav-height` 70; the header gradient covers `--header-gradient-height` 300.
+- Screen transitions are a 180ms fade (`--duration-screen`); control transitions are 140ms (`--duration-control`), easing `--ease-out`. Both are removed under `prefers-reduced-motion`.
 
 ## 6. Components
 
-Status: **Current** exists in code. **Extract** exists as repeated markup and should become a component. **Planned** is needed for the MVP.
+Status: **Current** exists in code. **Planned** is needed for the MVP.
 
 | Component | Status | Purpose and variants |
 | --- | --- | --- |
-| AppHeader | Current | `notice`: wordmark and avatar; `flow`: back button, title, optional subtitle |
+| StatusBar | Current | Illustrative 9:41 status bar; no props |
+| AppHeader | Current | `variant`: `notice` (wordmark and avatar) or `flow` (back button, `title`, optional `subtitle`, `onBack`) |
 | BottomNavigation | Current | Home active; Accounts and Profile disabled in the prototype |
-| PrimaryButton | Current | Gradient action; `arrow` or `external` icon |
+| PrimaryButton | Current | Gradient action; `icon`: `arrow` or `external` |
 | SecondaryButton | Current | Quiet action |
-| RoundedCard | Current | `sheet`, `mint`, `lavender`, `neutral` (`surface` reserved) |
+| RoundedCard | Current | `variant`: `sheet`, `mint`, `lavender`, `neutral`; `surface` is the default value but no screen uses it (reserved) |
 | StatusBadge | Current | Deadline label on deadline fill |
-| FinancialAmount | Current | `hero`, `statement`, `inline`; shared USD formatting |
-| AccountRow, to become ListRow | Current / Extract | Label and value; optional leading icon and trailing value |
-| Timeline | Current | Bill due and payday endpoints; should take dates as props |
-| SegmentedControl | Current | Full / Minimum / Custom as a native radio group |
+| FinancialAmount | Current | `size`: `hero`, `statement`, `inline`; shared USD formatting |
+| ListRow | Current | `label`, optional `detail`, leading `icon`, `trailing` (amount or control); `className` adds context such as dividers. Replaced AccountRow |
+| Timeline | Current | Bill due and payday endpoints. No props yet; reads `demo`. Should take dates as props |
+| SegmentedControl | Current | `value`, `onChange`; Full / Minimum / Custom as a native radio group |
 | AmountSlider | Current | Native range with endpoints and value text. Planned: threshold markers at minimum, cash-goal line and statement balance |
-| CashSummary | Current | `columns` (Decide), `rows` (Plan): Cash kept and Still owed |
-| EducationNote | Current | Lavender learning note; `compact` neutral reminder |
-| ToggleSwitch | Current | Native checkbox exposed as a switch |
+| CashSummary | Current | `amount`; `variant`: `columns` (Decide), `rows` (Plan): Cash kept and Still owed |
+| EducationNote | Current | Lavender learning note with optional `title`; `compact` neutral reminder |
+| ToggleSwitch | Current | `checked`, `onChange`; native checkbox exposed as a switch. Its accessible name is fixed to Review after payday |
 | HandoffDialog | Current (v0) | Simulated bank handoff; replaced by ConfirmPayment in the MVP |
-| PhoneFrame | Extract | Presentation frame from `App.tsx` |
-| IconCircle | Extract | Unifies avatar, bank mark, calendar icon, plan icon |
-| Eyebrow | Extract | Uppercase section label |
+| PhoneFrame | Current | Presentation frame, status bar and home indicator; scales to fit on desktop. `screenRef` exposes the scroll container |
+| IconCircle | Current | `size`: `xsmall`, `small` (avatar), `medium` (calendar), `large` (bank mark), `tile` (Plan card icon); `tone`: `surface`, `neutral`, `outline`; `as`: `div` or `button` |
+| Eyebrow | Current | Uppercase section label |
 | ComparisonCard | Planned | "Last time" and "This time" side by side: the condition that changed and its effect on the plan |
 | SaveChoice | Planned | Radio pair: "Only this time" / "Make it my rule" |
 | RuleCard / RulesList | Planned | A stored goal or rule, when it was set, why, with edit and delete |
@@ -134,14 +149,16 @@ Status: **Current** exists in code. **Extract** exists as repeated markup and sh
 | Money left in checking | "Cash kept" | "Cash left" |
 | Status date | "Due Oct 18" | "Bill due Oct 18" in badges |
 | Action date | "Pay by Oct 18" | "Pay now" when the payment is scheduled |
+| Amount caption (Decide) | "Your payment" | "Pay now" |
 | Header subtitle | "$485 · Due Oct 18" | |
 | Options | "Full", "Minimum", "Custom" (controls); "full statement balance", "minimum payment" (sentences) | |
 | Reminder | "Review after payday" | "reminder" alone |
 | Brand | "nudge" as the wordmark only; "Nudge" in text | |
+| Apostrophes | Curly apostrophes (’) in UI copy | Straight apostrophes (') |
 
 **Financial wording**
 - Qualify outcomes: "generally avoids a late fee", "may accrue interest".
-- Grace period, one sentence only: "Paying the full statement balance may avoid purchase interest when a grace period applies."
+- Grace period, one sentence only: "Paying the full statement balance may avoid purchase interest when a grace period applies." It lives in `gracePeriodNote` in `data.ts`.
 - No "Recommended" badge. Options carry factual labels tied to the user's goal (for example "Keeps your $200 cash goal").
 - No interest dollar amounts unless calculated from real account data.
 - Describe changes as "Does your plan still fit?". Do not imply the earlier choice was wrong.
@@ -149,12 +166,12 @@ Status: **Current** exists in code. **Extract** exists as repeated markup and sh
 ## 9. Data and state
 
 - `src/data.ts` holds the demo scenario: October 15, $485 statement balance, due Oct 18, payday Oct 20, $540 checking, $35 minimum, $200 cash goal, $340 initial selection. Demo dates are independent of the device clock.
-- Derived values: `validPayment()` clamps to minimum and statement balance; `paymentSummary()` returns Cash kept and Still owed; `money()` formats USD with no decimals. All UI reads from these functions.
+- Derived values: `validPayment()` clamps to minimum and statement balance; `paymentSummary()` returns Cash kept and Still owed; `money()` formats USD with no decimals; `paymentEducation()` returns the note title and body for the current zone. All UI reads from these functions.
 - **Education note by zone** (goal line = checking minus cash goal):
   - at the minimum payment: minimum avoids a late fee, Still owed may accrue interest;
   - above minimum, up to the goal line: keeps the cash goal, Still owed may accrue interest;
   - above the goal line, below the statement balance: below the cash goal, Still owed may accrue interest;
-  - full statement balance: full-payment note.
+  - full statement balance: full-payment note ("Pays the full statement balance").
 - **Planned (MVP):** Month 1 and Month 2 scenarios in `data.ts`; user goals and rules stored in `localStorage`; a hidden scenario switch for demos and testing.
 
 ## 10. Accessibility
@@ -174,4 +191,4 @@ Status: **Current** exists in code. **Extract** exists as repeated markup and sh
 
 **v0 translation notes** (from the image-to-code pass): one scalable CSS phone replaces three photographed devices; Phosphor icons approximate the reference icons; the Chase mark is the Simple Icons asset bundled locally; the $340 thumb sits at its mathematically correct position (67.8% of $35 to $485); system font rendering may differ slightly from the mockup.
 
-**Verification:** see `design-qa.md` for rendered comparisons and viewport coverage. Screenshots live in `output/playwright/`. Any change to tokens or components needs before/after screenshots of every screen at 390px and 374px.
+**Verification:** see `design-qa.md` for rendered comparisons and viewport coverage. Screenshots live in `output/playwright/`; the approved baseline is `output/playwright/baseline/`, produced by `output/playwright/capture.mjs` (Chrome software rendering) and compared with `output/playwright/diff.mjs`. Any change to tokens or components needs before/after screenshots of every screen at 390px and 374px. `output/playwright/verify.js` holds the behavior assertions.
