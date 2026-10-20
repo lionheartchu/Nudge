@@ -4,7 +4,7 @@ import {
   CreditCardIcon, UserIcon, InfoIcon, WifiHighIcon, CellSignalFullIcon,
   BatteryFullIcon,
 } from '@phosphor-icons/react';
-import { demo, money, paymentSummary, type PaymentMode, type SaveChoice as SaveChoiceValue } from '../data';
+import { demo, money, paymentSummary, type PaymentMode, type SaveChoice as SaveChoiceValue, type weekFor } from '../data';
 
 const moneyPattern = /(\$\d[\d,]*(?:\.\d+)?)/;
 
@@ -14,8 +14,12 @@ export function MoneyText({ children }: { children: ReactNode }) {
   return <>{children.split(moneyPattern).map((part, index) => index % 2 ? <span className="money" key={index}>{part}</span> : part)}</>;
 }
 
+export function Tag({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <span className={`tag ${className}`}><MoneyText>{children}</MoneyText></span>;
+}
+
 export function PrototypeTag({ children = 'Simulated' }: { children?: ReactNode }) {
-  return <span className="prototype-tag">{children}</span>;
+  return <Tag className="prototype-tag">{children}</Tag>;
 }
 
 export function StatusBar() {
@@ -124,10 +128,16 @@ export function ListRow({ label, detail, icon, trailing, className = '' }: {
   </div>;
 }
 
-export function Timeline() {
-  return <div className="timeline" aria-label={`Bill due ${demo.dueDate}, payday ${demo.payday}`}>
-    <div className="timeline-line" aria-hidden="true"><span /><span /></div>
-    <div className="timeline-labels"><span>{demo.dueDate} · Bill due</span><span>{demo.payday} · Payday</span></div>
+// Non-interactive week strip: seven days with Today, Due and Payday markers. Reused by every scenario.
+export function WeekStrip({ week }: { week: ReturnType<typeof weekFor> }) {
+  return <div className="week-strip" role="img" aria-label={week.label}>
+    {week.days.map(day => {
+      const marker = week.markers.find(item => item.day === day);
+      return <div className={`week-day ${marker ? `week-day--${marker.kind}` : ''}`} key={day}>
+        <span className="week-date">{day}</span>
+        {marker && <span className="week-marker"><span className="week-dot" />{marker.label}</span>}
+      </div>;
+    })}
   </div>;
 }
 
@@ -157,12 +167,23 @@ export function AmountSlider({ value, onChange }: { value: number; onChange: (am
   </div>;
 }
 
+// Mint means the cash goal is kept; below the goal, Cash kept uses the neutral fill. The text that says so
+// lives in the screen's note (Decide's note title, Confirm's note), so color is never the only signal.
 export function CashSummary({ amount, variant = 'columns' }: { amount: number; variant?: 'columns' | 'rows' }) {
   const { cashKept, stillOwed } = paymentSummary(amount);
+  const keepsGoal = cashKept >= demo.cashBufferGoal;
   return <div className={`cash-summary cash-summary--${variant}`}>
-    <div className="cash-kept"><FinancialAmount amount={cashKept} size="inline" /><span>Cash kept</span></div>
-    <div className="still-owed"><FinancialAmount amount={stillOwed} size="inline" /><span>Still owed</span></div>
+    <div className={`cash-kept ${keepsGoal ? 'is-goal-kept' : 'is-below-goal'}`}>
+      <FinancialAmount amount={cashKept} size="inline" />
+      <span className="cash-summary-label">Cash kept</span>
+    </div>
+    <div className="still-owed"><FinancialAmount amount={stillOwed} size="inline" /><span className="cash-summary-label">Still owed</span></div>
   </div>;
+}
+
+// Sticky bottom action bar: content scrolls above it. Use it for each flow screen's primary action.
+export function ActionBar({ children }: { children: ReactNode }) {
+  return <div className="action-bar">{children}</div>;
 }
 
 export function EducationNote({ title, children, compact = false }: { title?: string; children: ReactNode; compact?: boolean }) {
@@ -179,16 +200,18 @@ export function ToggleSwitch({ checked, onChange }: { checked: boolean; onChange
   </label>;
 }
 
-export function SaveChoice({ value, onChange, ruleLabel }: { value: SaveChoiceValue; onChange: (value: SaveChoiceValue) => void; ruleLabel: string }) {
-  const options: { value: SaveChoiceValue; title: string; detail: string }[] = [
+export function SaveChoice({ value, onChange, ruleDescription, ruleNote }: {
+  value: SaveChoiceValue; onChange: (value: SaveChoiceValue) => void; ruleDescription: string; ruleNote?: string | null;
+}) {
+  const options: { value: SaveChoiceValue; title: string; detail: string; note?: string | null }[] = [
     { value: 'once', title: 'Only this time', detail: 'Nudge asks again next month.' },
-    { value: 'rule', title: 'Make it my rule', detail: `Next month starts from “${ruleLabel}”. You can edit or delete it later.` },
+    { value: 'rule', title: 'Make it my rule', detail: ruleDescription, note: ruleNote },
   ];
   return <fieldset className="save-choice">
     <legend className="eyebrow">Save this choice</legend>
     {options.map(option => <label className={`save-option ${value === option.value ? 'is-selected' : ''}`} key={option.value}>
       <input type="radio" name="save-choice" value={option.value} checked={value === option.value} onChange={() => onChange(option.value)} />
-      <span><span className="save-option-title">{option.title}</span><span className="save-option-detail"><MoneyText>{option.detail}</MoneyText></span></span>
+      <span><span className="save-option-title">{option.title}</span><span className="save-option-detail"><MoneyText>{option.detail}</MoneyText></span>{option.note && <Tag className="save-option-tag">{option.note}</Tag>}</span>
     </label>)}
   </fieldset>;
 }

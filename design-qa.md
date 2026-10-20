@@ -137,6 +137,26 @@ Before/after pairs for every screen at 390px and 374px are in `output/playwright
 - **Layout check:** at 390 × 844, the Confirm & save primary action ("Schedule payment" / "Done") sits below the fold in both states. ui-ux-pro-max returned no verified match for this, so it is our own observation; it is reported for review and not changed.
 - **Regression caught during review:** the `.cash-goal span` selector also styled the new money span, wrapping "Keep $200 until payday". The caption now has its own class (`.cash-goal-caption`).
 
+## MVP round 2: Notice grouping, action bar, goal colors, rule wording (October 20, 2026; approved with three fixes)
+
+Before/after pairs for every screen and state at 390px and 374px are in `output/playwright/round2/pairs/`; the approved captures became `output/playwright/baseline/`. New capture: Confirm at $260, which shows the "Changes your $200 goal" tag.
+
+**Approval fixes:**
+- The timeline became a non-interactive `WeekStrip`.
+- The in-cell "Below your $200 cash goal" caption was removed; only the fill switches. Confirm's note now says it in text when below the goal.
+- "Make it my rule" reads "Keep $X until payday, every month." with a goal-change Tag.
+
+- `verify.js`: **250 assertions passed**, with zero console errors and zero external requests. The responsive loop now includes 374 × 812, where the cells are also checked for equal height.
+- New checks:
+  - Notice: no badge, a 46px Chase mark, amount and caption aligned with the content edge, no divider above Checking.
+  - Mint versus neutral Cash kept fill on Decide and Confirm.
+  - The action bar's primary button stays in view on Decide and Confirm, including every mobile viewport.
+  - No tile and no reminder before scheduling.
+  - "Pay on Oct 18", one merged note, one PrototypeTag and one simulated sentence per state.
+  - Goal-based rule wording at $35, $260, $340, $341 and $485.
+  - Month 1 and Month 2 default payments, read from `data.ts` in the browser.
+- **Side effect:** with the action bar's padding, Decide now scrolls slightly at 390 × 844. The action stays in view.
+
 ## Finish review
 
 **disposition: ship** — self-review of the requested prototype scope.

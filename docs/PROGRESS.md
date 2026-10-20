@@ -4,7 +4,7 @@ Last updated October 20, 2026. Start a new session by reading `AGENTS.md`, `docs
 
 ## Where things stand
 
-The v0 three-screen prototype (Notice → Understand & Decide → Act) is consolidated into a documented design system. Commits through `da1323c` are pushed to https://github.com/lionheartchu/Nudge (private). `f3d03a0` (AGENTS.md MVP scope) is committed locally. **MVP round 1 (rule fixes and Confirm & save) is in the working tree, awaiting review.**
+The v0 three-screen prototype (Notice → Understand & Decide → Act) is consolidated into a documented design system. Commits through `da1323c` are pushed to https://github.com/lionheartchu/Nudge (private). `f3d03a0` (AGENTS.md MVP scope) is committed locally. MVP rounds 1 and 2 are committed and pushed.
 
 | Commit | Change |
 | --- | --- |
@@ -15,6 +15,7 @@ The v0 three-screen prototype (Notice → Understand & Decide → Act) is consol
 | `72cf18f` | Phase 3b: design system doc reconciled with the code |
 | `da1323c` | This handoff file |
 | `f3d03a0` | AGENTS.md updated for the MVP scope (approved) |
+| `cf190c4` | MVP round 1: Confirm & save and the rule fixes; new baseline |
 
 ## What each phase changed
 
@@ -82,6 +83,28 @@ The v0 three-screen prototype (Notice → Understand & Decide → Act) is consol
   - "Make it my rule" stores `ruleFor()` (a label and the reason it was set) in App state.
 - **Evidence:** `output/playwright/mvp-confirm/pairs/`. `verify.js` has 194 assertions.
 
+### MVP round 2 (approved with three fixes)
+
+- **Notice:**
+  - the "Due Oct 18" badge is removed; the timeline carries the date;
+  - the Chase mark is inline with "Chase card" (`IconCircle` small);
+  - $485 and "Statement balance" align with the content edge;
+  - two spacing groups, with no divider above Checking.
+- **`ActionBar`:** a sticky bottom bar with surface background, top hairline and safe-area padding, on Decide and Confirm & save.
+- **Confirm & save:**
+  - **Before scheduling:** no tile, and no reminder row.
+  - **After scheduling:** "Pay on Oct 18", one merged note, and the reminder row.
+  - One `PrototypeTag` per screen, with one sentence.
+- **Cash kept:** mint only while the goal is kept; otherwise the neutral fill plus "Below your $200 cash goal".
+- **Saved rules are goal-based:** "Pay the minimum payment", "Pay the full statement balance", or "Keep $X in checking until payday" plus "Changes your $200 goal".
+- **Month 2:** November 15. `defaultPayment()` takes the saved rule, otherwise the goal ($360).
+- **Full-payment note:** "You’ll keep $55, below your $200 cash goal."
+- **Approval fixes:**
+  - `WeekStrip` replaces Timeline: Oct 15–21, with Today, Due and Payday markers only.
+  - Cash kept switches fill only; Confirm's note says "Below your $200 cash goal." in text.
+  - "Make it my rule" reads "Keep $X until payday, every month." plus a goal-change Tag.
+- Scenario dates are now stored as day numbers, and the display strings are derived.
+
 ## Decisions and why
 
 | Decision | Why |
@@ -98,8 +121,8 @@ The v0 three-screen prototype (Notice → Understand & Decide → Act) is consol
 | Handoff dialog is not restyled | It is replaced by a full-screen ConfirmPayment screen in the MVP. |
 | ui-ux-pro-max plugin is for checks only | Accessibility, contrast, touch targets, layout critique. Never styles, palettes or fonts. Project rules and the design system doc win. |
 | "Only this time" is the default save choice | Choices become rules only by consent. |
-| Rule wording comes from the payment zone (`ruleFor()`) | Draft. The below-goal wording "Pay $X each statement" needs review. |
-| Month 2 `currentDate` is November 15 | Assumed, mirroring Month 1 (three days before the due date). Month 2 has no default payment yet. |
+| Saved rules are goal-based (`ruleFor()`) | Never a fixed dollar payment; between minimum and full, the rule keeps the cash this payment leaves. |
+| Month 2 default payment comes from `defaultPayment()` | From the saved rule if one exists, otherwise checking minus the current goal. |
 | Screenshots use software rendering | With GPU rasterization, two captures of the same code differed by 54,026 px of gradient dithering. |
 
 ## Visual baseline and screenshots
@@ -121,10 +144,6 @@ The v0 three-screen prototype (Notice → Understand & Decide → Act) is consol
 
 ## Open items
 
-1. **Review MVP round 1.** Specific questions:
-   - Confirm & save puts its primary action below the fold at 390 × 844. Options: keep it, drop the card tile before scheduling, or tighten spacing.
-   - Should the below-goal rule really be worded "Pay $X each statement"?
-   - Month 2 needs a date and a default payment.
 2. `Timeline` should take dates as props before Month 2 screens use it.
 3. `ToggleSwitch` has a hardcoded accessible name ("Review after payday, Oct 20"). It needs a label prop before any second use.
 4. Saved rules live only in App state. `localStorage` persistence arrives with Your money rules.
@@ -133,10 +152,7 @@ The v0 three-screen prototype (Notice → Understand & Decide → Act) is consol
 
 ## Next step
 
-After MVP round 1 is approved:
-
-1. Replace `output/playwright/baseline/` with `output/playwright/mvp-confirm/after/`.
-2. Commit, and push if asked.
+Next round (approved scope): the Month 2 flow, with a hidden Month 1 / Month 2 switch. Home gets the "Something changed" state using the week strip. Decide opens with a ComparisonCard ("Last time" vs "This time") and the question "Does your plan still fit?". Stop for review.
 
 Then continue with the MVP screens in `AGENTS.md`. Build only from existing tokens, components and `IconCircle` sizes, and stop for review after each:
 

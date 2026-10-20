@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { demo, ruleFor, validPayment, type PaymentMode, type SaveChoice, type Screen } from './data';
+import { defaultPayment, demo, ruleFor, validPayment, type PaymentMode, type SaveChoice, type Screen } from './data';
 import { PhoneFrame } from './components/ui';
 import { Notice } from './screens/Notice';
 import { Decide } from './screens/Decide';
@@ -7,15 +7,15 @@ import { Confirm } from './screens/Confirm';
 
 export function App() {
   const [screen, setScreen] = useState<Screen>('notice');
-  const [amount, setAmount] = useState<number>(demo.defaultPayment);
-  const [customAmount, setCustomAmount] = useState<number>(demo.defaultPayment);
+  const [amount, setAmount] = useState<number>(defaultPayment(demo));
+  const [customAmount, setCustomAmount] = useState<number>(defaultPayment(demo));
   const [mode, setMode] = useState<PaymentMode>('custom');
-  const [savedAmount, setSavedAmount] = useState<number>(demo.defaultPayment);
+  const [savedAmount, setSavedAmount] = useState<number>(defaultPayment(demo));
   const [reminder, setReminder] = useState(true);
   const [scheduled, setScheduled] = useState(false);
   const [saveChoice, setSaveChoice] = useState<SaveChoice>('once');
   // Saved rules are read by Your money rules (next phase).
-  const [, setRules] = useState<{ label: string; reason: string }[]>([]);
+  const [, setRules] = useState<ReturnType<typeof ruleFor>[]>([]);
   const viewport = useRef<HTMLDivElement>(null);
   const firstRender = useRef(true);
 

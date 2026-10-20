@@ -23,13 +23,13 @@ Apply the user's general coding guidelines alongside these rules.
 
 ## Implementation
 
-- Use shared semantic tokens and components. Put new repeated values in the token sheet. New components reuse the existing `IconCircle` sizes.
+- Use shared semantic tokens and components. Put new repeated values in the token sheet. New components reuse the existing `IconCircle` sizes. Flow screens put their primary action in `ActionBar`.
 - Keep all scenario data in `src/data.ts`; never duplicate balances or dates in screens. Demo dates are fixed per scenario, regardless of today's date.
 - Payment stays between the active scenario's minimum and statement balance. Cash kept = checking − payment. Still owed = statement balance − payment.
 - Month 1 keeps the $340 default payment and the $200 cash goal.
 - Every money value uses tabular numerals through the shared money utility.
 - Keep financial explanations qualified. Do not calculate APRs, interest or charges, or describe any amount as universally best.
-- Payments, bank connections and reminders are simulated. Every simulated action is marked with `PrototypeTag`. No real transaction, no external bank navigation, no claim that money moved.
+- Payments, bank connections and reminders are simulated. Every screen with a simulated action shows one `PrototypeTag` and one sentence covering all of them. No real transaction, no external bank navigation, no claim that money moved.
 - Reminders are local state only. Do not imply that a notification has been scheduled.
 - Choices become rules only when the user picks "Make it my rule".
 - Controls outside the MVP scope stay disabled rather than opening invented features.

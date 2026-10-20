@@ -25,14 +25,14 @@ One meaning per color. Color never carries a financial consequence alone; every 
 | Ink | `--color-text` | `#0c0b2d` | Headlines, amounts, body copy |
 | Secondary text | `--color-text-secondary` | `#66629f` | Subtitles, captions, endpoints, notes, navigation labels, Confirm eyebrows, PrototypeTag |
 | Learn | `--color-lavender` | `#efeefd` | Education note background |
-| Kept / goal (fill) | `--color-mint` | `#e3f5ef` | Cash goal card, Cash kept |
+| Kept / goal (fill) | `--color-mint` | `#e3f5ef` | Cash goal card, and Cash kept only while the cash goal is kept. Below the goal, Cash kept uses `--color-surface-neutral`; the screen's note says "Below your $200 cash goal" so color is not the only signal |
 | Kept / goal (text on mint) | `--color-mint-text` | `#064b3d` | Text on mint fills |
-| Kept / goal (accent) | `--color-positive` | `#168b68` | Payday dot, goal icon, toggle on. Not for text |
+| Kept / goal (accent) | `--color-positive` | `#168b68` | Week strip Payday dot, goal icon, toggle on. Not for text |
 | Kept / goal (text) | `--color-positive-text` | `#13795b` | Green text on white or mint |
-| Deadline (accent) | `--color-deadline` | `#e84e00` | Due-date dot. Not for text |
-| Deadline (fill) | `--color-deadline-surface` | `#ffead4` | Status badge background |
+| Deadline (accent) | `--color-deadline` | `#e84e00` | Week strip Due dot. Not for text |
+| Deadline (fill) | `--color-deadline-surface` | `#ffead4` | Status badge background (StatusBadge is reserved) |
 | Deadline (text on fill) | `--color-deadline-text` | `#bd3f00` | Status badge text |
-| Deadline (text on white) | `--color-deadline-text-on-surface` | `#ce4500` | Timeline "Bill due" label |
+| Deadline (text on white) | `--color-deadline-text-on-surface` | `#ce4500` | Week strip "Due" label |
 | Neutral fill | `--color-surface-neutral` | `#f4f4f7` | Icon circles, segmented control, neutral notes |
 | Icons | `--color-icon-dark` / `--color-icon-muted` | `#2b2b38` / `#8985b7` | Confirm card icon and compact-note icon / disabled navigation icons. Not for text |
 | Divider / track | `--color-border` / `--color-track` | `#f0f0f5` / `#ddddeb` | Separators, slider track, toggle off |
@@ -110,25 +110,26 @@ Status: **Current** exists in code. **Planned** is needed for the MVP.
 | PrimaryButton | Current | Gradient action; `icon`: `arrow` or `external` (`external` is unused since the Chase handoff was removed; reserved) |
 | SecondaryButton | Current | Quiet action. Unused since the handoff dialog was removed (reserved) |
 | RoundedCard | Current | `variant`: `sheet`, `mint`, `lavender`, `neutral`; `surface` is the default value but no screen uses it (reserved) |
-| StatusBadge | Current | Deadline label on deadline fill |
+| StatusBadge | Current | Deadline label on deadline fill. Unused since Notice dropped the badge; the week strip carries the due date (reserved) |
 | FinancialAmount | Current | `size`: `hero`, `statement`, `inline`; shared USD formatting |
 | ListRow | Current | `label`, optional `detail`, leading `icon`, `trailing` (amount or control); `className` adds context such as dividers. Replaced AccountRow |
-| Timeline | Current | Bill due and payday endpoints. No props yet; reads `demo`. Should take dates as props |
+| WeekStrip | Current | `week` from `weekFor(scenario)`. Non-interactive strip of seven days from today in small secondary text; dots and labels under Today (neutral), Due (deadline) and Payday (positive) only. No connecting line. `role="img"` with a summary label such as "Bill due Oct 18, two days before payday Oct 20". Replaced Timeline; every scenario reuses it |
 | SegmentedControl | Current | `value`, `onChange`; Full / Minimum / Custom as a native radio group |
 | AmountSlider | Current | Native range with endpoints and value text. Planned: threshold markers at minimum, cash-goal line and statement balance |
-| CashSummary | Current | `amount`; `variant`: `columns` (Decide), `rows` (Confirm & save): Cash kept and Still owed |
+| CashSummary | Current | `amount`; `variant`: `columns` (Decide), `rows` (Confirm & save): Cash kept and Still owed. Cash kept is mint only when the cash goal is kept, otherwise neutral; no caption inside the cell, both cells keep equal height. The text signal is in the screen's note |
+| ActionBar | Current | Sticky bottom action bar for every flow screen's primary action (Decide, Confirm & save, future screens): surface background, top hairline, safe-area padding; content scrolls above it |
 | EducationNote | Current | Lavender learning note with optional `title`; `compact` neutral reminder |
 | ToggleSwitch | Current | `checked`, `onChange`; native checkbox exposed as a switch. Its accessible name is fixed to Review after payday |
 | MoneyText | Current | Wraps each dollar amount in a string in `.money` (tabular numerals); non-string children pass through |
-| PrototypeTag | Current | "Simulated" pill on every simulated action: scheduled state, Schedule payment caption, Review after payday. `children` overrides the label |
+| Tag / PrototypeTag | Current | `Tag`: small neutral pill (`.tag`), used for "Changes your $200 goal". `PrototypeTag`: a "Simulated" Tag. One per screen, followed by one sentence that covers every simulated action on that screen (Confirm & save: "Scheduling won’t move any money." before, "No money moved and no reminder will be sent." after) |
 | PhoneFrame | Current | Presentation frame, status bar and home indicator; scales to fit on desktop. `screenRef` exposes the scroll container |
-| IconCircle | Current | `size`: `xsmall`, `small` (avatar), `medium` (calendar), `large` (bank mark), `tile` (Confirm card icon); `tone`: `surface`, `neutral`, `outline`; `as`: `div` or `button` |
+| IconCircle | Current | `size`: `xsmall`, `small` (avatar, Chase mark), `medium` (calendar), `large` (reserved), `tile` (Confirm card icon); `tone`: `surface`, `neutral`, `outline`; `as`: `div` or `button` |
 | Eyebrow | Current | Uppercase section label |
 | ComparisonCard | Planned | "Last time" and "This time" side by side: the condition that changed and its effect on the plan |
-| SaveChoice | Current | `value` (`once` or `rule`), `onChange`, `ruleLabel`. Native radio pair: "Only this time" (default) / "Make it my rule", which names the rule from `ruleFor()` |
+| SaveChoice | Current | `value` (`once` or `rule`), `onChange`, `ruleDescription`, `ruleNote`. Native radio pair: "Only this time" ("Nudge asks again next month.", default) / "Make it my rule" ("Keep $280 until payday, every month.", "Pay the minimum payment, every month." or "Pay the full statement balance, every month."), with a "Changes your $200 goal" Tag only when the rule differs from the goal |
 | RuleCard / RulesList | Planned | A stored goal or rule, when it was set, why, with edit and delete |
 | AmountInput, DateConfirm | Planned | Setup: cash goal amount and user-confirmed payday |
-| Confirm & save (screen) | Current | `src/screens/Confirm.tsx`. Replaced Plan and HandoffDialog. Before: You chose, Cash kept / Still owed, SaveChoice, Review after payday, Schedule payment. After: simulated scheduled state, the saved choice, Done |
+| Confirm & save (screen) | Current | `src/screens/Confirm.tsx`. Replaced Plan and HandoffDialog. Before: You chose, Pay by Oct 18, Cash kept / Still owed, one note (it starts "Below your $200 cash goal." when below the goal), SaveChoice; ActionBar with Schedule payment. After: calendar tile, Scheduled, Pay on Oct 18, one merged note, Review after payday; ActionBar with Done |
 | ScenarioSwitch | Planned | Hidden demo control: Month 1 / Month 2 |
 
 ## 7. Patterns
@@ -151,6 +152,7 @@ Status: **Current** exists in code. **Planned** is needed for the MVP.
 | Money left in checking | "Cash kept" | "Cash left" |
 | Status date | "Due Oct 18" | "Bill due Oct 18" in badges |
 | Action date | "Pay by Oct 18" | "Pay now" when the payment is scheduled |
+| Scheduled date | "Pay on Oct 18" under the "Scheduled" eyebrow | "Scheduled for Oct 18" (repeats Scheduled) |
 | Amount caption (Decide) | "Your payment" | "Pay now" |
 | Header subtitle | "$485 · Due Oct 18" | |
 | Options | "Full", "Minimum", "Custom" (controls); "full statement balance", "minimum payment" (sentences) | |
@@ -173,9 +175,11 @@ Status: **Current** exists in code. **Planned** is needed for the MVP.
   - at the minimum payment: minimum avoids a late fee, Still owed may accrue interest;
   - above minimum, up to the goal line: keeps the cash goal, Still owed may accrue interest;
   - above the goal line, below the statement balance: below the cash goal, Still owed may accrue interest;
-  - full statement balance: full-payment note ("Pays the full statement balance").
-- `ruleFor()` names the rule that "Make it my rule" saves, by zone: "Pay the minimum payment", "Keep $200 until payday", "Pay $X each statement" or "Pay the full statement balance", with the reason it was set. Saved rules live in App state for now.
-- `scenarios.month2` (draft, not yet wired to screens): $520 statement balance including $145 carried from October, $35 minimum, due Nov 18, payday Nov 20, $560 checking, saved rule "Keep $200 until payday". Copy may say the carried amount may have accrued interest, never an interest amount.
+  - full statement balance: "Pays the full statement balance" / "You’ll keep $55, below your $200 cash goal."
+- `ruleFor()` names the rule that "Make it my rule" saves. Rules are goal-based, never a fixed dollar payment: "Pay the minimum payment", "Pay the full statement balance", or in between "Keep $[Cash kept] in checking until payday", flagged "Changes your $200 goal" when it differs from the current goal. Each rule keeps the reason it was set. Saved rules live in App state for now.
+- `defaultPayment(scenario)`: from the saved rule if one exists, otherwise checking minus the current cash goal. Month 1: $540 − $200 = $340. Month 2: $560 − $200 = $360.
+- Scenario dates are stored once as day numbers (`today`, `dueDay`, `paydayDay`); `currentDate`, `dueDate` and `payday` strings are derived. `weekFor(scenario)` builds the week strip.
+- `scenarios.month2` (draft, not yet wired to screens): November 15; $520 statement balance including $145 carried from October, $35 minimum, due Nov 18, payday Nov 20, $560 checking, saved rule keep $200 in checking until payday. Copy may say the carried amount may have accrued interest, never an interest amount.
 - **Planned (MVP):** user goals and rules stored in `localStorage`; a hidden scenario switch for demos and testing.
 
 ## 10. Accessibility
@@ -187,7 +191,7 @@ Status: **Current** exists in code. **Planned** is needed for the MVP.
 
 ## 11. Scope and simulation
 
-- **Simulated:** bank connection, payment, reminders. Every simulated action says so on screen with `PrototypeTag`.
+- **Simulated:** bank connection, payment, reminders. Every screen with a simulated action shows one `PrototypeTag` and one sentence covering all of them.
 - **Not implemented:** real account data, payment submission, APR or interest estimates, investment content, chat.
 - **v0 limits to lift in the MVP:** fixed $200 goal and disabled goal editor; no persistence across reloads; Accounts and Profile disabled.
 

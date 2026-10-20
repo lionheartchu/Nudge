@@ -1,5 +1,5 @@
 import { demo, gracePeriodNote, money, paymentEducation, type PaymentMode } from '../data';
-import { AmountSlider, AppHeader, CashSummary, EducationNote, FinancialAmount, PrimaryButton, RoundedCard, SegmentedControl } from '../components/ui';
+import { ActionBar, AmountSlider, AppHeader, CashSummary, EducationNote, FinancialAmount, PrimaryButton, RoundedCard, SegmentedControl } from '../components/ui';
 
 export function Decide({ amount, mode, onMode, onAmount, onBack, onNext }: {
   amount: number; mode: PaymentMode; onMode: (mode: PaymentMode) => void; onAmount: (amount: number) => void; onBack: () => void; onNext: () => void;
@@ -16,8 +16,8 @@ export function Decide({ amount, mode, onMode, onAmount, onBack, onNext }: {
         <div aria-live="polite" aria-atomic="true"><CashSummary amount={amount} /></div>
         <EducationNote title={education.title}>{education.body}</EducationNote>
         <p className="grace-note">{gracePeriodNote}</p>
-        <PrimaryButton onClick={onNext}>Use this amount</PrimaryButton>
       </div>
+      <ActionBar><PrimaryButton onClick={onNext}>Use this amount</PrimaryButton></ActionBar>
     </RoundedCard>
   </section>;
 }

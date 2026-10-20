@@ -48,6 +48,13 @@ for (const [width, height] of viewports) {
   await page.getByRole('radio', { name: /Make it my rule/ }).check();
   await page.getByRole('button', { name: 'Schedule payment' }).click();
   await shoot('confirm-340-scheduled');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('button', { name: 'Review my options' }).click();
+  const slider = page.getByRole('slider', { name: 'Payment amount' });
+  await slider.press('Home');
+  for (let i = 0; i < 5; i++) await slider.press('PageUp');
+  await page.getByRole('button', { name: 'Use this amount' }).click();
+  await shoot('confirm-260');
   await context.close();
 }
 
