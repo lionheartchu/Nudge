@@ -15,6 +15,18 @@ async (page) => {
     assert(await page.locator('.decision-content .education-title').innerText() === title, `Education title is "${title}"`);
     assert(await page.locator('.decision-content .education-body').innerText() === body, `Education body is "${body}"`);
   }
+  async function moneyIsTabular(label) {
+    const missing = await page.evaluate(() => {
+      const out = [];
+      const walker = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        if (/\$\d/.test(node.textContent) && !getComputedStyle(node.parentElement).fontVariantNumeric.includes('tabular-nums')) out.push(node.textContent.trim());
+      }
+      return out;
+    });
+    assert(missing.length === 0, `${label}: every money value uses tabular numerals${missing.length ? ` (missing: ${missing.join(' | ')})` : ''}`);
+  }
   async function settle() {
     await page.waitForFunction(() => document.getAnimations().every(animation => animation.playState !== 'running'));
   }
@@ -46,8 +58,13 @@ async (page) => {
 
   await page.setViewportSize({ width: 1440, height: 1100 });
   await page.reload();
+  await moneyIsTabular('Notice');
+  const pencilHitArea = await page.locator('.goal-edit').evaluate(el => { const area = getComputedStyle(el, '::before'); return [parseFloat(area.width), parseFloat(area.height)]; });
+  assert(pencilHitArea[0] >= 44 && pencilHitArea[1] >= 44, 'Cash-goal pencil has a 44px hit area');
+  assert(await page.locator('.goal-edit svg').evaluate(el => el.getBoundingClientRect().width) === 25, 'Cash-goal pencil icon stays 25px');
   await page.getByRole('button', { name: 'Review my options' }).click();
   await amountIs(340, 200, 145);
+  await moneyIsTabular('Decide at $340');
   assert(await page.locator('.header-subtitle').innerText() === '$485 · Due Oct 18', 'Header subtitle reads "$485 · Due Oct 18"');
   assert(await page.locator('.payment-display p').innerText() === 'Your payment', 'Amount caption reads "Your payment"');
   assert(await page.locator('.grace-note').innerText() === 'Paying the full statement balance may avoid purchase interest when a grace period applies.', 'Decide uses the glossary grace-period sentence');
@@ -55,6 +72,7 @@ async (page) => {
   await page.getByRole('radio', { name: 'Full', exact: true }).check();
   await amountIs(485, 55, 0);
   assert((await page.locator('.education-body').innerText()).includes('below your $200 cash goal'), 'Full payment explains the cash-goal tradeoff');
+  await moneyIsTabular('Decide at $485');
   await noteIs('Pays the full statement balance', 'Paying $485 clears this statement balance. You’ll keep $55, below your $200 cash goal.');
   await page.getByRole('radio', { name: 'Full', exact: true }).press('ArrowRight');
   await amountIs(35, 505, 450);
@@ -62,7 +80,8 @@ async (page) => {
   await amountIs(340, 200, 145);
   await page.getByRole('radio', { name: 'Minimum', exact: true }).check();
   await amountIs(35, 505, 450);
-  await noteIs('Minimum doesn’t mean interest-free', 'Paying the $35 minimum on time generally avoids a late fee. The $450 still owed may accrue interest.');
+  await noteIs('Minimum doesn’t mean interest-free', 'Paying the $35 minimum payment on time generally avoids a late fee. The $450 still owed may accrue interest.');
+  await moneyIsTabular('Decide at $35');
   await page.getByRole('radio', { name: 'Custom', exact: true }).check();
   await amountIs(340, 200, 145);
   const slider = page.getByRole('slider', { name: 'Payment amount' });
@@ -94,35 +113,44 @@ async (page) => {
   await page.getByRole('button', { name: 'Review my options' }).click();
   await amountIs(260, 280, 225);
   await page.getByRole('button', { name: 'Use this amount' }).click();
-  assert(await page.locator('.plan-selection .financial-amount').innerText() === '$260', 'Plan saves the chosen $260');
-  assert(await page.locator('.cash-kept .financial-amount').innerText() === '$280', 'Plan keeps the same cash calculation');
-  assert(await page.locator('.still-owed .financial-amount').innerText() === '$225', 'Plan keeps the same Still owed amount');
-  assert(await page.locator('.plan-content .education-body').innerText() === 'The $225 still owed and new purchases may accrue interest.', 'Plan note names the amount still owed');
+  assert(await page.locator('.confirm-selection .financial-amount').innerText() === '$260', 'Confirm saves the chosen $260');
+  assert(await page.locator('.cash-kept .financial-amount').innerText() === '$280', 'Confirm keeps the same cash calculation');
+  assert(await page.locator('.still-owed .financial-amount').innerText() === '$225', 'Confirm keeps the same Still owed amount');
+  assert(await page.locator('.confirm-content .education-body').innerText() === 'The $225 still owed and new purchases may accrue interest.', 'Confirm note names the amount still owed');
+  assert(await page.getByRole('radio', { name: /Only this time/ }).isChecked(), 'Only this time is the default choice');
+  assert((await page.locator('.save-option').nth(1).innerText()).includes('“Keep $200 until payday”'), 'Make it my rule names the cash-goal rule');
   const reminder = page.getByRole('switch');
   assert(await reminder.isChecked(), 'Reminder starts on');
   await reminder.press('Space');
   assert(!await reminder.isChecked(), 'Reminder turns off with keyboard');
   await reminder.click();
   assert(await reminder.isChecked(), 'Reminder turns on with pointer');
-  await page.getByRole('button', { name: 'Continue to Chase' }).click();
-  assert(await page.getByRole('dialog').isVisible(), 'Continue opens a simulated handoff');
-  assert((await page.getByRole('dialog').innerText()).includes('No payment has been made.'), 'Handoff explicitly states no payment occurred');
-  assert(await page.locator('.handoff-reminder').innerText() === 'Review after payday (Oct 20) is on for this preview only. No notification has been scheduled.', 'Handoff names Review after payday when on');
-  assert(page.url() === 'http://127.0.0.1:4173/', 'Handoff never navigates to a bank');
-  await page.getByRole('button', { name: 'Back to your plan' }).press('Escape');
-  assert(!await page.getByRole('dialog').isVisible(), 'Escape dismisses the modal');
-  assert(await page.getByRole('button', { name: 'Continue to Chase' }).evaluate(el => el === document.activeElement), 'Modal restores keyboard focus');
-  await reminder.press('Space');
-  await page.getByRole('button', { name: 'Continue to Chase' }).click();
-  assert(await page.locator('.handoff-reminder').innerText() === 'Review after payday is off.', 'Handoff names Review after payday when off');
-  await page.getByRole('button', { name: 'Back to your plan' }).press('Escape');
-  await reminder.press('Space');
-  assert(await reminder.isChecked(), 'Reminder turns back on');
+  assert(await page.locator('.reminder-row .prototype-tag').innerText() === 'Simulated', 'Reminder is marked as simulated');
+  assert(await page.locator('.action-caption .prototype-tag').innerText() === 'Simulated', 'Schedule payment is marked as simulated');
+  await moneyIsTabular('Confirm');
+  await page.getByRole('button', { name: 'Schedule payment' }).click();
+  assert((await page.locator('.confirm-selection .eyebrow').innerText()).replace(/\s+/g, ' ').toLowerCase() === 'scheduled simulated', 'Scheduled state is marked as simulated');
+  assert(await page.locator('.pay-by').innerText() === 'Scheduled for Oct 18', 'Scheduled state names the due date');
+  assert(await page.locator('.confirm-content .education-body').nth(1).innerText() === 'Saved for this time only. Nudge asks again next month.', 'Only this time saves no rule');
+  assert((await page.locator('.action-caption').innerText()).includes('No money moved. Nothing was sent to Chase.'), 'Scheduled state states that no money moved');
+  assert(page.url() === 'http://127.0.0.1:4173/', 'Scheduling never navigates to a bank');
+  await moneyIsTabular('Confirm, scheduled');
+  await page.getByRole('button', { name: 'Done' }).click();
+  assert(await page.getByRole('button', { name: 'Review my options' }).isVisible(), 'Done returns to Notice');
+  await page.getByRole('button', { name: 'Review my options' }).click();
+  await amountIs(260, 280, 225);
+  await page.getByRole('button', { name: 'Use this amount' }).click();
+  assert(await page.getByRole('radio', { name: /Only this time/ }).isChecked(), 'A new confirmation starts from Only this time');
+  assert(await reminder.isChecked(), 'Reminder keeps its state');
+  await page.getByRole('radio', { name: /Make it my rule/ }).check();
+  await page.getByRole('button', { name: 'Schedule payment' }).click();
+  assert(await page.locator('.confirm-content .education-body').nth(1).innerText() === 'Saved as your rule: “Keep $200 until payday”. You can edit or delete it later.', 'Make it my rule saves the rule');
   await page.getByRole('button', { name: 'Go back' }).click();
   await amountIs(260, 280, 225);
   await page.getByRole('radio', { name: 'Full', exact: true }).check();
   await page.getByRole('button', { name: 'Use this amount' }).click();
-  assert(await page.locator('.education-body').innerText() === 'Paying the full statement balance may avoid purchase interest when a grace period applies.', 'Full-payment plan uses the glossary grace-period sentence');
+  assert(await page.locator('.education-body').innerText() === 'Paying the full statement balance may avoid purchase interest when a grace period applies.', 'Full-payment confirmation uses the glossary grace-period sentence');
+  assert((await page.locator('.save-option').nth(1).innerText()).includes('“Pay the full statement balance”'), 'Make it my rule names the full-payment rule');
   await page.getByRole('button', { name: 'Go back' }).click();
   await slider.press('Home');
   const rangeBox = await slider.boundingBox();
@@ -136,11 +164,9 @@ async (page) => {
   await page.getByRole('button', { name: 'Review my options' }).click();
   await screenshot('decide');
   await page.getByRole('button', { name: 'Use this amount' }).click();
-  await screenshot('plan');
-  await page.getByRole('button', { name: 'Continue to Chase' }).click();
-  await settle();
-  await page.getByRole('dialog').screenshot({ path: 'output/playwright/handoff.png' });
-  await page.getByRole('button', { name: 'Back to your plan' }).click();
+  await screenshot('confirm');
+  await page.getByRole('button', { name: 'Schedule payment' }).click();
+  await screenshot('confirm-scheduled');
 
   const layouts = [];
   for (const [width, height] of [[1440, 900], [1280, 720], [390, 844], [375, 812], [320, 568], [844, 390]]) {
@@ -152,15 +178,15 @@ async (page) => {
     layouts.push(await layout(`Decide ${width}x${height}`));
     if (width <= 960) await pageScreenshot(`mobile-${width}-decide`);
     await page.getByRole('button', { name: 'Use this amount' }).click();
-    layouts.push(await layout(`Plan ${width}x${height}`));
+    layouts.push(await layout(`Confirm ${width}x${height}`));
     if (width <= 960) {
-      await pageScreenshot(`mobile-${width}-plan`);
-      await page.getByRole('button', { name: 'Continue to Chase' }).scrollIntoViewIfNeeded();
-      await pageScreenshot(`mobile-${width}-plan-bottom`);
+      await pageScreenshot(`mobile-${width}-confirm`);
+      await page.getByRole('button', { name: 'Schedule payment' }).scrollIntoViewIfNeeded();
+      await pageScreenshot(`mobile-${width}-confirm-bottom`);
     }
-    await page.getByRole('button', { name: 'Continue to Chase' }).click();
-    assert(await page.getByRole('dialog').isVisible(), `Handoff reachable at ${width}x${height}`);
-    await page.getByRole('button', { name: 'Back to your plan' }).click();
+    await page.getByRole('button', { name: 'Schedule payment' }).click();
+    layouts.push(await layout(`Confirm scheduled ${width}x${height}`));
+    assert(await page.getByRole('button', { name: 'Done' }).isVisible(), `Scheduled state reachable at ${width}x${height}`);
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });

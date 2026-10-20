@@ -1,4 +1,4 @@
-// Visual regression capture for every screen at 390 and 374px.
+// Visual regression capture for every screen and state at 390 and 374px.
 // Usage: npm i --no-save playwright pngjs pixelmatch@5
 //        npm run dev   (in another terminal)
 //        node output/playwright/capture.mjs <outDir> [baseURL]
@@ -44,11 +44,10 @@ for (const [width, height] of viewports) {
   await shoot('decide-485');
   await page.getByRole('radio', { name: 'Custom', exact: true }).check();
   await page.getByRole('button', { name: 'Use this amount' }).click();
-  await shoot('plan-340');
-  await page.getByRole('button', { name: 'Continue to Chase' }).click();
-  await page.getByRole('dialog').waitFor();
-  await page.mouse.move(0, 0);
-  await page.screenshot({ path: `${outDir}/${width}-handoff.png` });
+  await shoot('confirm-340');
+  await page.getByRole('radio', { name: /Make it my rule/ }).check();
+  await page.getByRole('button', { name: 'Schedule payment' }).click();
+  await shoot('confirm-340-scheduled');
   await context.close();
 }
 

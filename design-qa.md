@@ -118,6 +118,25 @@ Review decisions: secondary text set to `#66629f` (the first proposal, `#726eae`
 | Deadline text on surface `#ce4500` | Sheet `#fefdfd` | 4.62 | Pass |
 | Positive text `#13795b` | Sheet / mint | 5.28 / 4.75 | Pass |
 
+## MVP round 1: rule fixes and Confirm & save (October 20, 2026; approved)
+
+Before/after pairs for every screen at 390px and 374px are in `output/playwright/mvp-confirm/pairs/`. Plan maps to Confirm & save, and the handoff dialog maps to the scheduled state. The approved captures became `output/playwright/baseline/`.
+
+- `verify.js`: **194 assertions passed**, with zero console errors and zero external requests.
+- The new checks cover:
+  - tabular numerals on every visible dollar amount on every screen and state;
+  - the 44px pencil hit area, with the icon still 25px;
+  - PrototypeTag on the reminder, the Schedule payment caption and the scheduled state;
+  - Only this time as the default choice;
+  - the rule names for Keep $200 until payday and the full statement balance;
+  - both saved-choice confirmations;
+  - Done returning to Notice;
+  - no navigation away from the app.
+- The dialog assertions were removed with the dialog.
+- **Side effect of tabular numerals:** at 374px, Decide at $485 now wraps the note to three lines ("$55" is wider), and the screen scrolls by 15px.
+- **Layout check:** at 390 × 844, the Confirm & save primary action ("Schedule payment" / "Done") sits below the fold in both states. ui-ux-pro-max returned no verified match for this, so it is our own observation; it is reported for review and not changed.
+- **Regression caught during review:** the `.cash-goal span` selector also styled the new money span, wrapping "Keep $200 until payday". The caption now has its own class (`.cash-goal-caption`).
+
 ## Finish review
 
 **disposition: ship** — self-review of the requested prototype scope.

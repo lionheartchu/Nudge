@@ -1,10 +1,22 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ElementType, type HTMLAttributes, type ReactNode, type Ref } from 'react';
+import { useLayoutEffect, useState, type ButtonHTMLAttributes, type CSSProperties, type ElementType, type HTMLAttributes, type ReactNode, type Ref } from 'react';
 import {
   ArrowRightIcon, ArrowSquareOutIcon, CaretLeftIcon, HouseIcon,
   CreditCardIcon, UserIcon, InfoIcon, WifiHighIcon, CellSignalFullIcon,
   BatteryFullIcon,
 } from '@phosphor-icons/react';
-import { demo, money, paymentSummary, type PaymentMode } from '../data';
+import { demo, money, paymentSummary, type PaymentMode, type SaveChoice as SaveChoiceValue } from '../data';
+
+const moneyPattern = /(\$\d[\d,]*(?:\.\d+)?)/;
+
+// The shared money utility: every dollar amount renders inside `.money` (tabular numerals).
+export function MoneyText({ children }: { children: ReactNode }) {
+  if (typeof children !== 'string') return <>{children}</>;
+  return <>{children.split(moneyPattern).map((part, index) => index % 2 ? <span className="money" key={index}>{part}</span> : part)}</>;
+}
+
+export function PrototypeTag({ children = 'Simulated' }: { children?: ReactNode }) {
+  return <span className="prototype-tag">{children}</span>;
+}
 
 export function StatusBar() {
   return <div className="status-bar" aria-hidden="true">
@@ -65,7 +77,7 @@ export function AppHeader({ variant = 'flow', title, subtitle, onBack }: {
   </header>;
   return <header className="app-header app-header--flow">
     <button className="icon-button back-button" onClick={onBack} aria-label="Go back"><CaretLeftIcon aria-hidden="true" /></button>
-    <div className="header-titles"><span className="header-title">{title}</span>{subtitle && <span className="header-subtitle">{subtitle}</span>}</div>
+    <div className="header-titles"><span className="header-title"><MoneyText>{title}</MoneyText></span>{subtitle && <span className="header-subtitle"><MoneyText>{subtitle}</MoneyText></span>}</div>
   </header>;
 }
 
@@ -99,7 +111,7 @@ export function StatusBadge({ children }: { children: ReactNode }) {
 export function FinancialAmount({ amount, size = 'hero', className = '' }: {
   amount: number; size?: 'hero' | 'statement' | 'inline'; className?: string;
 }) {
-  return <span className={`financial-amount financial-amount--${size} ${className}`}>{money(amount)}</span>;
+  return <span className={`money financial-amount financial-amount--${size} ${className}`}>{money(amount)}</span>;
 }
 
 export function ListRow({ label, detail, icon, trailing, className = '' }: {
@@ -107,7 +119,7 @@ export function ListRow({ label, detail, icon, trailing, className = '' }: {
 }) {
   return <div className={`list-row ${className}`}>
     {icon}
-    <div className="list-row-text"><span className="list-row-label">{label}</span>{detail && <span className="list-row-detail">{detail}</span>}</div>
+    <div className="list-row-text"><span className="list-row-label"><MoneyText>{label}</MoneyText></span>{detail && <span className="list-row-detail"><MoneyText>{detail}</MoneyText></span>}</div>
     {trailing && <div className="list-row-trailing">{trailing}</div>}
   </div>;
 }
@@ -141,7 +153,7 @@ export function AmountSlider({ value, onChange }: { value: number; onChange: (am
     <input id="payment-amount" type="range" min={demo.minimumPayment} max={demo.statementBalance} step="1" value={value}
       aria-valuetext={`${money(value)} payment, ${money(cashKept)} cash kept, ${money(stillOwed)} still owed`}
       onChange={event => onChange(Number(event.target.value))} style={{ '--range-progress': `${progress}%` } as CSSProperties} />
-    <div className="slider-endpoints" aria-hidden="true"><span>{money(demo.minimumPayment)}</span><span>{money(demo.statementBalance)}</span></div>
+    <div className="slider-endpoints" aria-hidden="true"><span className="money">{money(demo.minimumPayment)}</span><span className="money">{money(demo.statementBalance)}</span></div>
   </div>;
 }
 
@@ -156,7 +168,7 @@ export function CashSummary({ amount, variant = 'columns' }: { amount: number; v
 export function EducationNote({ title, children, compact = false }: { title?: string; children: ReactNode; compact?: boolean }) {
   return <RoundedCard variant={compact ? 'neutral' : 'lavender'} className={`education-note ${compact ? 'education-note--compact' : ''}`}>
     <InfoIcon weight="fill" className="info-icon" aria-hidden="true" />
-    <div>{title && <p className="education-title">{title}</p>}<p className="education-body">{children}</p></div>
+    <div>{title && <p className="education-title"><MoneyText>{title}</MoneyText></p>}<p className="education-body"><MoneyText>{children}</MoneyText></p></div>
   </RoundedCard>;
 }
 
@@ -167,18 +179,16 @@ export function ToggleSwitch({ checked, onChange }: { checked: boolean; onChange
   </label>;
 }
 
-export function HandoffDialog({ open, amount, reminder, onClose }: { open: boolean; amount: number; reminder: boolean; onClose: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    if (open && !dialog.current?.open) dialog.current?.showModal();
-    if (!open && dialog.current?.open) dialog.current?.close();
-  }, [open]);
-  return <dialog ref={dialog} className="handoff-dialog" aria-labelledby="handoff-title" aria-describedby="handoff-description" onClose={onClose}>
-    <span className="handoff-label">Simulated handoff</span>
-    <h2 id="handoff-title">Your next step is in Chase</h2>
-    <p id="handoff-description">You chose to pay <strong>{money(amount)}</strong> by {demo.dueDate}. In a connected product, you would review and complete the payment in Chase.</p>
-    <RoundedCard variant="lavender"><p><strong>No payment has been made.</strong><br />This preview doesn’t open your bank or send money.</p></RoundedCard>
-    <p className="handoff-reminder">{reminder ? `Review after payday (${demo.payday}) is on for this preview only. No notification has been scheduled.` : 'Review after payday is off.'}</p>
-    <SecondaryButton onClick={() => dialog.current?.close()}>Back to your plan</SecondaryButton>
-  </dialog>;
+export function SaveChoice({ value, onChange, ruleLabel }: { value: SaveChoiceValue; onChange: (value: SaveChoiceValue) => void; ruleLabel: string }) {
+  const options: { value: SaveChoiceValue; title: string; detail: string }[] = [
+    { value: 'once', title: 'Only this time', detail: 'Nudge asks again next month.' },
+    { value: 'rule', title: 'Make it my rule', detail: `Next month starts from “${ruleLabel}”. You can edit or delete it later.` },
+  ];
+  return <fieldset className="save-choice">
+    <legend className="eyebrow">Save this choice</legend>
+    {options.map(option => <label className={`save-option ${value === option.value ? 'is-selected' : ''}`} key={option.value}>
+      <input type="radio" name="save-choice" value={option.value} checked={value === option.value} onChange={() => onChange(option.value)} />
+      <span><span className="save-option-title">{option.title}</span><span className="save-option-detail"><MoneyText>{option.detail}</MoneyText></span></span>
+    </label>)}
+  </fieldset>;
 }

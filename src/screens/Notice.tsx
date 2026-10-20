@@ -1,6 +1,6 @@
 import { PencilSimpleIcon, TargetIcon } from '@phosphor-icons/react';
 import { demo, money } from '../data';
-import { AppHeader, BottomNavigation, Eyebrow, FinancialAmount, IconCircle, ListRow, PrimaryButton, RoundedCard, StatusBadge, Timeline } from '../components/ui';
+import { AppHeader, BottomNavigation, Eyebrow, FinancialAmount, IconCircle, ListRow, MoneyText, PrimaryButton, RoundedCard, StatusBadge, Timeline } from '../components/ui';
 
 export function Notice({ onNext }: { onNext: () => void }) {
   return <section className="screen screen--notice" aria-labelledby="screen-title">
@@ -19,7 +19,7 @@ export function Notice({ onNext }: { onNext: () => void }) {
         <ListRow label="Checking" trailing={<FinancialAmount amount={demo.checkingBalance} size="inline" />} className="checking-row" />
         <RoundedCard variant="mint" className="cash-goal">
           <TargetIcon className="goal-icon" weight="bold" aria-hidden="true" />
-          <div><p>Keep {money(demo.cashBufferGoal)} until payday</p><span>Your cash goal</span></div>
+          <div><p><MoneyText>{`Keep ${money(demo.cashBufferGoal)} until payday`}</MoneyText></p><span className="cash-goal-caption">Your cash goal</span></div>
           <button className="icon-button goal-edit" disabled aria-label="Cash goal is fixed for this prototype" title="The demo cash goal is fixed"><PencilSimpleIcon aria-hidden="true" /></button>
         </RoundedCard>
         <PrimaryButton onClick={onNext}>Review my options</PrimaryButton>

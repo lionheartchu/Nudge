@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { demo, validPayment, type PaymentMode, type Screen } from './data';
-import { HandoffDialog, PhoneFrame } from './components/ui';
+import { demo, ruleFor, validPayment, type PaymentMode, type SaveChoice, type Screen } from './data';
+import { PhoneFrame } from './components/ui';
 import { Notice } from './screens/Notice';
 import { Decide } from './screens/Decide';
-import { Plan } from './screens/Plan';
+import { Confirm } from './screens/Confirm';
 
 export function App() {
   const [screen, setScreen] = useState<Screen>('notice');
@@ -12,7 +12,10 @@ export function App() {
   const [mode, setMode] = useState<PaymentMode>('custom');
   const [savedAmount, setSavedAmount] = useState<number>(demo.defaultPayment);
   const [reminder, setReminder] = useState(true);
-  const [handoff, setHandoff] = useState(false);
+  const [scheduled, setScheduled] = useState(false);
+  const [saveChoice, setSaveChoice] = useState<SaveChoice>('once');
+  // Saved rules are read by Your money rules (next phase).
+  const [, setRules] = useState<{ label: string; reason: string }[]>([]);
   const viewport = useRef<HTMLDivElement>(null);
   const firstRender = useRef(true);
 
@@ -32,14 +35,24 @@ export function App() {
     setMode('custom'); setAmount(payment); setCustomAmount(payment);
   }
 
+  function openConfirm() {
+    setSavedAmount(amount); setScheduled(false); setSaveChoice('once'); setScreen('confirm');
+  }
+
+  // Simulated: nothing leaves the browser. A rule is stored only when the user picks "Make it my rule".
+  function schedule() {
+    setScheduled(true);
+    if (saveChoice === 'rule') setRules(current => [...current, ruleFor(savedAmount)]);
+  }
+
   return <div className="prototype-stage">
     <PhoneFrame screenRef={viewport}>
       <main className="screen-container" key={screen}>
         {screen === 'notice' && <Notice onNext={() => setScreen('decide')} />}
-        {screen === 'decide' && <Decide amount={amount} mode={mode} onMode={selectMode} onAmount={changeAmount} onBack={() => setScreen('notice')} onNext={() => { setSavedAmount(amount); setScreen('plan'); }} />}
-        {screen === 'plan' && <Plan amount={savedAmount} reminder={reminder} onReminder={setReminder} onBack={() => setScreen('decide')} onContinue={() => setHandoff(true)} />}
+        {screen === 'decide' && <Decide amount={amount} mode={mode} onMode={selectMode} onAmount={changeAmount} onBack={() => setScreen('notice')} onNext={openConfirm} />}
+        {screen === 'confirm' && <Confirm amount={savedAmount} scheduled={scheduled} saveChoice={saveChoice} onSaveChoice={setSaveChoice}
+          reminder={reminder} onReminder={setReminder} onBack={() => setScreen('decide')} onSchedule={schedule} onDone={() => setScreen('notice')} />}
       </main>
     </PhoneFrame>
-    <HandoffDialog open={handoff} amount={savedAmount} reminder={reminder} onClose={() => setHandoff(false)} />
   </div>;
 }

@@ -23,7 +23,7 @@ One meaning per color. Color never carries a financial consequence alone; every 
 | Brand action gradient | `--gradient-primary` | `--color-primary-start` `#512bfa` to `--color-primary-end` `#4831f2` | Primary button and selected segment only |
 | Brand action, dark | `--color-primary-dark` | `#3513aa` | Active navigation item, text selection |
 | Ink | `--color-text` | `#0c0b2d` | Headlines, amounts, body copy |
-| Secondary text | `--color-text-secondary` | `#66629f` | Subtitles, captions, endpoints, notes, navigation labels, Plan eyebrow |
+| Secondary text | `--color-text-secondary` | `#66629f` | Subtitles, captions, endpoints, notes, navigation labels, Confirm eyebrows, PrototypeTag |
 | Learn | `--color-lavender` | `#efeefd` | Education note background |
 | Kept / goal (fill) | `--color-mint` | `#e3f5ef` | Cash goal card, Cash kept |
 | Kept / goal (text on mint) | `--color-mint-text` | `#064b3d` | Text on mint fills |
@@ -34,12 +34,12 @@ One meaning per color. Color never carries a financial consequence alone; every 
 | Deadline (text on fill) | `--color-deadline-text` | `#bd3f00` | Status badge text |
 | Deadline (text on white) | `--color-deadline-text-on-surface` | `#ce4500` | Timeline "Bill due" label |
 | Neutral fill | `--color-surface-neutral` | `#f4f4f7` | Icon circles, segmented control, neutral notes |
-| Icons | `--color-icon-dark` / `--color-icon-muted` | `#2b2b38` / `#8985b7` | Plan card icon and compact-note icon / disabled navigation icons. Not for text |
+| Icons | `--color-icon-dark` / `--color-icon-muted` | `#2b2b38` / `#8985b7` | Confirm card icon and compact-note icon / disabled navigation icons. Not for text |
 | Divider / track | `--color-border` / `--color-track` | `#f0f0f5` / `#ddddeb` | Separators, slider track, toggle off |
 | Surfaces | `--color-surface` / `--color-surface-warm` | `#ffffff` / `#fefdfd` | Cards / phone screen and sheets |
 | Header | `--gradient-header` | `--color-header-start` `#f9f6ff`, `--color-header-mid` `#ebe8ff`, `--color-header-end` `#d6f2ef` | App header background only |
 | Header sheen | `--gradient-header-sheen` | `--color-sheen-start` `#f6f2ff`, `--color-sheen-mid` `#eeedff`, `--color-sheen-end` `#f0fcf8` | Curved overlay on the Notice header only |
-| Supporting | `--color-handle` / `--color-chase` / `--color-scrim` | `#d8d8e5` / `#0088cf` / `rgb(12 11 45 / 22%)` | Sheet handle / Chase mark / dialog backdrop |
+| Supporting | `--color-handle` / `--color-chase` / `--color-scrim` | `#d8d8e5` / `#0088cf` / `rgb(12 11 45 / 22%)` | Sheet handle / Chase mark / dialog backdrop (reserved since the handoff dialog was removed) |
 | Shadow colors | `--color-shadow-soft` / `--color-shadow-thumb` / `--color-shadow-phone` | `rgb(12 11 45 / 9%)` / `rgb(12 11 45 / 18%)` / `rgb(0 0 0 / 34%)` | Used only inside the shadow tokens |
 | Browser theme | `--color-browser-theme` | `#f6f4ff` | Not used in CSS. Mirrored by hand in the `theme-color` meta tag in `index.html` |
 
@@ -64,7 +64,7 @@ System font stack (`--font-family`): `-apple-system, BlinkMacSystemFont, 'SF Pro
 | Summary amount | `--font-summary`, `--line-tight` | 26px / 400 | 1.12 |
 | Account title / inline amount | `--font-subheading` | 22px / 500, 22px / 400 | 1.35 / 1.12 |
 | Header title | `--font-title`, `--weight-medium` | 20px / 500 | 1.35 |
-| Amount caption, Plan rows | `--font-title` | 20px / 400 | 1.35 |
+| Amount caption, Confirm rows | `--font-title` | 20px / 400 | 1.35 |
 | Primary action | `--font-action` | 19px / 400 | 1.35 |
 | Labels | `--font-label` | 18px / 400 (16px at 374px or less) | 1.35 |
 | Body | `--font-body`, `--line-body` | 16px / 400 | 1.35 |
@@ -73,7 +73,7 @@ System font stack (`--font-family`): `-apple-system, BlinkMacSystemFont, 'SF Pro
 | Navigation | `--font-caption` | 12px / 400 | 1.35 |
 
 **Rules**
-- All money uses tabular numerals, including inline amounts in sentences, endpoints and dialogs.
+- All money uses tabular numerals, including inline amounts in sentences, endpoints and dialogs. The one shared utility is the `.money` class: `FinancialAmount` applies it, and `MoneyText` wraps every dollar amount inside a string. `AppHeader`, `ListRow`, `EducationNote` and `SaveChoice` pass their text through `MoneyText`. `verify.js` checks every visible amount on every screen.
 - One hero number per screen.
 - Headings use `--tracking-heading` (-0.025em). Do not repeat the literal value.
 - Tracking scale: `--tracking-snug` -0.015em, `--tracking-tight` -0.025em (`--tracking-heading` is an alias), `--tracking-tighter` -0.035em, `--tracking-amount` -0.04em, `--tracking-label` 0.075em.
@@ -85,9 +85,10 @@ System font stack (`--font-family`): `-apple-system, BlinkMacSystemFont, 'SF Pro
 - **Radius:** `--radius-small` 10 (badge), `--radius-card` 16, `--radius-note` 18, `--radius-tile` 22, `--radius-sheet` 32, `--radius-pill` 999. `--phone-radius` 65 and `--screen-radius` 54 are presentation only.
 - **Elevation:** `--shadow-soft` (avatar, toggle knob), `--shadow-thumb` (slider thumb), `--shadow-phone` (phone frame, dialog). Cards use tonal surfaces, not shadows.
 - **Lines:** `--border-divider` (1px `--color-border`) for every divider; focus uses `--focus-outline` (3px primary) and `--focus-offset` (4px).
-- **Icon sizes:** `--icon-small` 20 (reserved), `--icon-action` 25 (button and pencil icons), `--icon-medium` 26, `--icon-large` 30, `--icon-xlarge` 45 (Plan card icon).
+- **Icon sizes:** `--icon-small` 20 (save-choice radio), `--icon-action` 25 (button and pencil icons), `--icon-medium` 26, `--icon-large` 30, `--icon-xlarge` 45 (Confirm card icon).
 - **Icon circle sizes:** `--icon-circle-xsmall` 44 (calendar at 374px or less), `--icon-circle-small` 46, `--icon-circle-medium` 50, `--icon-circle-large` 62, tile `--icon-tile-width` × `--icon-tile-height` 86 × 82, ring `--icon-circle-ring` 4. New components reuse these sizes; do not add new ones.
-- **Reserved tokens** (defined, not yet used; keep them): `--weight-bold`, `--icon-small`, `--space-10`, `--space-12`, `--space-16`, `--space-20`.
+- **Reserved tokens** (defined, not yet used; keep them): `--weight-bold`, `--color-scrim`, `--space-10`, `--space-12`, `--space-16`, `--space-20`.
+- **Hit areas:** when a control must look smaller than 44px (the disabled cash-goal pencil is 32px wide), a centered `::before` of `--touch-target` × `--touch-target` provides the hit area without moving the icon.
 - Device-chrome and component-internal sizes stay as literals in `app.css`; anything shared across components belongs in `tokens.css`.
 - **Touch targets:** primary actions 56px high (`--control-height`); all other interactive regions at least 44px (`--touch-target`).
 
@@ -106,8 +107,8 @@ Status: **Current** exists in code. **Planned** is needed for the MVP.
 | StatusBar | Current | Illustrative 9:41 status bar; no props |
 | AppHeader | Current | `variant`: `notice` (wordmark and avatar) or `flow` (back button, `title`, optional `subtitle`, `onBack`) |
 | BottomNavigation | Current | Home active; Accounts and Profile disabled in the prototype |
-| PrimaryButton | Current | Gradient action; `icon`: `arrow` or `external` |
-| SecondaryButton | Current | Quiet action |
+| PrimaryButton | Current | Gradient action; `icon`: `arrow` or `external` (`external` is unused since the Chase handoff was removed; reserved) |
+| SecondaryButton | Current | Quiet action. Unused since the handoff dialog was removed (reserved) |
 | RoundedCard | Current | `variant`: `sheet`, `mint`, `lavender`, `neutral`; `surface` is the default value but no screen uses it (reserved) |
 | StatusBadge | Current | Deadline label on deadline fill |
 | FinancialAmount | Current | `size`: `hero`, `statement`, `inline`; shared USD formatting |
@@ -115,23 +116,24 @@ Status: **Current** exists in code. **Planned** is needed for the MVP.
 | Timeline | Current | Bill due and payday endpoints. No props yet; reads `demo`. Should take dates as props |
 | SegmentedControl | Current | `value`, `onChange`; Full / Minimum / Custom as a native radio group |
 | AmountSlider | Current | Native range with endpoints and value text. Planned: threshold markers at minimum, cash-goal line and statement balance |
-| CashSummary | Current | `amount`; `variant`: `columns` (Decide), `rows` (Plan): Cash kept and Still owed |
+| CashSummary | Current | `amount`; `variant`: `columns` (Decide), `rows` (Confirm & save): Cash kept and Still owed |
 | EducationNote | Current | Lavender learning note with optional `title`; `compact` neutral reminder |
 | ToggleSwitch | Current | `checked`, `onChange`; native checkbox exposed as a switch. Its accessible name is fixed to Review after payday |
-| HandoffDialog | Current (v0) | Simulated bank handoff; replaced by ConfirmPayment in the MVP |
+| MoneyText | Current | Wraps each dollar amount in a string in `.money` (tabular numerals); non-string children pass through |
+| PrototypeTag | Current | "Simulated" pill on every simulated action: scheduled state, Schedule payment caption, Review after payday. `children` overrides the label |
 | PhoneFrame | Current | Presentation frame, status bar and home indicator; scales to fit on desktop. `screenRef` exposes the scroll container |
-| IconCircle | Current | `size`: `xsmall`, `small` (avatar), `medium` (calendar), `large` (bank mark), `tile` (Plan card icon); `tone`: `surface`, `neutral`, `outline`; `as`: `div` or `button` |
+| IconCircle | Current | `size`: `xsmall`, `small` (avatar), `medium` (calendar), `large` (bank mark), `tile` (Confirm card icon); `tone`: `surface`, `neutral`, `outline`; `as`: `div` or `button` |
 | Eyebrow | Current | Uppercase section label |
 | ComparisonCard | Planned | "Last time" and "This time" side by side: the condition that changed and its effect on the plan |
-| SaveChoice | Planned | Radio pair: "Only this time" / "Make it my rule" |
+| SaveChoice | Current | `value` (`once` or `rule`), `onChange`, `ruleLabel`. Native radio pair: "Only this time" (default) / "Make it my rule", which names the rule from `ruleFor()` |
 | RuleCard / RulesList | Planned | A stored goal or rule, when it was set, why, with edit and delete |
 | AmountInput, DateConfirm | Planned | Setup: cash goal amount and user-confirmed payday |
-| ConfirmPayment | Planned | In-app confirmation labeled as simulated |
+| Confirm & save (screen) | Current | `src/screens/Confirm.tsx`. Replaced Plan and HandoffDialog. Before: You chose, Cash kept / Still owed, SaveChoice, Review after payday, Schedule payment. After: simulated scheduled state, the saved choice, Done |
 | ScenarioSwitch | Planned | Hidden demo control: Month 1 / Month 2 |
 
 ## 7. Patterns
 
-1. **First-time decision:** Notice, then Understand & decide, then Confirm, then Save choice.
+1. **First-time decision:** Notice, then Understand & decide, then Confirm & save (confirmation and the saved choice on one screen).
 2. **Change review (Month 2):** Notice shows what changed. Understand opens with a ComparisonCard and the question "Does your plan still fit?". The user can keep the plan, adjust this time only, or update the rule.
 3. **Rules:** every stored goal or rule is visible, editable and deletable, with the reason it was set.
 4. **Optional prediction prompt:** before revealing the outcome of a change, ask "Do you think last month's plan still works?". This is used in user testing to measure learning.
@@ -172,7 +174,9 @@ Status: **Current** exists in code. **Planned** is needed for the MVP.
   - above minimum, up to the goal line: keeps the cash goal, Still owed may accrue interest;
   - above the goal line, below the statement balance: below the cash goal, Still owed may accrue interest;
   - full statement balance: full-payment note ("Pays the full statement balance").
-- **Planned (MVP):** Month 1 and Month 2 scenarios in `data.ts`; user goals and rules stored in `localStorage`; a hidden scenario switch for demos and testing.
+- `ruleFor()` names the rule that "Make it my rule" saves, by zone: "Pay the minimum payment", "Keep $200 until payday", "Pay $X each statement" or "Pay the full statement balance", with the reason it was set. Saved rules live in App state for now.
+- `scenarios.month2` (draft, not yet wired to screens): $520 statement balance including $145 carried from October, $35 minimum, due Nov 18, payday Nov 20, $560 checking, saved rule "Keep $200 until payday". Copy may say the carried amount may have accrued interest, never an interest amount.
+- **Planned (MVP):** user goals and rules stored in `localStorage`; a hidden scenario switch for demos and testing.
 
 ## 10. Accessibility
 
@@ -183,7 +187,7 @@ Status: **Current** exists in code. **Planned** is needed for the MVP.
 
 ## 11. Scope and simulation
 
-- **Simulated:** bank connection, payment, reminders. Every simulated action says so on screen.
+- **Simulated:** bank connection, payment, reminders. Every simulated action says so on screen with `PrototypeTag`.
 - **Not implemented:** real account data, payment submission, APR or interest estimates, investment content, chat.
 - **v0 limits to lift in the MVP:** fixed $200 goal and disabled goal editor; no persistence across reloads; Accounts and Profile disabled.
 

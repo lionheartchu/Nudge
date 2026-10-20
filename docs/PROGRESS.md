@@ -1,10 +1,10 @@
 # Nudge progress and handoff
 
-Last updated October 18, 2026. Start a new session by reading `AGENTS.md`, `docs/DESIGN_SYSTEM.md` and this file, in that order.
+Last updated October 20, 2026. Start a new session by reading `AGENTS.md`, `docs/DESIGN_SYSTEM.md` and this file, in that order.
 
 ## Where things stand
 
-The v0 three-screen prototype (Notice → Understand & Decide → Act) is consolidated into a documented design system. All work is committed on `main`. **Nothing after `7bac898` has been pushed**; `origin` is https://github.com/lionheartchu/Nudge (private).
+The v0 three-screen prototype (Notice → Understand & Decide → Act) is consolidated into a documented design system. Commits through `da1323c` are pushed to https://github.com/lionheartchu/Nudge (private). `f3d03a0` (AGENTS.md MVP scope) is committed locally. **MVP round 1 (rule fixes and Confirm & save) is in the working tree, awaiting review.**
 
 | Commit | Change |
 | --- | --- |
@@ -13,6 +13,8 @@ The v0 three-screen prototype (Notice → Understand & Decide → Act) is consol
 | `d38ab1b` | Phase 2: contrast, education note zones, copy glossary |
 | `88fd814` | Phase 3a: `docs/DESIGN_SYSTEM.md` replaced with the provided v1 |
 | `72cf18f` | Phase 3b: design system doc reconciled with the code |
+| `da1323c` | This handoff file |
+| `f3d03a0` | AGENTS.md updated for the MVP scope (approved) |
 
 ## What each phase changed
 
@@ -66,6 +68,20 @@ The v0 three-screen prototype (Notice → Understand & Decide → Act) is consol
   - added "Your payment" and curly apostrophes to the glossary.
 - A mechanical check confirms every token the doc names exists in `tokens.css`, and every token in `tokens.css` is named in the doc. The `--space-*` scale is covered as a range.
 
+### MVP round 1 (approved)
+
+- **Four open rule conflicts resolved:**
+  - a `.money` utility and `MoneyText` for tabular numerals;
+  - a `PrototypeTag` component;
+  - a 44px `::before` hit area on the cash-goal pencil;
+  - minimum note copy changed to "minimum payment".
+- **Month 2 draft** added to `data.ts` as `scenarios.month2`; not wired to screens yet.
+- **Confirm & save** (`src/screens/Confirm.tsx`) replaces Plan and `HandoffDialog`:
+  - **Before scheduling:** You chose, Cash kept / Still owed, SaveChoice ("Only this time" is the default), Review after payday, and "Schedule payment".
+  - **After scheduling:** a simulated scheduled state, the saved choice, and Done, which returns to Notice.
+  - "Make it my rule" stores `ruleFor()` (a label and the reason it was set) in App state.
+- **Evidence:** `output/playwright/mvp-confirm/pairs/`. `verify.js` has 194 assertions.
+
 ## Decisions and why
 
 | Decision | Why |
@@ -81,6 +97,9 @@ The v0 three-screen prototype (Notice → Understand & Decide → Act) is consol
 | Curly apostrophes in UI copy | Matches existing copy; now in the glossary. |
 | Handoff dialog is not restyled | It is replaced by a full-screen ConfirmPayment screen in the MVP. |
 | ui-ux-pro-max plugin is for checks only | Accessibility, contrast, touch targets, layout critique. Never styles, palettes or fonts. Project rules and the design system doc win. |
+| "Only this time" is the default save choice | Choices become rules only by consent. |
+| Rule wording comes from the payment zone (`ruleFor()`) | Draft. The below-goal wording "Pay $X each statement" needs review. |
+| Month 2 `currentDate` is November 15 | Assumed, mirroring Month 1 (three days before the due date). Month 2 has no default payment yet. |
 | Screenshots use software rendering | With GPU rasterization, two captures of the same code differed by 54,026 px of gradient dithering. |
 
 ## Visual baseline and screenshots
@@ -102,45 +121,26 @@ The v0 three-screen prototype (Notice → Understand & Decide → Act) is consol
 
 ## Open items
 
-Rules in `docs/DESIGN_SYSTEM.md` that the code does not yet meet. These were left unchanged on purpose and need a decision:
+1. **Review MVP round 1.** Specific questions:
+   - Confirm & save puts its primary action below the fold at 390 × 844. Options: keep it, drop the card tile before scheduling, or tighten spacing.
+   - Should the below-goal rule really be worded "Pay $X each statement"?
+   - Month 2 needs a date and a default payment.
+2. `Timeline` should take dates as props before Month 2 screens use it.
+3. `ToggleSwitch` has a hardcoded accessible name ("Review after payday, Oct 20"). It needs a label prop before any second use.
+4. Saved rules live only in App state. `localStorage` persistence arrives with Your money rules.
+5. `README.md` and the older evidence screenshots in `output/playwright/` (`three-screens.png`, `notice.png` and others) still show v0 and the handoff dialog. `verify.js` regenerates most of them; the README flow description needs a rewrite.
+6. Untested: Safari, Firefox, physical devices, screen readers, zoom and large text.
 
-1. **Tabular numerals for all money** (section 3). Only `.financial-amount` uses them. Missing in:
-   - slider endpoints;
-   - header subtitle;
-   - education note body;
-   - "Keep $200 until payday";
-   - the handoff dialog's amount.
-2. **"Every simulated action says so on screen"** (section 11). The Plan reminder toggle does not say it is simulated; only the handoff dialog does.
-3. **Touch targets at least 44px** (section 4). The disabled cash-goal pencil button is `min-width: 32px` (44px tall).
-4. **"minimum payment" in sentences** (section 8). The minimum-zone note uses the user-specified "Paying the $35 minimum on time…".
+## Next step
 
-Component work the doc already anticipates:
+After MVP round 1 is approved:
 
-5. `Timeline` should take dates as props before Month 2 data exists.
-6. `ToggleSwitch` has a hardcoded accessible name ("Review after payday, Oct 20"). It needs a label prop before any second use.
+1. Replace `output/playwright/baseline/` with `output/playwright/mvp-confirm/after/`.
+2. Commit, and push if asked.
 
-Housekeeping:
+Then continue with the MVP screens in `AGENTS.md`. Build only from existing tokens, components and `IconCircle` sizes, and stop for review after each:
 
-7. `README.md` and the older evidence screenshots in `output/playwright/` (`three-screens.png`, `notice.png` and others) still show v0 copy and colors. `README.md` step 2 says "remaining balance". Refresh them on the next `verify.js` run.
-8. Untested: Safari, Firefox, physical devices, screen readers, zoom and large text.
-9. Commits after `7bac898` are local only. Push when the user asks.
-
-## Next step: MVP screens
-
-**Step 0: update `AGENTS.md` before building, with the user's approval.** It still says to keep the three-screen flow, add no unsolicited features, and keep "Continue to Chase" as a dialog handoff. The MVP in `docs/DESIGN_SYSTEM.md` (sections 1, 6, 7, 9 and 11) changes that scope.
-
-**Step 1: ConfirmPayment merged with SaveChoice, as one full-screen screen.** It replaces `HandoffDialog`.
-
-- Pattern 1 in the doc: Notice → Understand & decide → Confirm → Save choice.
-- Confirmation is labeled as simulated on screen. No real payment and no success claim.
-- SaveChoice is a radio pair: "Only this time" / "Make it my rule". Choices become rules only by consent. Storing rules in `localStorage` is planned in section 9.
-- Build only from existing tokens and components. Reuse the existing `IconCircle` sizes. Follow the glossary and financial wording rules.
-- Update `verify.js` for the new flow and remove the dialog assertions. Capture before/after pairs for every screen at 390px and 374px. Then update the baseline, `design-qa.md` and the component table in the doc.
-
-Later planned components (doc section 6):
-
-- ComparisonCard
-- RuleCard / RulesList
-- AmountInput and DateConfirm
-- ScenarioSwitch
-- AmountSlider threshold markers
+- Your money rules: list, edit and delete each rule, with its reason; `localStorage` persistence.
+- Home: Month 1 "Needs a decision" and Month 2 "Something changed", plus the hidden ScenarioSwitch.
+- Month 2 Understand & decide: it opens with a ComparisonCard and the question "Does your plan still fit?".
+- Setup: AmountInput and DateConfirm.
