@@ -1,10 +1,10 @@
 # Nudge progress and handoff
 
-Last updated October 20, 2026. Start a new session by reading `AGENTS.md`, `docs/DESIGN_SYSTEM.md` and this file, in that order.
+Last updated October 22, 2026. Start a new session by reading `AGENTS.md`, `docs/Nudge_App_MVP_Plan.md` (check the version line), `docs/DESIGN_SYSTEM.md` and this file, in that order.
 
 ## Where things stand
 
-The v0 three-screen prototype (Notice → Understand & Decide → Act) is consolidated into a documented design system. Commits through `da1323c` are pushed to https://github.com/lionheartchu/Nudge (private). `f3d03a0` (AGENTS.md MVP scope) is committed locally. MVP rounds 1 and 2 are committed and pushed.
+Everything through `00fb14c` is committed and pushed to https://github.com/lionheartchu/Nudge (private). **The v0.2 revision is in the working tree, awaiting review.** It implements the v0.2 spec (Oct 20 scenario) and replaces the v0 / MVP-round screens. MVP round 3 (the Month 2 work on the retired Oct 15 / 18 / 20 scenario) was never approved; it is archived, uncommitted to `main`, on the local branch `archive/round3-month2`.
 
 | Commit | Change |
 | --- | --- |
@@ -16,6 +16,19 @@ The v0 three-screen prototype (Notice → Understand & Decide → Act) is consol
 | `da1323c` | This handoff file |
 | `f3d03a0` | AGENTS.md updated for the MVP scope (approved) |
 | `cf190c4` | MVP round 1: Confirm & save and the rule fixes; new baseline |
+| `00fb14c` | MVP round 2 with approval fixes (week strip, fill-only Cash kept, rule copy); new baseline |
+
+## v0.2 revision (uncommitted, awaiting review)
+
+- **Spec:** `docs/Nudge_App_MVP_Plan.md` v0.2. One shared calculation source (`src/data.ts`) with independent October and November snapshots. One demo state (`src/state.ts`) saved to `localStorage`.
+- **Visual system (kept, not redesigned):**
+  - Kept: the wordmark, purple actions, the header gradient, white surfaces, the Chase mark, the week strip.
+  - Changed: supporting text is now neutral gray `#5f6270`; glass tokens apply only to the action bar, bottom navigation, option sheet and Demo tag.
+  - Removed: drag handles, and the nested status bar and home indicator on a real phone. The desktop phone frame stays.
+  - Type hierarchy documented in `docs/DESIGN_SYSTEM.md` §3.
+- **Screens:** Home (Notice S0 + S1, Return S5), Compare (S2), Review (S3), Record (S4), Recheck (S6). Removed: the old Notice, Decide and Confirm screens, `SegmentedControl`, `CashSummary`, `SaveChoice`, `ToggleSwitch`, `ScenarioSwitch`, `EducationNote`, `FinancialAmount`, `StatusBadge`.
+- **New shared components:** `SourceTag`, `TextButton`, `Disclosure`, `DefinedTerm`, `AmountField`. `ComparisonCard` takes string rows.
+- **Verification:** `verify.js` rewritten for v0.2 (146 checks). `capture.mjs` captures 390 × 844, 360 × 780 and the desktop frame into `output/playwright/v0.2/`.
 
 ## What each phase changed
 
@@ -105,6 +118,15 @@ The v0 three-screen prototype (Notice → Understand & Decide → Act) is consol
   - "Make it my rule" reads "Keep $X until payday, every month." plus a goal-change Tag.
 - Scenario dates are now stored as day numbers, and the display strings are derived.
 
+### MVP round 3 (uncommitted, awaiting review)
+
+- **Scenarios:** every data function takes the active scenario; components read it from `ScenarioContext` (`src/scenario.ts`). Month 2's last-month figures come from Month 1, so $485, $340 and $145 are not stored twice.
+- **Hidden `ScenarioSwitch`:** revealed on the first Tab. `?scenario=month2` opens Month 2. Switching restarts the flow.
+- **Home status:** Month 1 reads "Needs a decision" (replacing "Payment to review"), Month 2 reads "Something changed". Month 2 adds "Includes $145 carried from October" and its own week strip.
+- **Month 2 Decide:** "Does your plan still fit?" and a `ComparisonCard` (Statement balance $485→$520, Carried over $0→$145, Your payment $340→$360). Its note says where This time starts and that the $145 may have accrued interest.
+- `ToggleSwitch` takes a `label`.
+- Fixed the dev-only focus-on-load bug.
+
 ## Decisions and why
 
 | Decision | Why |
@@ -124,13 +146,16 @@ The v0 three-screen prototype (Notice → Understand & Decide → Act) is consol
 | Saved rules are goal-based (`ruleFor()`) | Never a fixed dollar payment; between minimum and full, the rule keeps the cash this payment leaves. |
 | Month 2 default payment comes from `defaultPayment()` | From the saved rule if one exists, otherwise checking minus the current goal. |
 | Screenshots use software rendering | With GPU rasterization, two captures of the same code differed by 54,026 px of gradient dithering. |
+| v0.2: S0 folded into Home’s evidence | The spec allows merging pages; the phone-bill confirmation sits next to the figure it changes. |
+| v0.2: supporting text `#5f6270` (neutral) | Requested neutral supporting copy; at least 5.05:1 on every surface. Replaces `#66629f`. |
+| v0.2: the comparison is stored only after the user acts | Untouched defaults follow the inputs (goal, phone bill); real choices survive Back. |
+| v0.2: no preselected reason; "Just this decision" by default | Don’t infer an unexpressed reason or consent. A lasting preference needs its own confirmation. |
+| v0.2: ghost-tap guard (click count 2+, 600ms after navigation) | A double tap on Simulate payment must not also press Save on the next screen. Single taps are never blocked. |
+| v0.2: rows from earlier rounds marked superseded | `SaveChoice`, goal-based rules, Confirm & save and the Month 2 ComparisonCard flow belonged to the retired scenario. |
 
 ## Visual baseline and screenshots
 
-- **Baseline:** `output/playwright/baseline/`, 15 PNGs:
-  - Notice, Decide at $35 / $340 / $485, Plan and the handoff dialog;
-  - at 390 × 844 and 374 × 812, at 2× scale;
-  - screens that scroll at 374px also get a `-bottom` capture.
+- **Baseline:** `output/playwright/baseline/` still holds the MVP round 2 captures (retired scenario). The v0.2 captures awaiting approval are in `output/playwright/v0.2/`: 11 states at 390 × 844 and 360 × 780 (top and scrolled bottom) plus desktop Home and Compare.
 - **Capture and compare:**
   ```sh
   npm i --no-save playwright pngjs pixelmatch@5   # once; needs Google Chrome installed
@@ -140,23 +165,25 @@ The v0 three-screen prototype (Notice → Understand & Decide → Act) is consol
   ```
 - `capture.mjs` launches Chrome with `--disable-gpu --disable-gpu-rasterization --force-color-profile=srgb --disable-lcd-text` and reduced motion. Keep those flags, or identical code will not produce identical pixels.
 - **Refactors** must diff to 0 px. **Intentional visual changes** are reviewed as before/after pairs for every screen at both widths; the pair images in `output/playwright/phase2/pairs/` show the format. After approval, replace `baseline/` with the new captures.
-- **Behavior:** `output/playwright/verify.js` (156 assertions). Run it with the `playwright-cli` commands in `README.md`; it expects the dev server on `127.0.0.1:4173`. It also rewrites the older evidence screenshots in `output/playwright/` (`notice.png`, `mobile-*.png` and so on).
+- **Behavior:** `output/playwright/verify.js` (146 checks for v0.2). Run it with the `playwright-cli` commands in `README.md`; it expects the dev server on `127.0.0.1:4173` and clears the demo’s `localStorage` when it finishes.
 
 ## Open items
 
-2. `Timeline` should take dates as props before Month 2 screens use it.
-3. `ToggleSwitch` has a hardcoded accessible name ("Review after payday, Oct 20"). It needs a label prop before any second use.
-4. Saved rules live only in App state. `localStorage` persistence arrives with Your money rules.
-5. `README.md` and the older evidence screenshots in `output/playwright/` (`three-screens.png`, `notice.png` and others) still show v0 and the handoff dialog. `verify.js` regenerates most of them; the README flow description needs a rewrite.
-6. Untested: Safari, Firefox, physical devices, screen readers, zoom and large text.
+1. **Review the v0.2 revision** (`output/playwright/v0.2/`). On approval, replace `output/playwright/baseline/` with the v0.2 captures, commit, and push if asked.
+2. **Not built, or simplified:**
+   - S0 is merged into Home's evidence. There is no separate "Use demo accounts" screen, and payday is shown as already confirmed (no control to change it).
+   - "My preference going forward" is saved and shown, but it does not yet change next month's starting comparison.
+   - The "Not yet" answer about last month's leftover is acknowledged, but it doesn't change November's numbers.
+   - Not built (P1 in the spec): a failed simulation and its recovery, and a user-started second entry point.
+   - November is the last snapshot. After it, only "Back to October" and "Reset demo" remain.
+3. On desktop the option sheet is centered over the browser window, not inside the phone frame.
+4. Glass blur does not show in software-rendered screenshots (see `design-qa.md`).
+5. Persistence is this browser's `localStorage` only. A private window or blocked storage loses it on refresh, and nothing syncs across devices.
+6. The old evidence screenshots in `output/playwright/` (v0 and the MVP rounds) are history and no longer match the app.
+7. Untested: Safari, Firefox, physical devices, screen readers, zoom and large text.
 
 ## Next step
 
-Next round (approved scope): the Month 2 flow, with a hidden Month 1 / Month 2 switch. Home gets the "Something changed" state using the week strip. Decide opens with a ComparisonCard ("Last time" vs "This time") and the question "Does your plan still fit?". Stop for review.
-
-Then continue with the MVP screens in `AGENTS.md`. Build only from existing tokens, components and `IconCircle` sizes, and stop for review after each:
-
-- Your money rules: list, edit and delete each rule, with its reason; `localStorage` persistence.
-- Home: Month 1 "Needs a decision" and Month 2 "Something changed", plus the hidden ScenarioSwitch.
-- Month 2 Understand & decide: it opens with a ComparisonCard and the question "Does your plan still fit?".
-- Setup: AmountInput and DateConfirm.
+1. Review the v0.2 flow and screenshots; approve or list fixes.
+2. After approval: promote the v0.2 captures to `output/playwright/baseline/`, commit, push if asked.
+3. Then the meeting walk-through questions in spec §10. Candidate follow-ups from the spec's P1 list: a failed simulation and its recovery, the no-adjustment-needed recheck branch, and a user-started entry point.

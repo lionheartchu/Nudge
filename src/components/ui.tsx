@@ -1,12 +1,11 @@
-import { useLayoutEffect, useState, type ButtonHTMLAttributes, type CSSProperties, type ElementType, type HTMLAttributes, type ReactNode, type Ref } from 'react';
+import { useId, useLayoutEffect, useState, type ButtonHTMLAttributes, type CSSProperties, type ElementType, type HTMLAttributes, type ReactNode, type Ref } from 'react';
 import {
-  ArrowRightIcon, ArrowSquareOutIcon, CaretLeftIcon, HouseIcon,
-  CreditCardIcon, UserIcon, InfoIcon, WifiHighIcon, CellSignalFullIcon,
-  BatteryFullIcon,
+  ArrowRightIcon, CaretDownIcon, CaretLeftIcon, CheckCircleIcon, ClockCounterClockwiseIcon, CreditCardIcon, DatabaseIcon,
+  HouseIcon, InfoIcon, SlidersHorizontalIcon, UserIcon, WifiHighIcon, CellSignalFullIcon, BatteryFullIcon,
 } from '@phosphor-icons/react';
-import { demo, money, paymentSummary, type PaymentMode, type SaveChoice as SaveChoiceValue, type weekFor } from '../data';
+import { money, type weekFor } from '../data';
 
-const moneyPattern = /(\$\d[\d,]*(?:\.\d+)?)/;
+const moneyPattern = /(−?\$\d[\d,]*(?:\.\d+)?)/;
 
 // The shared money utility: every dollar amount renders inside `.money` (tabular numerals).
 export function MoneyText({ children }: { children: ReactNode }) {
@@ -14,14 +13,24 @@ export function MoneyText({ children }: { children: ReactNode }) {
   return <>{children.split(moneyPattern).map((part, index) => index % 2 ? <span className="money" key={index}>{part}</span> : part)}</>;
 }
 
-export function Tag({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <span className={`tag ${className}`}><MoneyText>{children}</MoneyText></span>;
+export function Tag({ children, tone = 'neutral', className = '' }: { children: ReactNode; tone?: 'neutral' | 'goal' | 'alert'; className?: string }) {
+  return <span className={`tag tag--${tone} ${className}`}><MoneyText>{children}</MoneyText></span>;
 }
 
+// One per screen, followed by one sentence that covers every simulated action on that screen.
 export function PrototypeTag({ children = 'Simulated' }: { children?: ReactNode }) {
   return <Tag className="prototype-tag">{children}</Tag>;
 }
 
+// Where a number comes from: a demo account fact, a system inference, the user's confirmation or setting.
+export type SourceKind = 'fact' | 'inferred' | 'confirmed' | 'setting';
+const sourceIcons = { fact: DatabaseIcon, inferred: ClockCounterClockwiseIcon, confirmed: CheckCircleIcon, setting: SlidersHorizontalIcon };
+export function SourceTag({ kind, children }: { kind: SourceKind; children: ReactNode }) {
+  const Icon = sourceIcons[kind];
+  return <span className={`source-tag source-tag--${kind}`}><Icon weight={kind === 'confirmed' ? 'fill' : 'regular'} aria-hidden="true" /><span>{children}</span></span>;
+}
+
+// Illustrative device chrome for the desktop presentation frame only; hidden on a real phone.
 export function StatusBar() {
   return <div className="status-bar" aria-hidden="true">
     <span className="status-time">9:41</span>
@@ -68,19 +77,22 @@ export function IconCircle({ size, tone, as = 'div', className = '', children, .
   return <Tag className={`icon-circle icon-circle--${size} icon-circle--${tone} ${className}`} {...props}>{children}</Tag>;
 }
 
-export function Eyebrow({ children }: { children: ReactNode }) {
-  return <p className="eyebrow">{children}</p>;
+export function Eyebrow({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <p className={`eyebrow ${className}`}>{children}</p>;
 }
 
-export function AppHeader({ variant = 'flow', title, subtitle, onBack }: {
-  variant?: 'notice' | 'flow'; title?: string; subtitle?: string; onBack?: () => void;
+export function AppHeader({ variant = 'flow', title, subtitle, onBack, backLabel = 'Go back' }: {
+  variant?: 'home' | 'flow'; title?: string; subtitle?: string; onBack?: () => void; backLabel?: string;
 }) {
-  if (variant === 'notice') return <header className="app-header app-header--notice">
+  if (variant === 'home') return <header className="app-header app-header--home">
     <span className="wordmark" aria-label="Nudge">nudge</span>
-    <IconCircle as="button" size="small" tone="surface" className="avatar" disabled aria-label="Profile, unavailable in this prototype" title="Profile is outside this prototype">A</IconCircle>
+    <div className="app-header-end">
+      <Tag className="demo-tag">Demo · sample data</Tag>
+      <IconCircle as="button" size="small" tone="surface" className="avatar" disabled aria-label="Profile, unavailable in this demo" title="Profile is outside this demo">A</IconCircle>
+    </div>
   </header>;
   return <header className="app-header app-header--flow">
-    <button className="icon-button back-button" onClick={onBack} aria-label="Go back"><CaretLeftIcon aria-hidden="true" /></button>
+    <button className="icon-button back-button" onClick={onBack} aria-label={backLabel}><CaretLeftIcon aria-hidden="true" /></button>
     <div className="header-titles"><span className="header-title"><MoneyText>{title}</MoneyText></span>{subtitle && <span className="header-subtitle"><MoneyText>{subtitle}</MoneyText></span>}</div>
   </header>;
 }
@@ -88,34 +100,28 @@ export function AppHeader({ variant = 'flow', title, subtitle, onBack }: {
 export function BottomNavigation() {
   return <nav className="bottom-navigation" aria-label="Main navigation">
     <button className="nav-item is-active" aria-current="page" aria-label="Home"><HouseIcon weight="fill" aria-hidden="true" /><span>Home</span></button>
-    <button className="nav-item" disabled title="Accounts is outside this prototype"><CreditCardIcon weight="light" aria-hidden="true" /><span>Accounts</span></button>
-    <button className="nav-item" disabled title="Profile is outside this prototype"><UserIcon weight="light" aria-hidden="true" /><span>Profile</span></button>
+    <button className="nav-item" disabled title="Accounts is outside this demo"><CreditCardIcon weight="light" aria-hidden="true" /><span>Accounts</span></button>
+    <button className="nav-item" disabled title="Profile is outside this demo"><UserIcon weight="light" aria-hidden="true" /><span>Profile</span></button>
   </nav>;
 }
 
-export function PrimaryButton({ children, icon = 'arrow', className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { icon?: 'arrow' | 'external' }) {
-  const Icon = icon === 'external' ? ArrowSquareOutIcon : ArrowRightIcon;
-  return <button className={`primary-button ${className}`} {...props}><span>{children}</span><Icon weight="light" aria-hidden="true" /></button>;
+export function PrimaryButton({ children, icon = 'arrow', className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { icon?: 'arrow' | 'none' }) {
+  return <button className={`primary-button ${className}`} {...props}><span><MoneyText>{children}</MoneyText></span>{icon === 'arrow' && <ArrowRightIcon weight="light" aria-hidden="true" />}</button>;
 }
 
-export function SecondaryButton({ children, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
-  return <button className="secondary-button" {...props}>{children}</button>;
+export function SecondaryButton({ children, className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return <button className={`secondary-button ${className}`} {...props}><MoneyText>{children}</MoneyText></button>;
+}
+
+// Quiet inline action (Edit, Change, Undo). Keeps a 44px hit area.
+export function TextButton({ children, className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return <button type="button" className={`text-button ${className}`} {...props}>{children}</button>;
 }
 
 export function RoundedCard({ children, variant = 'surface', className = '' }: {
   children: ReactNode; variant?: 'surface' | 'sheet' | 'mint' | 'lavender' | 'neutral'; className?: string;
 }) {
-  return <div className={`rounded-card rounded-card--${variant} ${className}`}>{variant === 'sheet' && <div className="sheet-handle" aria-hidden="true" />}{children}</div>;
-}
-
-export function StatusBadge({ children }: { children: ReactNode }) {
-  return <span className="status-badge">{children}</span>;
-}
-
-export function FinancialAmount({ amount, size = 'hero', className = '' }: {
-  amount: number; size?: 'hero' | 'statement' | 'inline'; className?: string;
-}) {
-  return <span className={`money financial-amount financial-amount--${size} ${className}`}>{money(amount)}</span>;
+  return <div className={`rounded-card rounded-card--${variant} ${className}`}>{children}</div>;
 }
 
 export function ListRow({ label, detail, icon, trailing, className = '' }: {
@@ -124,11 +130,11 @@ export function ListRow({ label, detail, icon, trailing, className = '' }: {
   return <div className={`list-row ${className}`}>
     {icon}
     <div className="list-row-text"><span className="list-row-label"><MoneyText>{label}</MoneyText></span>{detail && <span className="list-row-detail"><MoneyText>{detail}</MoneyText></span>}</div>
-    {trailing && <div className="list-row-trailing">{trailing}</div>}
+    {trailing && <div className="list-row-trailing">{typeof trailing === 'string' ? <MoneyText>{trailing}</MoneyText> : trailing}</div>}
   </div>;
 }
 
-// Non-interactive week strip: seven days with Today, Due and Payday markers. Reused by every scenario.
+// Non-interactive week strip: seven days with only the days that matter marked. Reused by every month.
 export function WeekStrip({ week }: { week: ReturnType<typeof weekFor> }) {
   return <div className="week-strip" role="img" aria-label={week.label}>
     {week.days.map(day => {
@@ -141,77 +147,75 @@ export function WeekStrip({ week }: { week: ReturnType<typeof weekFor> }) {
   </div>;
 }
 
-const modes: { value: PaymentMode; label: string }[] = [
-  { value: 'full', label: 'Full' }, { value: 'minimum', label: 'Minimum' }, { value: 'custom', label: 'Custom' },
-];
-
-export function SegmentedControl({ value, onChange }: { value: PaymentMode; onChange: (mode: PaymentMode) => void }) {
-  return <fieldset className="segmented-control">
-    <legend className="sr-only">Payment option</legend>
-    {modes.map(mode => <label className={`segment ${value === mode.value ? 'is-selected' : ''}`} key={mode.value}>
-      <input type="radio" name="payment-mode" value={mode.value} checked={value === mode.value} onChange={() => onChange(mode.value)} />
-      <span>{mode.label}</span>
-    </label>)}
-  </fieldset>;
+// Sticky bottom action bar on glass: content scrolls above it. Each flow screen's primary action lives here.
+export function ActionBar({ children, note }: { children: ReactNode; note?: ReactNode }) {
+  return <div className="action-bar">{note && <div className="action-note">{note}</div>}<div className="action-buttons">{children}</div></div>;
 }
 
-export function AmountSlider({ value, onChange }: { value: number; onChange: (amount: number) => void }) {
-  const progress = (value - demo.minimumPayment) / (demo.statementBalance - demo.minimumPayment) * 100;
-  const { cashKept, stillOwed } = paymentSummary(value);
-  return <div className="amount-slider">
-    <label htmlFor="payment-amount" className="sr-only">Payment amount</label>
-    <input id="payment-amount" type="range" min={demo.minimumPayment} max={demo.statementBalance} step="1" value={value}
-      aria-valuetext={`${money(value)} payment, ${money(cashKept)} cash kept, ${money(stillOwed)} still owed`}
-      onChange={event => onChange(Number(event.target.value))} style={{ '--range-progress': `${progress}%` } as CSSProperties} />
-    <div className="slider-endpoints" aria-hidden="true"><span className="money">{money(demo.minimumPayment)}</span><span className="money">{money(demo.statementBalance)}</span></div>
+// Tap-to-open explanation. Never hover-only.
+export function Disclosure({ summary, children, className = '' }: { summary: ReactNode; children: ReactNode; className?: string }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return <div className={`disclosure ${open ? 'is-open' : ''} ${className}`}>
+    <button type="button" className="disclosure-toggle" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+      <span>{summary}</span><CaretDownIcon aria-hidden="true" className="disclosure-caret" />
+    </button>
+    <div className="disclosure-body" id={id} hidden={!open}>{children}</div>
   </div>;
 }
 
-// Mint means the cash goal is kept; below the goal, Cash kept uses the neutral fill. The text that says so
-// lives in the screen's note (Decide's note title, Confirm's note), so color is never the only signal.
-export function CashSummary({ amount, variant = 'columns' }: { amount: number; variant?: 'columns' | 'rows' }) {
-  const { cashKept, stillOwed } = paymentSummary(amount);
-  const keepsGoal = cashKept >= demo.cashBufferGoal;
-  return <div className={`cash-summary cash-summary--${variant}`}>
-    <div className={`cash-kept ${keepsGoal ? 'is-goal-kept' : 'is-below-goal'}`}>
-      <FinancialAmount amount={cashKept} size="inline" />
-      <span className="cash-summary-label">Cash kept</span>
-    </div>
-    <div className="still-owed"><FinancialAmount amount={stillOwed} size="inline" /><span className="cash-summary-label">Still owed</span></div>
-  </div>;
+// A term whose definition opens on tap, shown inline under the label.
+export function DefinedTerm({ term, children }: { term: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return <>
+    <button type="button" className="defined-term" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+      <span><MoneyText>{term}</MoneyText></span><InfoIcon aria-hidden="true" />
+    </button>
+    <p className="definition" id={id} hidden={!open}><MoneyText>{children}</MoneyText></p>
+  </>;
 }
 
-// Sticky bottom action bar: content scrolls above it. Use it for each flow screen's primary action.
-export function ActionBar({ children }: { children: ReactNode }) {
-  return <div className="action-bar">{children}</div>;
-}
-
-export function EducationNote({ title, children, compact = false }: { title?: string; children: ReactNode; compact?: boolean }) {
-  return <RoundedCard variant={compact ? 'neutral' : 'lavender'} className={`education-note ${compact ? 'education-note--compact' : ''}`}>
-    <InfoIcon weight="fill" className="info-icon" aria-hidden="true" />
-    <div>{title && <p className="education-title"><MoneyText>{title}</MoneyText></p>}<p className="education-body"><MoneyText>{children}</MoneyText></p></div>
-  </RoundedCard>;
-}
-
-export function ToggleSwitch({ checked, onChange }: { checked: boolean; onChange: (checked: boolean) => void }) {
-  return <label className="toggle-switch">
-    <input type="checkbox" role="switch" aria-label={`Review after payday, ${demo.payday}`} checked={checked} onChange={event => onChange(event.target.checked)} />
-    <span className="toggle-track" aria-hidden="true"><span /></span>
-  </label>;
-}
-
-export function SaveChoice({ value, onChange, ruleDescription, ruleNote }: {
-  value: SaveChoiceValue; onChange: (value: SaveChoiceValue) => void; ruleDescription: string; ruleNote?: string | null;
+// Whole-dollar amount entry with a visible label and an inline error.
+export function AmountField({ id, label, value, onChange, error, hint, autoFocus = false }: {
+  id: string; label: string; value: string; onChange: (value: string) => void; error?: string | null; hint?: string; autoFocus?: boolean;
 }) {
-  const options: { value: SaveChoiceValue; title: string; detail: string; note?: string | null }[] = [
-    { value: 'once', title: 'Only this time', detail: 'Nudge asks again next month.' },
-    { value: 'rule', title: 'Make it my rule', detail: ruleDescription, note: ruleNote },
-  ];
-  return <fieldset className="save-choice">
-    <legend className="eyebrow">Save this choice</legend>
-    {options.map(option => <label className={`save-option ${value === option.value ? 'is-selected' : ''}`} key={option.value}>
-      <input type="radio" name="save-choice" value={option.value} checked={value === option.value} onChange={() => onChange(option.value)} />
-      <span><span className="save-option-title">{option.title}</span><span className="save-option-detail"><MoneyText>{option.detail}</MoneyText></span>{option.note && <Tag className="save-option-tag">{option.note}</Tag>}</span>
-    </label>)}
-  </fieldset>;
+  const describedBy = [hint ? `${id}-hint` : '', error ? `${id}-error` : ''].filter(Boolean).join(' ') || undefined;
+  return <div className="amount-field">
+    <label htmlFor={id}>{label}</label>
+    {hint && <span className="amount-hint" id={`${id}-hint`}><MoneyText>{hint}</MoneyText></span>}
+    <div className="amount-input"><span aria-hidden="true">$</span>
+      <input id={id} inputMode="numeric" autoComplete="off" value={value} onChange={event => onChange(event.target.value)}
+        aria-invalid={error ? true : undefined} aria-describedby={describedBy} autoFocus={autoFocus} />
+    </div>
+    {error && <p className="field-error" id={`${id}-error`}><MoneyText>{error}</MoneyText></p>}
+  </div>;
+}
+
+// Secondary amount control inside the option sheet. The side-by-side comparison stays primary.
+export function AmountSlider({ value, min, max, onChange, label }: { value: number; min: number; max: number; onChange: (amount: number) => void; label: string }) {
+  const progress = (value - min) / (max - min) * 100;
+  return <div className="amount-slider">
+    <input type="range" min={min} max={max} step="1" value={value} aria-label={label} aria-valuetext={money(value)}
+      onChange={event => onChange(Number(event.target.value))} style={{ '--range-progress': `${progress}%` } as CSSProperties} />
+    <div className="slider-endpoints" aria-hidden="true"><span className="money">{money(min)}</span><span className="money">{money(max)}</span></div>
+  </div>;
+}
+
+// "Last time" vs "This time" for the next-month recheck. A table, so each value is read with its row and column.
+export function ComparisonCard({ rows, note, caption }: {
+  rows: { label: string; last: string; now: string }[]; note?: string; caption: string;
+}) {
+  return <div className="comparison-card">
+    <table className="comparison-table">
+      <caption className="sr-only">{caption}</caption>
+      <thead><tr><th scope="col"><span className="sr-only">Item</span></th><th scope="col">Last time</th><th scope="col">This time</th></tr></thead>
+      <tbody>{rows.map(row => <tr key={row.label} className={row.last === row.now ? '' : 'is-changed'}>
+        <th scope="row">{row.label}</th>
+        <td><MoneyText>{row.last}</MoneyText></td>
+        <td><MoneyText>{row.now}</MoneyText></td>
+      </tr>)}</tbody>
+    </table>
+    {note && <p className="comparison-note"><MoneyText>{note}</MoneyText></p>}
+  </div>;
 }

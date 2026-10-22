@@ -8,7 +8,8 @@
   --color-primary-dark: #3513aa;
   --gradient-primary: linear-gradient(115deg, var(--color-primary-start), var(--color-primary-end));
   --color-text: #0c0b2d;
-  --color-text-secondary: #66629f;
+  /* Neutral supporting text: at least 5:1 on every surface, including the header gradient. */
+  --color-text-secondary: #5f6270;
   --color-surface: #ffffff;
   --color-surface-warm: #fefdfd;
   --color-surface-neutral: #f4f4f7;
@@ -31,8 +32,13 @@
   --color-stage: #353534;
   --color-stage-light: #555553;
   --color-icon-dark: #2b2b38;
-  --color-icon-muted: #8985b7;
+  --color-icon-muted: #8b8e99;
   --color-scrim: rgb(12 11 45 / 22%);
+  /* Subtle glass for floating and navigation surfaces only (action bar, bottom navigation, option sheet). */
+  --color-glass: rgb(254 253 253 / 80%);
+  --color-glass-strong: rgb(254 253 253 / 92%);
+  --color-glass-edge: rgb(12 11 45 / 8%);
+  --glass-filter: saturate(1.6) blur(18px);
   --color-shadow-soft: rgb(12 11 45 / 9%);
   --color-shadow-thumb: rgb(12 11 45 / 18%);
   --color-shadow-phone: rgb(0 0 0 / 34%);
@@ -53,15 +59,15 @@
   --font-small: 14px;
   --font-body: 16px;
   --font-label: 18px;
-  --font-action: 19px;
+  --font-action: 17px;
   --font-title: 20px;
   --font-subheading: 22px;
   --font-summary: 26px;
-  --font-section: 29px;
+  --font-section: 28px;
   --font-brand: 30px;
   --font-headline: 35px;
   --font-amount: 58px;
-  --font-statement: 52px;
+  --font-statement: 40px;
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-semibold: 600;
@@ -118,10 +124,10 @@
   --header-height: 62px;
   --home-height: 28px;
   --nav-height: 70px;
-  --card-padding: 18px;
+  --card-padding: 22px;
   --flow-padding: 14px;
   --slider-inset: 10px;
-  --header-gradient-height: 300px;
+  --header-gradient-height: 180px;
   --content-inset: 26px;
   --control-height: 56px;
   --icon-circle-xsmall: 44px;

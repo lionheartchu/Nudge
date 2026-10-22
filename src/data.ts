@@ -1,157 +1,247 @@
-// A saved rule is goal-based, never a fixed dollar payment.
-export type Rule = { kind: 'minimum' } | { kind: 'full' } | { kind: 'keep'; amount: number };
-type Scenario = {
-  checkingBalance: number; statementBalance: number; minimumPayment: number; cashBufferGoal: number; savedRule: Rule | null;
+// Nudge v0.2 demo data and the one shared calculation source (docs/Nudge_App_MVP_Plan.md §3, §6).
+// Every number on screen comes from these snapshots and functions. All people, accounts and
+// figures are fictional sample data; nothing here reads a real account.
+
+export type MonthId = 'oct' | 'nov';
+export type ExpectedStatus = 'inferred' | 'confirmed' | 'removed';
+
+export type MonthSnapshot = {
+  id: MonthId;
+  month: string;
+  monthShort: string;
+  snapshotDay: number;
+  paymentDay: number;
+  expectedDay: number;
+  dueDay: number;
+  paydayDay: number;
+  checking: number;
+  statement: number;
+  minimum: number;
+  expectedName: string;
+  expectedAmount: number;
+  // Extra amounts the spec lists for side-by-side comparison (§3.3).
+  presets: number[];
 };
 
-// Dates are stored once as day numbers; the display strings are derived from them.
-function withDates<T extends { month: string; monthShort: string; today: number; dueDay: number; paydayDay: number }>(scenario: T) {
-  return {
-    ...scenario,
-    currentDate: `${scenario.month} ${scenario.today}`,
-    dueDate: `${scenario.monthShort} ${scenario.dueDay}`,
-    payday: `${scenario.monthShort} ${scenario.paydayDay}`,
-  };
-}
+// Independent snapshots: November is not derived from October's balances (§6.2).
+export const months: Record<MonthId, MonthSnapshot> = {
+  oct: {
+    id: 'oct', month: 'October', monthShort: 'Oct',
+    snapshotDay: 20, paymentDay: 21, expectedDay: 22, dueDay: 23, paydayDay: 25,
+    checking: 540, statement: 485, minimum: 35,
+    expectedName: 'Phone bill', expectedAmount: 60,
+    presets: [340, 280],
+  },
+  nov: {
+    id: 'nov', month: 'November', monthShort: 'Nov',
+    snapshotDay: 20, paymentDay: 21, expectedDay: 22, dueDay: 23, paydayDay: 25,
+    checking: 760, statement: 500, minimum: 40,
+    expectedName: 'Phone bill', expectedAmount: 60,
+    presets: [],
+  },
+};
 
-const month1 = withDates({
-  month: 'October',
-  monthShort: 'Oct',
-  today: 15,
-  dueDay: 18,
-  paydayDay: 20,
-  accountName: 'Chase card',
-  statementBalance: 485,
-  checkingBalance: 540,
-  minimumPayment: 35,
-  cashBufferGoal: 200,
-  savedRule: null,
-} as const);
+export const nextMonth: Record<MonthId, MonthId | null> = { oct: 'nov', nov: null };
+export const accounts = { person: 'Alex', checking: 'Checking', card: 'Chase card' } as const;
+export const DEFAULT_GOAL = 200;
 
-// Draft; may change. Copy may say the carried amount "may have accrued interest" but must never state an interest amount.
-const month2 = withDates({
-  month: 'November',
-  monthShort: 'Nov',
-  today: 15,
-  dueDay: 18,
-  paydayDay: 20,
-  accountName: 'Chase card',
-  statementBalance: 520,
-  carriedBalance: 145,
-  carriedFrom: 'October',
-  checkingBalance: 560,
-  minimumPayment: 35,
-  cashBufferGoal: 200,
-  savedRule: { kind: 'keep', amount: 200 },
-} as const);
-
-export const scenarios = { month1, month2 } as const;
-export const demo = scenarios.month1;
-
-// The starting payment: from the saved rule if one exists, otherwise from the current cash goal.
-// Month 1 has no rule: $540 − $200 = $340. Month 2 keeps $200: $560 − $200 = $360.
-export function defaultPayment(scenario: Scenario) {
-  const rule = scenario.savedRule;
-  const payment = rule?.kind === 'minimum' ? scenario.minimumPayment
-    : rule?.kind === 'full' ? scenario.statementBalance
-    : scenario.checkingBalance - (rule?.amount ?? scenario.cashBufferGoal);
-  return Math.min(scenario.statementBalance, Math.max(scenario.minimumPayment, payment));
-}
-
-export type PaymentMode = 'full' | 'minimum' | 'custom';
-export type Screen = 'notice' | 'decide' | 'confirm';
-export type SaveChoice = 'once' | 'rule';
-
-const dollars = new Intl.NumberFormat('en-US', {
-  style: 'currency', currency: 'USD', maximumFractionDigits: 0,
-});
-
+const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 export const money = (amount: number) => dollars.format(amount);
+// Negative amounts use a true minus sign: "−$5".
+export const signedMoney = (amount: number) => (amount < 0 ? `−${money(-amount)}` : money(amount));
 
-export function validPayment(amount: number) {
-  return Math.min(demo.statementBalance, Math.max(demo.minimumPayment, Math.round(amount)));
-}
-
-export function paymentSummary(amount: number) {
-  const payment = validPayment(amount);
+export function dates(m: MonthSnapshot) {
+  const day = (d: number) => `${m.monthShort} ${d}`;
   return {
-    payment,
-    cashKept: demo.checkingBalance - payment,
-    stillOwed: demo.statementBalance - payment,
+    today: day(m.snapshotDay), long: `${m.month} ${m.snapshotDay}`,
+    payment: day(m.paymentDay), expected: day(m.expectedDay), due: day(m.dueDay), payday: day(m.paydayDay),
   };
 }
 
-export const gracePeriodNote = 'Paying the full statement balance may avoid purchase interest when a grace period applies.';
+export type Inputs = { expected: ExpectedStatus; expectedAmount: number; goal: number };
 
-export function paymentEducation(amount: number) {
-  const { payment, cashKept, stillOwed } = paymentSummary(amount);
-  const goal = money(demo.cashBufferGoal);
-  const goalLine = demo.checkingBalance - demo.cashBufferGoal;
-  if (stillOwed === 0) {
-    return {
-      title: 'Pays the full statement balance',
-      body: `You’ll keep ${money(cashKept)}, below your ${goal} cash goal.`,
-    };
+// Only a bill the user has not removed counts. An inferred bill counts until the user says otherwise,
+// and the UI labels it as inferred.
+export const expectedCost = (inputs: Inputs) => (inputs.expected === 'removed' ? 0 : inputs.expectedAmount);
+
+export type Standing = 'overdraft' | 'below' | 'at' | 'above';
+
+// §3.2: cash after payment, projected cash before payday, bill left unpaid, gap to goal, overdraft risk.
+export function outcome(m: MonthSnapshot, inputs: Inputs, payment: number) {
+  const cashAfterPayment = m.checking - payment;
+  const projected = cashAfterPayment - expectedCost(inputs);
+  const billLeft = m.statement - payment;
+  const goalGap = projected - inputs.goal;
+  const standing: Standing = projected < 0 ? 'overdraft' : goalGap < 0 ? 'below' : goalGap === 0 ? 'at' : 'above';
+  return {
+    payment, cashAfterPayment, projected, billLeft, goalGap, standing,
+    meetsMinimum: payment >= m.minimum,
+    // An option that would overdraw before payday can be compared but not simulated (§3.3).
+    canSimulate: projected >= 0 && payment >= m.minimum && payment <= m.statement,
+  };
+}
+export type Outcome = ReturnType<typeof outcome>;
+
+export function standingText(o: Outcome, goal: number) {
+  if (o.standing === 'overdraft') return `${money(-o.projected)} short`;
+  if (o.standing === 'below') return `${money(-o.goalGap)} below your ${money(goal)} goal`;
+  if (o.standing === 'at') return `At your ${money(goal)} goal`;
+  return `${money(o.goalGap)} above your ${money(goal)} goal`;
+}
+
+// The payment that leaves exactly the goal before payday, when that is a valid payment.
+export function goalPayment(m: MonthSnapshot, inputs: Inputs) {
+  const payment = m.checking - expectedCost(inputs) - inputs.goal;
+  return payment >= m.minimum && payment <= m.statement ? payment : null;
+}
+
+export type AmountCheck = { ok: true; amount: number } | { ok: false; message: string };
+
+// Custom amounts: whole dollars, at least the minimum, no more than this statement (§8).
+export function checkPayment(m: MonthSnapshot, raw: string): AmountCheck {
+  const text = raw.trim().replace(/^\$/, '').replace(/,/g, '');
+  if (!text) return { ok: false, message: 'Enter an amount.' };
+  if (!/^\d+$/.test(text)) return { ok: false, message: 'Use whole dollars, like 300.' };
+  const amount = Number(text);
+  if (amount < m.minimum) return { ok: false, message: `Pay at least the ${money(m.minimum)} minimum.` };
+  if (amount > m.statement) return { ok: false, message: `This statement is ${money(m.statement)}. Enter that or less.` };
+  return { ok: true, amount };
+}
+
+export function checkMoneyInput(raw: string, max: number, maxLabel: string): AmountCheck {
+  const text = raw.trim().replace(/^\$/, '').replace(/,/g, '');
+  if (!text) return { ok: false, message: 'Enter an amount.' };
+  if (!/^\d+$/.test(text)) return { ok: false, message: 'Use whole dollars, like 200.' };
+  const amount = Number(text);
+  if (amount > max) return { ok: false, message: `Keep it at or under ${maxLabel}.` };
+  return { ok: true, amount };
+}
+
+export type PayOption = { amount: number; name: string; usual: boolean; lastTime: boolean };
+
+export function optionName(m: MonthSnapshot, amount: number, lastAmount: number | null) {
+  if (amount === m.statement) return 'Pay in full';
+  if (amount === m.minimum) return 'Minimum';
+  if (amount === lastAmount) return 'Same as last time';
+  return 'Partial payment';
+}
+
+// Options offered for swapping into either column: full (the inferred habit), last time's amount,
+// the goal-meeting amount, the spec presets, and the minimum.
+export function optionsFor(m: MonthSnapshot, inputs: Inputs, lastAmount: number | null): PayOption[] {
+  const amounts = new Set<number>([m.statement, m.minimum, ...m.presets]);
+  if (lastAmount !== null && lastAmount >= m.minimum && lastAmount <= m.statement) amounts.add(lastAmount);
+  const atGoal = goalPayment(m, inputs);
+  if (atGoal !== null) amounts.add(atGoal);
+  return [...amounts].sort((a, b) => b - a).map(amount => ({
+    amount, name: optionName(m, amount, lastAmount), usual: amount === m.statement, lastTime: amount === lastAmount,
+  }));
+}
+
+// Default comparison: your usual full payment against last time's amount, else the amount that
+// meets your goal, else the next option.
+export function defaultPair(m: MonthSnapshot, inputs: Inputs, lastAmount: number | null) {
+  const options = optionsFor(m, inputs, lastAmount).map(o => o.amount);
+  const preferred = [lastAmount, goalPayment(m, inputs)].find(a => a !== null && a !== m.statement && options.includes(a));
+  return { left: m.statement, right: preferred ?? options.find(a => a !== m.statement) ?? m.minimum };
+}
+
+export const interestNote = 'Any part of this statement left unpaid may accrue interest, depending on your card’s terms and grace period. Nudge doesn’t estimate interest.';
+
+// Plain-language tradeoff for the two options on screen. Template text filled from the calculation.
+export function tradeoffs(m: MonthSnapshot, inputs: Inputs, a: number, b: number) {
+  const goal = money(inputs.goal);
+  const expected = expectedCost(inputs);
+  const bill = m.expectedName.toLowerCase();
+  const lines: string[] = [];
+  const pair = [a, b].sort((x, y) => x - y).join('/');
+  if (pair === '280/340') lines.push(`Pay ${money(Math.abs(a - b))} more. Keep ${money(Math.abs(a - b))} less.`);
+  for (const payment of [...new Set([a, b])].sort((x, y) => y - x)) {
+    const o = outcome(m, inputs, payment);
+    if (payment === m.statement) {
+      if (o.standing === 'overdraft') lines.push(expected > 0
+        ? `Paying in full clears the bill, but your ${bill} posts before payday, so you’d be about ${money(-o.projected)} short.`
+        : `Paying in full clears the bill but leaves you about ${money(-o.projected)} short before payday.`);
+      else if (o.standing === 'below') lines.push(`Paying in full clears the bill and leaves ${money(o.projected)} before payday, ${money(-o.goalGap)} below your ${goal} goal.`);
+      else if (o.standing === 'at') lines.push(`Paying in full clears the bill and still keeps your ${goal} goal.`);
+      else lines.push(`Paying in full clears the bill and leaves ${money(o.projected)} before payday, above your ${goal} goal.`);
+    } else if (o.standing === 'overdraft') {
+      lines.push(`Paying ${money(payment)} would leave you about ${money(-o.projected)} short before payday.`);
+    } else {
+      const minimumLine = payment === m.minimum ? ' Paying the minimum on time generally avoids a late fee.' : '';
+      lines.push(o.standing === 'at'
+        ? `Paying ${money(payment)} keeps your ${goal} goal and leaves ${money(o.billLeft)} of this statement unpaid.${minimumLine}`
+        : `Paying ${money(payment)} leaves ${money(o.projected)} before payday, ${money(Math.abs(o.goalGap))} ${o.standing === 'below' ? 'below' : 'above'} your goal. ${money(o.billLeft)} of this statement stays unpaid.${minimumLine}`);
+    }
+    if (expected > 0 && o.cashAfterPayment === inputs.goal) {
+      lines.push(`With ${money(payment)}, your balance right after paying is ${goal}, but your ${money(expected)} ${bill} takes it to ${signedMoney(o.projected)} before payday.`);
+    }
   }
-  if (payment === demo.minimumPayment) {
-    return {
-      title: 'Minimum doesn’t mean interest-free',
-      body: `Paying the ${money(demo.minimumPayment)} minimum payment on time generally avoids a late fee. The ${money(stillOwed)} still owed may accrue interest.`,
-    };
-  }
-  if (payment <= goalLine) {
-    return {
-      title: `Keeps your ${goal} cash goal`,
-      body: `You’ll keep ${money(cashKept)} in checking. The ${money(stillOwed)} still owed may accrue interest.`,
-    };
-  }
+  if ([a, b].some(p => p < m.statement)) lines.push(interestNote);
+  return lines;
+}
+
+export type Tone = 'alert' | 'goal' | 'ok';
+
+// The one conditional discovery on Home (§3.1, §4 S1). With the phone bill removed, the full
+// payment leaves $55: the overdraft alert goes away and the below-goal state replaces it.
+export function discovery(m: MonthSnapshot, inputs: Inputs) {
+  const full = outcome(m, inputs, m.statement);
+  const d = dates(m);
+  const expected = expectedCost(inputs);
+  const bill = m.expectedName.toLowerCase();
+  const goal = money(inputs.goal);
+  const detail = `A ${money(m.statement)} payment on ${d.payment}${expected > 0 ? `, then your ${inputs.expected === 'inferred' ? 'expected ' : ''}${bill},` : ''} before payday on ${d.payday}.`;
+  if (full.standing === 'overdraft') return {
+    tone: 'alert' as Tone, full,
+    headline: `Paying in full could leave you ${money(-full.projected)} short.`,
+    detail,
+  };
+  if (full.standing === 'below') return {
+    tone: 'goal' as Tone, full,
+    headline: `Paying in full leaves ${money(full.projected)} before payday.`,
+    detail: `${money(-full.goalGap)} below your ${goal} goal. ${detail}`,
+  };
   return {
-    title: `Below your ${goal} cash goal`,
-    body: `You’ll keep ${money(cashKept)}, below your ${goal} goal. The ${money(stillOwed)} still owed may accrue interest.`,
+    tone: 'ok' as Tone, full,
+    headline: 'Paying in full fits your cash goal.',
+    detail: `${money(full.projected)} projected before payday on ${d.payday}, ${full.standing === 'at' ? 'right at' : 'above'} your ${goal} goal.`,
   };
 }
 
-export function ruleLabel(rule: Rule) {
-  return rule.kind === 'minimum' ? 'Pay the minimum payment'
-    : rule.kind === 'full' ? 'Pay the full statement balance'
-    : `Keep ${money(rule.amount)} in checking until payday`;
-}
-
-// The rule offered by "Make it my rule". Between the minimum and the full balance it keeps
-// whatever this payment leaves in checking; `changesGoal` flags when that differs from the goal.
-export function ruleFor(amount: number) {
-  const { payment, cashKept, stillOwed } = paymentSummary(amount);
-  const rule: Rule = stillOwed === 0 ? { kind: 'full' }
-    : payment === demo.minimumPayment ? { kind: 'minimum' }
-    : { kind: 'keep', amount: cashKept };
+// The single "How this is calculated" entry: the arithmetic and what the model leaves out (§3.1).
+export function calculation(m: MonthSnapshot, inputs: Inputs, payment = m.statement) {
+  const d = dates(m);
+  const o = outcome(m, inputs, payment);
   return {
-    rule,
-    label: ruleLabel(rule),
-    description: rule.kind === 'keep' ? `Keep ${money(rule.amount)} until payday, every month.` : `${ruleLabel(rule)}, every month.`,
-    changesGoal: rule.kind === 'keep' && rule.amount !== demo.cashBufferGoal ? `Changes your ${money(demo.cashBufferGoal)} goal` : null,
-    reason: `Set ${demo.currentDate}: you paid ${money(payment)} and kept ${money(cashKept)} in checking until payday.`,
+    lines: [
+      { label: `Checking on ${d.today}`, value: money(m.checking) },
+      { label: `Card payment on ${d.payment}`, value: `−${money(payment)}` },
+      { label: `${m.expectedName} around ${d.expected}`, value: inputs.expected === 'removed' ? 'Not this month' : `−${money(inputs.expectedAmount)}` },
+    ],
+    total: { label: `Projected before payday, ${d.payday}`, value: signedMoney(o.projected) },
+    limits: 'This counts only the items listed here. It leaves out other income, other spending, overdraft limits and other accounts, so it’s a projection, not a guarantee.',
   };
 }
 
-export function keepsCashGoal(amount: number) {
-  return paymentSummary(amount).cashKept >= demo.cashBufferGoal;
-}
-
-const dayWords = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'];
-
-// The Notice week strip: seven days from today, with Today, Due and Payday markers.
-export function weekFor(scenario: { month: string; today: number; dueDay: number; paydayDay: number; dueDate: string; payday: string }) {
-  const days = Array.from({ length: 7 }, (_, index) => scenario.today + index);
-  const gap = scenario.paydayDay - scenario.dueDay;
-  const span = `${dayWords[Math.abs(gap)] ?? Math.abs(gap)} day${Math.abs(gap) === 1 ? '' : 's'}`;
+// Week strip for Home: seven days from the snapshot with the payment, bill, due date and payday.
+export function weekFor(m: MonthSnapshot, inputs: Inputs) {
+  const d = dates(m);
+  const days = Array.from({ length: 7 }, (_, i) => m.snapshotDay + i);
+  const markers = [
+    { day: m.snapshotDay, kind: 'today', label: 'Today' },
+    { day: m.paymentDay, kind: 'pay', label: 'Pay' },
+    ...(inputs.expected === 'removed' ? [] : [{ day: m.expectedDay, kind: 'bill', label: 'Phone' }]),
+    { day: m.dueDay, kind: 'due', label: 'Due' },
+    { day: m.paydayDay, kind: 'payday', label: 'Payday' },
+  ];
+  const bill = inputs.expected === 'removed' ? '' : `, ${m.expectedName.toLowerCase()} ${d.expected}`;
   return {
-    days,
-    markers: [
-      { day: scenario.today, kind: 'today', label: 'Today' },
-      { day: scenario.dueDay, kind: 'due', label: 'Due' },
-      { day: scenario.paydayDay, kind: 'payday', label: 'Payday' },
-    ] as const,
-    label: gap === 0 ? `Bill due ${scenario.dueDate}, on payday`
-      : `Bill due ${scenario.dueDate}, ${span} ${gap > 0 ? 'before' : 'after'} payday ${scenario.payday}`,
+    days, markers,
+    label: `${m.monthShort} ${days[0]} to ${days[6]}: payment ${d.payment}${bill}, card due ${d.due}, payday ${d.payday}.`,
   };
 }
+
+// Reason tags offered after a simulated payment (§4 S4). Nothing is preselected or inferred.
+export const reasonTags = ['Phone bill before payday', 'Keep my buffer', 'Pay more next time'] as const;
+export type ReasonTag = typeof reasonTags[number];

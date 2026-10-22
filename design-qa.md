@@ -1,5 +1,38 @@
 # Nudge visual and interaction verification
 
+## Current: v0.2 revision (October 22, 2026; awaiting review)
+
+Spec checked first: `docs/Nudge_App_MVP_Plan.md` and `docs/Nudge_Product_Direction.md` are both **v0.2, 2026-10-22**, and match the requested scenario (Oct 20 snapshot, $540, $485 due Oct 23, $35 minimum, phone bill about $60 on Oct 22, payment Oct 21, payday Oct 25, $200 goal). The earlier Oct 15 / 18 / 20 work (MVP round 3) was not approved and is archived on the local branch `archive/round3-month2`.
+
+- `npm run build`: passed.
+- `output/playwright/verify.js`: **146 checks passed**, with zero console errors and zero external requests. Coverage:
+  - **Calculation:** the shared source matches the spec tables for $485 / $340 / $280 / $35 and November $500 / $280 / $40.
+  - **Home:** one discovery, one primary action, the goal shown once, one calculation entry, source labels.
+  - **No phone bill:** $55 left, no alert, below-goal state, Compare defaults to $485 vs $340.
+  - **Goal edit:** validation; a $250 goal moves the goal amount to $230.
+  - **Compare:** $485 vs $280 with aligned rows; tap-not-hover definitions; "Pay $60 more. Keep $60 less." only for $340/$280; custom-amount validation; Escape returns focus.
+  - **Back navigation:** keeps choices.
+  - **Review and simulation:** Back and cancel record nothing; a double tap records once.
+  - **Memory:** no preselected reason; preference confirmation; edit, mark and delete.
+  - **Persistence:** survives reload.
+  - **Try next month:** the leftover question, look-back, reuse, prediction reveal and spec reuse sentence; November recalculated.
+  - **Branches:** Too tight with a new goal; deleted memory with no invented history; reset.
+  - **Layout:** no overflow and aligned rows at 390, 374, 360 and 320; the desktop frame; reduced motion.
+  - **Wording and focus:** no "best", no interest amounts; keyboard focus never under the action bar.
+- Screenshots: `output/playwright/v0.2/` at 390 × 844 and 360 × 780 (top and scrolled bottom), plus desktop Home and Compare. Reviewed at real width; content is allowed to scroll.
+- Contrast: all text at least 4.5:1 (lowest 4.62). Supporting text `#5f6270` is at least 5.05:1 on every surface. Form-field borders and the inferred-source outline are 3.2:1.
+- Touch targets: every interactive element on every screen is at least 44px tall.
+- ui-ux-pro-max (checks only): flagged "Focus Not Obscured" for sticky bars, fixed with `scroll-padding-bottom` and now verified.
+- **Bugs found and fixed while testing:**
+  - The second tap of a double tap on "Simulate payment" pressed "Save to my decisions" on the next screen. A ghost-tap guard now ignores the second tap.
+  - An untouched comparison kept stale defaults after the phone bill changed. Defaults now follow the inputs until the user acts.
+  - Disclosures rendered open because a display rule overrode `hidden`.
+- **Capture limitation:** Chrome software rendering (used for pixel-stable captures) does not draw `backdrop-filter`, so the glass bars show content behind them more sharply in the screenshots than on a GPU-rendered phone. A GPU capture was checked by hand.
+
+The sections below are the history of earlier rounds (v0 and the MVP rounds on the retired scenario).
+
+## v0 result
+
 **final result: passed**
 
 Verified on October 16, 2026. The final production build and 128 Playwright assertions pass. The rendered three-screen flow was compared with the supplied image, including focused regions. No actionable P0/P1/P2 issue remains within the requested prototype scope. Small differences and untested environments are listed below.
@@ -156,6 +189,21 @@ Before/after pairs for every screen and state at 390px and 374px are in `output/
   - Goal-based rule wording at $35, $260, $340, $341 and $485.
   - Month 1 and Month 2 default payments, read from `data.ts` in the browser.
 - **Side effect:** with the action bar's padding, Decide now scrolls slightly at 390 × 844. The action stays in view.
+
+## MVP round 3: Month 2 change review (October 20, 2026; superseded by v0.2, archived on `archive/round3-month2`)
+
+Pairs are in `output/playwright/month2/pairs/`. Each Month 2 screen sits next to its Month 1 baseline: Home, and Decide at $360 versus $340. The revealed switch sits next to Notice. Raw captures are in `output/playwright/month2/after/`; the baseline is unchanged until approval.
+
+- **Month 1 regression check:** all Month 1 captures are pixel-identical to the baseline except Notice (3,638 px), where the status now reads "Needs a decision" instead of "Payment to review". The scenario refactor changed nothing else visually.
+- `verify.js`: **302 assertions passed**, with zero console errors and zero external requests. New checks:
+  - the hidden switch is invisible, appears on the first Tab, sits above the app, switches with an arrow key and keeps the URL;
+  - Month 2 Home: status, date, $520, the carried line, its own week strip and $560 checking;
+  - Month 2 Decide: the question, every ComparisonCard value and its note (no interest amount), $360 / $200 / $160, the subtitle and the note;
+  - Full at $520 makes Cash kept neutral;
+  - Month 2 Confirm uses Nov 18 and the reminder names Nov 20;
+  - reload keeps Month 2, and no parameter opens Month 1;
+  - layout at 390px and 374px.
+- **Bug fixed:** in development, StrictMode's double-run effects moved focus to the screen heading on page load, so the first Tab skipped everything before it. The screen-change effect now compares with the previous screen. Production builds were not affected.
 
 ## Finish review
 
