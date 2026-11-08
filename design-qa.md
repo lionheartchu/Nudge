@@ -1,3 +1,214 @@
+# Desktop quality pass · November 6, 2026
+
+Final production build passed. Playwright passed 325 assertions with zero page or console errors. Full desktop captures cover 1440 × 900 and 1280 × 800. Continue to Overview measured 2613.5ms and 2608.7ms before the change, then 13.6ms and 17ms respectively in the final compact and wide runs. The final source-label and screenshot check reported zero browser errors. Evidence: /Users/lionheart/Desktop/Nudge/output/playwright/quality-2026-11-06/QA.md.
+
+# Nudge brand refinement · November 6, 2026
+
+Production build passed. The existing Playwright suite passed 341 checks with zero page or console errors. New assertions cover vertical Overview scrolling, source disclosure, the default shortfall, removal of the phone expense and recalculation using the selected draft. The default projected balance is −$5, excluding the phone bill gives $55, and a $340 draft with the bill included gives $140.
+
+Captured Loading, Overview at the top and bottom and at full length, Card Decision, Compare, selected Compare and the detailed explanation at 1440×900 and 1280×800. Both captures used the local React app on port 4174. The capture run reported zero browser errors. Evidence: /Users/lionheart/Desktop/Nudge/output/playwright/brand-2026-11-06/REVIEW.html.
+
+# Nudge final visual refinement — November 5, 2026
+
+## Final visual refinement — November 5, 2026 (ready for review)
+
+This pass follows the latest narrowly scoped visual brief. The shared desktop foundation is now oyster white (`--entry-ivory: #FAFAF8`; the existing token name is retained). Supporting neutral surfaces and rules are cleaned to `#F2F2EF` and `#DCDCD7`. Violet, ink, financial semantic colors, typography and the supplied Hero B bytes are preserved. Card Decision retains only the preceding localized lavender wash; no full-page gradient is added.
+
+Loading now shows one meaningful status, “Preparing your financial overview,” one indeterminate progress element and the unchanged scripted-analysis disclosure. It has the same oyster base, Instrument Sans and Nudge header. The original 2.6-second transition is unchanged; no percentage or simulated completion estimate is presented. Reduced-motion users receive a static progress segment.
+
+Overview, Card Decision and desktop Compare reuse the existing Header vocabulary: wordmark, existing destinations, current-page indication and the same actionable demo-data status. Compare identifies its current step and uses the existing Overview / Card decision / Reset handlers. Its previous compact back row remains available at narrow widths. No reducer, route or decision rule changes. Overview header geometry is unchanged; Card Decision header padding is aligned with it. Compare gains the shared header and a small spacing correction to keep its summary and disclosure clear of the footer.
+
+Default Compare learning summaries explain the cash-versus-unpaid-balance trade-off without repeating displayed amounts. Custom exploration still explains the incremental difference from the suggestion. All branch conditions, calculations, validation, selection-versus-inspection behavior, on-demand reasoning and safety disclosures are preserved. Only brief summary copy in `learningSummary` changes; `outcome`, scenario data, `explain`, interest disclaimer and the reducer are byte-identical.
+
+Verification: final TypeScript / Vite build passed; the updated existing Playwright CLI suite passed 335 checks with zero page/console errors. Two existing focus assertions now wait for their requestAnimationFrame focus restoration; application focus behavior was not changed. Twenty rendered text-contrast checks passed, minimum 5.03:1. Actual before/after captures cover Connect, Loading, Card Decision, Compare and Overview at 1440×900 and 1280×800, plus existing custom, learning, review and completion states. Final capture run reported zero browser errors. Connect/Connected headline, Hero, source/action geometry and all measured Overview section/row/header rectangles are identical before and after at both sizes. Default Compare learning ends at y=680.09, above the 1280×800 footer at y=719. Completion remains 676px tall with Done visible.
+
+Evidence: `/Users/lionheart/Desktop/Nudge/output/playwright/final-refinement-2026-11-05/HANDOFF.md` and `REVIEW.html`. No added assets, dependencies, mobile-specific redesign, commit, deployment or baseline promotion. Desktop Chromium was inspected; this is not a new cross-browser or full mobile validation. Stop here for visual review. Earlier entries below describe prior phases and palettes.
+
+---
+
+# Desktop visual consistency — November 5, 2026
+
+Target: `/Users/lionheart/Desktop/Nudge-rev` at port 4174. User approved the existing Overview structure and requested a visual-only consistency pass.
+
+- Final `npm run build`: passed (TypeScript and production bundle).
+- `node output/playwright/verify.js`: 303 passed, zero page/console errors. All existing financial, custom-input, bill-assumption, selection-vs-inspection, learning, keyboard focus, review, simulation, reminder, reset and navigation coverage remains. The obsolete Compare font-exclusion expectation was updated to require the Overview font; added checks verify matching ink/base/action/divider colors and the localized Decision wash.
+- `verification/contrast.mjs`: 13 rendered contrast checks passed. Minimum ratio is 4.9963:1 across support text, selected values, positive results, negative-cash warning, learning copy/actions, primary actions, Review disclosure/value and Completion reminder/result. Disabled controls are not included in this normal-text contrast claim.
+- Actual before/after captures cover both 1440×900 and 1280×800. Default and selected Compare, custom amount, learning, Review, Completion and return were captured with settled explanation animations. Decision, selected Compare, Review and Completion were visually inspected at the compact size; Decision, Compare and Overview were also inspected at 1440.
+- Approved Overview is pixel-identical at both sizes. Connect1280 and both connected frames are pixel-identical; Connect1440 differs by 460 raster pixels around the existing right-side artwork/source region, so no blanket exact-Connect claim. Its source, style rules and asset bytes are unchanged.
+- Card Decision differences stop at y=354; there are zero changed pixels below y=360. Background samples at y=300 and y=600 are exactly #f8f6f0. The new wash is confined to at most 960×260px and uses lavender only, with no blue/cyan layer.
+- Compare's aligned consequence rows match at 0px across options. Default learning ends at y≈672, above the 1280 footer y=719. Choices remain at least 44px. Completion geometry remains exactly 676px; Done is visible at both sizes, including saved reminders. Financial amounts and safety copy remain fully verified.
+- Source hashes confirm every application .ts/.tsx file unchanged. Only three app stylesheets changed; test expectations and documentation were updated. Two new surface tokens derive from existing colors; existing palette values are unchanged.
+- No new phone-layout, Safari/Firefox, physical-device, screen-reader-speech or native zoom verification. Existing narrow Connect checks still pass; this batch is intentionally desktop only. No image generation, new assets/libraries, features, real financial actions, commit, deployment or baseline replacement.
+
+Evidence: `/Users/lionheart/Desktop/Nudge/output/playwright/surface-2026-11-05/HANDOFF.md`.
+
+---
+
+# Overview hierarchy refinement — November 4, 2026
+
+Target: `/Users/lionheart/Desktop/Nudge-rev` on port 4174. Evidence is in the original Nudge workspace at `output/playwright/overview-refinement-2026-11-04/`.
+
+- `npm run build`: passed after final source changes.
+- Updated existing `output/playwright/verify.js`: 291 assertions passed, zero console/page errors. New checks cover section order, attention separation, explicit prediction/confirmation labels, source retention, right-aligned monetary columns, 32px section gaps, decorative icons, 44px controls and Compare type hierarchy. All prior arithmetic, input guard, selection/inspection, learning, review, reminder, reset and navigation checks remain.
+- `verification/final-layout.mjs`: 27 passed, zero runtime errors. After the final small bottom-padding correction, default / confirmed / excluded / completed Overview fit at both desktop sizes without scrolling; CTA and safety disclosure remain visible. The focus check waits for the existing requestAnimationFrame callback, and the reminder selector is scoped to the active completion dialog.
+- Rendered contrast checked for supporting text, predicted-status badge, shortfall and primary action: minimum 5.0149:1. Text accompanies status color; decorative category icons are aria-hidden. Confirmation retains existing Change/Yes focus behavior.
+- Actual before/after screenshots cover the full journey at 1440×900 and 1280×800. Overview, Discovery and Compare were visually inspected; an independent reviewer found no material visual issues in these three screens. The main Overview screenshots and four-state captures are final. Account and activity amount right edges differ by less than 1px. Section gaps measure 32px.
+- Connect and Connected source/asset bytes are unchanged. Captured Connect1440 and Connected1280 are exact; the other two frames have small raster differences (495 and 512 pixels). No blanket zero-pixel claim. Returned-result screenshots are exact at both sizes. Review/Completion screenshots include the intentionally restyled Compare behind their dialogs; modal geometry remains unchanged at 676px for completion, with Done fully visible. Exact whole-image differences are recorded in `verification/visual-comparison.json`.
+- Hash evidence confirms no change to model.ts, data.ts, flow.ts, learn.ts, Connect/Hero, Header/App navigation, Workspace markup, Learn, Review, Tip or Dialog. The only shared component edit adds an Overview presentation to the existing PhoneBill controller. A single new layout token is used only by Overview. Source scope is recorded in `verification/source-scope.json`.
+- Impeccable's mechanical layout scanner was unavailable (no-download launcher probe exited 127). Manual source and rendered checks were used; no clean automated detector result is claimed. UI UX Pro Max checks were limited to status clarity, contrast, keyboard focus and targets, not palette/style selection.
+- No new mobile or responsive design work, cross-browser/physical-device or screen-reader-speech validation. Existing narrow Connect regression checks still pass. No commit, push, deployment, baseline promotion, library install or image generation.
+
+Stop after this desktop review. Evidence: `/Users/lionheart/Desktop/Nudge/output/playwright/overview-refinement-2026-11-04/HANDOFF.md`.
+
+---
+
+# Financial Overview verification — November 4, 2026
+
+Target: `/Users/lionheart/Desktop/Nudge-rev`, served at `http://127.0.0.1:4174`. User requested one new financial overview integrated into the existing desktop flow. Original `/Users/lionheart/Desktop/Nudge` application source is untouched; evidence is stored there.
+
+- `npm run build` passed after the final source changes (TypeScript + Vite production bundle).
+- `node output/playwright/verify.js`: 270 assertions passed, zero console/page errors. Existing suite retained; navigation helper enters Overview then Discovery. Added coverage verifies shared bill confirmation/exclusion, $5 → $55 recalculation, both account labels, known dates, current nav state, definition keyboard focus, custom draft and selection retention, completed balances, local reminder, result links and reset.
+- Both 1440×900 and 1280×800 default Overview frames fit without horizontal or vertical page scrolling; the primary action and simulation disclosure are visible. Navigation targets measure at least 44px high. Actual screenshots were visually inspected, including completed Overview and unchanged Discovery content.
+- The existing arithmetic and safeguards pass: custom $340 with phone bill included produces $200 checking after payment / $140 before payday / $145 unpaid; excluding the phone bill gives the $340 buffer suggestion. $480 remains valid at zero projected cash; $481 is blocked. Full $485 payment with bill excluded yields $55 / $55 / $0. Overview derives these values from the existing calculator; no new fixture amounts.
+- Before/after full-flow captures cover Connect, Connected, analysis, Discovery, Compare, custom amount, learning, Review, Completion, reminder and returned result at both sizes. Connect/Connected match at zero pixels. Discovery and returned-result differences are confined to the added navigation. Compare has its intentional back-label change and animation timing differences; full-screen downstream captures are not claimed pixel-identical. Review/Completion geometry remains 676px, with Done visible at both sizes. Exact image differences are in `verification/visual-comparison.json`.
+- Hash comparison confirms `model.ts`, `data.ts`, glossary, Connect and Hero, Discovery, Review, Learn, PhoneBill, Tip, Dialog and existing styles/tokens are unchanged. Source changes are limited to the new Overview/style, App render/focus integration, reducer navigation, Header nav, Workspace back label, test and documentation.
+- Existing narrow Connect checks still pass. No new Overview mobile, Safari, Firefox, physical device, screen-reader speech or native browser zoom validation was performed. The app continues to use its existing in-memory reducer navigation; no browser-history routing or persistence was added.
+
+Evidence: `/Users/lionheart/Desktop/Nudge/output/playwright/overview-2026-11-04/HANDOFF.md`.
+
+---
+
+# Connect final polish — November 3, 2026
+
+Scope: one application stylesheet (`src/styles/discovery.css`), desktop Connect selectors only. No component, content, behavior, asset, token sheet, Dashboard or Compare implementation changes.
+
+Actual browser captures: A solid ivory / B local lavender glow, both 1440×900. Hero bounding box changes from 534.617×264 to 470.463×232.320 pixels (12% reduction). Headline, CTA and account-area rectangles remain identical to before. A/B text and measured rectangles are identical; both images were visually inspected. Source surface is slightly lighter, with the same structure and spacing.
+
+`npm run build` passed. The existing regression was run through a copied evidence entry point (original test file unchanged): 222 assertions passed, zero console/page errors. Capture checks additionally exercise keyboard definition opening / Escape / restored focus, connecting / Continue, Dashboard and Compare. Hero asset and all application source files except the scoped stylesheet match pre-task hashes.
+
+Downstream screenshots: Compare is pixel-identical. Dashboard has 7,928 differing background pixels with a maximum per-channel delta of 1/255, confined to the existing gradient; no strict zero-pixel Dashboard claim. Its source and style rules were unchanged. No new mobile/physical-device, Safari, Firefox, screen-reader or native-zoom validation in this desktop visual pass. No deployment, commit, baseline promotion, image generation or global design-system extension.
+
+Evidence: `/Users/lionheart/Desktop/Nudge/output/playwright/connect-polish-2026-11-03/REVIEW.md`.
+
+---
+
+# Connect + Dashboard pair verification — October 30, 2026
+
+Target: `/Users/lionheart/Desktop/Nudge-rev` at `http://127.0.0.1:4174`. Evidence: `/Users/lionheart/Desktop/Nudge/output/playwright/hero-dashboard-2026-10-30/`.
+
+- Initial inspection confirmed the previous Connect still used an inline two-path arch SVG. It now uses the supplied Hero B PNG as an image. Attachment / copied file / browser response share SHA-256 `0a1224d70c078a68c038854cd170b74178741a16110a3e5e8aa3c5592c429e67`; native dimensions are 1448×1086, RGBA, 1,022,390 bytes. No image edits or generation. Desktop `object-fit` uses the asset's transparent margins; colors and alpha remain original.
+- `npm run build`: passed. `node output/playwright/verify.js`: 222 passed, zero page/console errors. Existing calculation, custom amount, negative-cash guard, phone bill, term learning, selection, review, simulation, reminders and reset checks retained.
+- `verification/pair-check.mjs`: 16 passed. 1440×900 and 1280×800: both default pages and connected state fit without unnecessary scrolling; action targets and account sources fit; finding precedes timeline; prediction wording remains explicit. Final screenshots were visually inspected as a pair.
+- Before/after screenshots cover Connect and Dashboard at both requested sizes. Supplementary full-flow captures confirm downstream scope. Of 14 downstream comparisons, 12 are exact; Compare alone differs in the existing 700ms `explain-change` background animation region (2 pixels at 1280; 42,503 at 1440). This is not claimed as strict zero-pixel equivalence. All underlying Compare/Review/Completion/Return and shared learning/style/calculation files are byte-identical; entry font inheritance is explicitly blocked and tested while the workspace is open.
+- Contrast: ink >=12.45:1, supporting text >=5.13:1, violet >=5.34:1 across all entry surface colors; CTA white on violet 6.68:1. The large orange finding is >=4.33:1 (large text threshold 3:1). Small orange warning text is below the gradient and independently checked against the rendered ivory background at both sizes (see `verification/contrast.json`).
+- New desktop rules are in `@media (min-width: 961px)`; existing narrow-screen layouts remain. The existing suite's narrow Connect assertions still pass, but no new mobile-specific redesign or physical-device QA was performed. Safari, Firefox, screen-reader speech and native browser zoom are not verified in this iteration.
+- No new library, account connection, real payment, generated image, added UI section, copy/terminology change, commit, push, deploy or baseline replacement. Stop here for visual review.
+
+---
+
+# Connect-only visual verification — October 30, 2026
+
+Target: `/Users/lionheart/Desktop/Nudge-rev` at `http://127.0.0.1:4174`. The original Nudge app source was not edited. Concept 1 is a composition reference, not a pixel target; the attachment's future Compare guidance was not implemented.
+
+- `npm run build`: passed (TypeScript and Vite production output).
+- `node output/playwright/verify.js`: 218 passed; no page or console errors. This reuses the existing 174 checks and adds 44 focused Connect checks, including loaded font glyphs, exact copy, all seven term entries, focus restoration, responsive width and no downstream font leakage.
+- Evidence `verification/visual-check.mjs`: 18 passed. Welcome / connecting / connected / reset, keyboard focus, six widths and two zoom-equivalent cases. Screenshots were viewed after capture. Spacing token substitution was verified at zero changed pixels on 1440px Connect.
+- Font: official Instrument Sans upright variable, locally served. Chrome reports custom Instrument Sans glyphs in the headline. The existing wordmark font is preserved. Font source revision and OFL are bundled.
+- Contrast: measured sRGB pairs range 5.28–14.42:1; normal CTA text 6.68:1 and disabled connecting text 6.28:1. No full WCAG certification is claimed.
+- Actual desktop review frames: 1440×900 and 1280×900 before/after. Narrow checks: 1024×768, 390×844, 360×800, 320×800; no horizontal overflow. Normal vertical scrolling remains available.
+- Zoom boundary: 720×450 and 640×450 CSS viewports with DPR 2 test 200%-equivalent reflow. Native browser zoom UI timed out; actual Chrome menu zoom is NOT_RUN. The capture harness was corrected to keep the tested narrow viewport during screenshots, and the final captures were visually rechecked.
+- Downstream app/calculation/learning source hashes match the pre-change copies. Sixteen before/after downstream frames were compared: 11 exact matches; remaining frames differ by 1–62 pixels (at most 0.0054% of a frame). This is not reported as strict zero-pixel equivalence. See `verification/downstream-pixel-diff.json` for exact counts and bounds.
+- Safari, Firefox, screen-reader speech, physical touch devices and native zoom remain unverified. No deployment, generated image, library install, commit, push or baseline promotion.
+
+Evidence and screenshots: `/Users/lionheart/Desktop/Nudge/output/playwright/connect-2026-10-30/HANDOFF.md`.
+
+---
+
+# Batch 3 desktop full-journey verification — October 29, 2026
+
+Target: `/Users/lionheart/Desktop/Nudge-rev`, `http://127.0.0.1:4174`. This batch follows the user-approved desktop-only brief; older mobile and phone-prototype verification below is historical, not proof for the current UI.
+
+## Actual results
+
+- Required production build: `npm run build` passed in the actual checkout (TypeScript + Vite 6.4.4, 4584 modules). A preliminary build in the temporary stage could not write Vite's cache through its node_modules symlink; the final actual-checkout build ran with authorized filesystem access and passed.
+- Installed Playwright CLI / Chrome, fresh-load regression: **174 assertions passed**, no page/console runtime errors. The retained Batch 2 arithmetic, custom-input validation, selected-vs-inspected state, bill recalculation, learning, nested Escape, focus restoration and simulation checks run at 1280×800 and 1440×900. No mobile-specific or cross-browser QA was run, as requested.
+- Connect and connected Continue are fully visible without scroll. Four source types and definitions remain; statuses are announced. Analysis still uses the existing scripted timing. Dashboard's primary action and editable phone-bill assumption fit; secondary evidence starts collapsed and expands to the correct $540 − $485 − $60 = −$5 calculation with its source labels and explicit inference.
+- Both consequence rows align at 0px difference in Compare at both desktop sizes. At 1280×800 the brief ends around y=678, above the footer at y=719. Choices, metrics and the selected-amount action remain visible; final content can scroll clear of the footer.
+- $340 with the phone bill included produces $200 checking after payment, $140 projected before payday and $145 unpaid. Inspecting A while custom B is selected still reviews $340. Excluding the bill yields the $340 suggestion, while retained custom amounts recalculate without being overwritten. Invalid/negative projections remain blocked, including the $480/$481 boundary.
+- Review retains source, destination and qualified interest consequences. Back preserves selection. Completion content height is **676px** (before: 803px). At 1280×800 Done spans y≈666–710 inside the dialog, without internal scrolling; saved reminder and full-payment branches also fit. The full-payment branch with phone bill excluded produces $55/$55/$0 and the cleared-statement message.
+- Reminder remains reversible local demo state, not a real notification. Completed definitions and returned outcomes use the simulated result; original $540 remains historical. Reset still works through the shared header. Reduced-motion preference suppresses learning feedback animation.
+- Core data/formulas in `src/model.ts`, reducer in `src/flow.ts`, Workspace/Learn/PhoneBill/Dialog/Tip, glossary, and package.json were compared with the pre-batch backup and are unchanged.
+
+## Render review
+
+Fresh screenshots for 11 states at both sizes: Connect, Connected, Discover, Dashboard, Compare, Custom, Learn, Review, Complete, Reminder and Return. Matching before/after filenames live in `/Users/lionheart/Desktop/Nudge/output/playwright/batch3-2026-10-29/{before,after}/`. Connect/Connected and page captures use scroll position zero. Extra evidence covers expanded Dashboard sources, full-payment completion and independent A inspection while custom B is selected. The primary 1280 flow and secondary 1440 states were visually inspected. Existing brand palette, semantic colors, tabular numerals and keyboard focus styling remain; broad decorative surfaces, shadows and pill treatments were reduced. Baseline directories were not replaced.
+
+## Remaining limits
+
+No known blocking issue remains in the tested desktop path. Refresh still resets this in-memory demonstration; persistent recovery would be a separate product change. Physical devices, mobile layouts, Safari/Firefox, large-text/zoom and manual screen-reader testing were not performed this batch. Sources are still fictional, analysis is scripted, and payment/reminders are simulated. No real integration or AI service is implied.
+
+[Review and before/after screenshots](/Users/lionheart/Desktop/Nudge/output/playwright/batch3-2026-10-29/HANDOFF.md)
+
+---
+
+# Batch 2 interactive learning and user control — October 25, 2026
+
+Target: `/Users/lionheart/Desktop/Nudge-rev`, the existing Vite app at `http://127.0.0.1:4174`. Evidence is in `/Users/lionheart/Desktop/Nudge/output/playwright/batch2-2026-10-25/`. This entry supersedes older verification claims below for the current desktop app.
+
+## Actual results
+
+- `npm run build`: passed after all source corrections (TypeScript + Vite production bundle).
+- Playwright CLI in Chrome: `node output/playwright/verify.js` passed **176 assertions**, with no runtime page/console errors during the final fresh-load run. Results: `verification/results.json` in the evidence folder.
+- Viewports: 1440×900, 1280×800, 1024×768, 390×844, 360×780, 374×812 and 320×740. Complete connect → discover → compare → custom amount → review → simulate → completion → reminder/return journeys exercised at desktop and mobile widths.
+- Separate Chrome touch-emulation flow: **14 assertions passed**, zero runtime errors, using actual Playwright `tap()` actions at 390×844. It covers the complete custom $340 flow, intentional definitions and learning, returned focus, correct selection, adding/removing the demo reminder and returned $200 checking. This does not establish physical-device behavior. Script/results: `verification/touch.mjs` and `touch-results.json`.
+- Confirming the phone bill collapses to one Change action and restores focus there. Excluding it changes A to $55 projected and suggested B to $340/$200 projected/$145 unpaid; restoring it changes suggested B back to $280. Custom input survives bill changes and its explanation compares against the recalculated suggestion.
+- $340 with phone bill included yields $200 checking after payment, $140 before payday and $145 unpaid. Its brief explains paying $60 more/keeping $60 less than $280. Inspecting A still reviews the selected custom $340. Detailed learning always follows the inspected amount.
+- Invalid drafts (empty, below/above limits, negative, fractional, text, exponential form) show an error and dashes, disable selected-B Review and disable stale deep learning. A valid selected A is not blocked by an invalid unselected B draft. Boundary amounts $35, $36, $279, $280, $340, $480, $481 and $485 recalculate correctly; $480 is viable at $0 projected, $481 is blocked at −$1.
+- Hover/focus alone opens no explanation. Enter/click/tap works. Escape closes only the topmost definition/learning dialog and restores focus. Both collapsed and expanded optional learning controls were checked for forward/reverse Tab containment. No floating popover/tooltip remains.
+- Compare metric rows align at **0px** vertical difference across all seven widths. Choice controls and custom fields meet 44px minimum height. Both payment choices and metric rows are above the footer at 1440/1280/1024. At 1280×800 the short summary ends at y≈686, above the footer at y=711. At 1024×768 the summary's last line requires a small scroll; mobile uses normal vertical scrolling. Final content clears the footer at every checked width. No horizontal overflow in tested workspace/result/reminder panels.
+- Completion and saved reminder were checked at 390/360/320. Checking uses the completed amount; the original $540 snapshot remains historical. Reminder is local demo state, not a scheduled notification. No inactive bill confirmation controls appear after completion.
+
+## Corrections found during verification
+
+Collapsed native details children can still have client rectangles. The dialog focus trap initially included the hidden concept select, preventing reverse Tab from reaching the disclosure. It now excludes controls in closed details; the complete 176-check rerun passed. An old hot-reload state initially lacked the new draft field; Workspace now defaults it to null. Final runtime-error checks were made from a fresh load, not from the earlier HMR session.
+
+## Screenshot review and scope
+
+Fresh before/after Compare captures: 1440/1280/1024/390/360. Before/after deep learning: 1280/390/360 with the same B/$280 context. Custom amount did not exist in Batch 1: `before/suggested-b-1280.png` documents that starting state; custom after captures cover all seven widths, plus its contextual and detailed explanation. Additional evidence covers confirmation, custom review, completion, saved reminders and return. Visual inspection covered desktop/narrow Compare, custom amount, detailed learning and mobile completion/reminder. No mockups or generated imagery were used; these are real app screenshots. Baselines are unchanged.
+
+Remaining limits: no physical iOS/Android hardware, Safari, Firefox, manual screen-reader, large-text or zoom testing. Phone virtual-keyboard behavior is not established by viewport/touch emulation. The existing dense mobile header and connection/discovery card treatment are preserved. Mobile learning follows the comparison and requires scrolling; completion may scroll to Done. No full redesign, personalized learning system, new financial scenario or backend work was performed. No commit, push or deployment.
+
+---
+
+# Batch 1 desktop web verification — October 24, 2026
+
+Target: `/Users/lionheart/Desktop/Nudge-rev`, live Vite app `http://127.0.0.1:4174`.
+Scope: the user-approved Batch 1 refinement, after the read-only audit. Existing brand palette, financial assumptions and simulated flow preserved. All earlier verification entries below refer to older work and do not establish the state of this desktop build.
+
+## Actual results
+
+- Production build: `npm run build` passed (TypeScript + Vite).
+- Browser: installed Playwright CLI, Chrome. `node output/playwright/verify.js` passed **97** checks with no runtime page/console errors during the final run.
+- Tested sizes: 1440×900, 1280×800, 1024×768, 390×844, 360×780, 374×812, 320×740. Full connection → discovery → compare → review → simulate → completion → return/reset journeys completed at desktop and 390px.
+- Option A explanation uses $485 / $55 after payment / −$5 before payday. Inspecting it preserves selected B; review still uses $280. B explanation uses $280 / $200 projected / $205 unpaid.
+- Phone bill removal recalculates A to $55 projected and B to $340 payment / $145 unpaid. Reinclusion confirms provenance and restores A's negative-cash guard. Negative A cannot proceed; viable A can be reviewed.
+- Definition hover/focus alone opens nothing. Enter/click opens explanations. Escape closes only the current explanation and restores focus. Native radio arrow keys, dialog forward/reverse Tab containment and review focus were verified.
+- Completed checking display and explanation both use $260. Original $540 is explicitly labeled historical. Completed dashboard has no old finding heading or inactive bill confirmation controls. Reminder remains demo-only.
+- Both metric rows align to **0px** vertical difference at every tested width. At 1280×800 selection and metrics are above the footer; the short learning summary ends at y≈697, above the footer at y=711. Narrow screens scroll; last content can clear the fixed footer. No horizontal overflow in the compared workspace/completion panels or saved reminders.
+- A 320px account-source overflow was found during verification and corrected with scoped mobile wrapping. Two overly broad test selectors were then scoped to the active modal; the final 97-check run passed.
+
+## Screenshot review
+
+Fresh same-viewport before/after pairs are under `/Users/lionheart/Desktop/Nudge/output/playwright/batch1-2026-10-24/{before,after}/`: Compare 1440/1280/1024/390/360; Review 1280; completion 1280/390. Additional after evidence covers 320/374, deep A/B explanations, completed-balance definition, saved reminder and returned dashboard. Visually inspected the desktop Compare, mobile Compare, deep explanations, review/completion and saved-reminder states. No generated images, new libraries, baseline replacement, commit or deployment.
+
+## Limits and deliberately deferred work
+
+Chrome viewport verification is not physical touch-device or Safari/Firefox verification; screen-reader behavior was not manually tested. Connection/discovery still have their original verbose copy and card treatment; the mobile top bar and duplicate reset entry remain visually dense. On mobile the short learning summary follows the aligned comparison and requires scrolling. The modal completion view may require scrolling to Done, with Tab and scrolling tested. These do not block the existing flow, but remain refinement opportunities.
+
+Historical Batch 1 boundary: no custom amounts were included in that batch. See the current Batch 2 verification above. Sliders, third options, personalization and redesigned dashboard/connection remain outside the implemented scope.
+
+---
+
 # Nudge visual and interaction verification
 
 ## Current: v0.2 revision (October 22, 2026; awaiting review)

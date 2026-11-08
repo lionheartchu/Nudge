@@ -1,0 +1,37 @@
+import { useId, useRef, useState } from 'react';
+import { ArrowsClockwise } from '@phosphor-icons/react';
+import { demo, money, type Bill } from '../model';
+
+// One controller, with an aligned activity-row presentation for Overview.
+export function PhoneBill({ bill, onChange, presentation = 'inline' }: { bill: Bill; onChange: (bill: Bill) => void; presentation?: 'inline' | 'activity' }) {
+  const [editing, setEditing] = useState(false);
+  const id = useId();
+  const change = useRef<HTMLButtonElement>(null);
+  const yes = useRef<HTMLButtonElement>(null);
+  const answer = (next: Bill) => {
+    onChange(next);
+    setEditing(false);
+    requestAnimationFrame(() => change.current?.focus({ preventScroll: true }));
+  };
+  const expanded = bill === 'predicted' || editing;
+  const controls = expanded ? <div className="bill-answers" aria-labelledby={id}>
+    <button ref={yes} type="button" className="btn btn-secondary btn-small" onClick={() => answer('confirmed')}>Yes, include it</button>
+    <button type="button" className="btn btn-quiet btn-small" onClick={() => answer('rejected')}>Not this month</button>
+  </div> : <button ref={change} type="button" className="btn btn-quiet btn-small" onClick={() => { setEditing(true); requestAnimationFrame(() => yes.current?.focus()); }}>Change</button>;
+  return <div className={`billbar${expanded ? '' : ' bill-confirmed'}${presentation === 'activity' ? ' billbar-activity' : ''}`} role="group" aria-label="Phone bill before payday">
+    {presentation === 'activity' ? <>
+      <div className="overview-identity"><ArrowsClockwise className="overview-icon" aria-hidden /><div>
+        <p className="bill-title"><strong>Phone bill</strong><span className={`bill-status${bill === 'predicted' ? ' bill-status-predicted' : ''}`}>{bill === 'predicted' ? 'Predicted · Needs confirmation' : bill === 'confirmed' ? 'Confirmed' : 'Excluded'}</span></p>
+        <span>{bill === 'predicted' ? 'From previous transactions · included in projections' : bill === 'confirmed' ? 'Confirmed by you · included in projections' : 'Removed by you · excluded this month'}</span>
+        {expanded && <p id={id} className="sr-only">Is your {money(demo.phoneBill)} phone bill still expected on {demo.phoneDate}?</p>}
+      </div></div>
+      {controls}
+      <span className="agenda-amount num">{bill === 'rejected' ? '—' : money(demo.phoneBill)}</span>
+    </> : <>
+      {expanded ? <div><p id={id}>Is your {money(demo.phoneBill)} phone bill still expected on {demo.phoneDate}?</p>
+        <small>{bill === 'predicted' ? 'Predicted from previous transactions · currently included in projections.' : bill === 'confirmed' ? 'Previously confirmed · currently included in projections.' : 'Previously excluded · not included in projections.'}</small></div>
+        : <p>{bill === 'confirmed' ? `Confirmed: ${money(demo.phoneBill)} phone bill on ${demo.phoneDate} · included.` : `Phone bill on ${demo.phoneDate} · excluded this month.`}</p>}
+      {controls}
+    </>}
+  </div>;
+}

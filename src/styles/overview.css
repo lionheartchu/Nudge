@@ -1,0 +1,83 @@
+/* Functional Overview / decision navigation. No speculative destinations. */
+.page-nav { display: flex; gap: var(--space-6); margin-left: var(--space-14); margin-right: auto; }
+.page-nav button { min-height: var(--touch-target); padding: var(--space-2) 0; border: 0; border-bottom: 2px solid transparent; background: none; font-size: var(--font-small); color: var(--entry-muted); }
+.page-nav button[aria-current="page"] { color: var(--entry-violet); border-bottom-color: var(--entry-violet); font-weight: var(--weight-semibold); }
+.page-nav button:hover { color: var(--entry-violet-hover); }
+.main h1[tabindex="-1"]:focus { outline: none; }
+.app:has(.overview), body:has(.overview) > .definition-dialog {
+  --color-primary: var(--entry-violet);
+  --color-primary-dark: var(--entry-violet-hover);
+  --color-text: var(--entry-ink);
+  --color-text-secondary: var(--entry-muted);
+  --color-lavender: var(--entry-lavender);
+  --color-track: var(--entry-rule);
+  font-family: 'Instrument Sans', var(--font-family);
+  color: var(--color-text);
+}
+.app:has(.overview) { background: var(--entry-ivory); }
+.app:has(.overview) .topbar { max-width: 1280px; padding: var(--space-4) var(--space-12); }
+.app:has(.overview) .wordmark { font-family: var(--font-family); }
+.app:has(.overview) .main { max-width: 1280px; padding: var(--space-2) var(--space-12) var(--space-2); }
+.app:has(.overview) :focus-visible, body:has(.overview) > .definition-dialog :focus-visible { outline-color: var(--entry-violet); }
+/* Shared rails: account and activity amounts end at the same right edge. */
+.overview { display: flex; flex-direction: column; gap: var(--space-8); }
+.overview-heading { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-6); }
+.overview h1 { font-size: 34px; font-weight: 500; line-height: var(--line-heading); letter-spacing: var(--tracking-tight); }
+.overview h2 { font-size: var(--font-title); font-weight: 550; line-height: var(--line-heading); letter-spacing: var(--tracking-snug); margin-bottom: var(--space-3); }
+.overview table { width: 100%; border-collapse: collapse; text-align: left; }
+.overview tbody th, .overview td { padding: var(--space-2) 0; border-bottom: 1px solid var(--entry-rule); vertical-align: middle; }
+.overview tbody tr:first-child { border-top: 1px solid var(--entry-rule); }
+.overview tbody th { font-weight: 400; padding-right: var(--space-6); }
+.overview .account-context { width: calc(var(--overview-actions-width) + var(--space-6)); font-size: var(--font-small); padding-right: var(--space-6); }
+.overview .account-context > span { display: block; margin-top: var(--space-1); font-size: var(--font-caption); color: var(--entry-muted); }
+.overview td.account-amount { width: var(--space-20); text-align: right; }
+.overview .account-amount .num { font-size: var(--font-section); font-weight: 500; }
+.overview-identity { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.overview .overview-icon { width: var(--icon-small); height: var(--icon-small); flex: none; color: var(--entry-muted); }
+.overview-identity strong { font-size: var(--font-small); font-weight: 550; }
+.overview-identity > div > span { display: block; margin-top: var(--space-1); font-size: var(--font-caption); color: var(--entry-muted); }
+.overview-insight { display: grid; grid-template-columns: var(--icon-small) minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; border-top: 1px solid var(--entry-rule); border-bottom: 1px solid var(--entry-rule); }
+.overview-insight .overview-icon { color: var(--entry-violet); }
+.overview-insight p { font-size: var(--font-body); line-height: var(--line-relaxed); max-width: 68ch; }
+.overview-insight strong { font-weight: 600; }
+.overview-insight .btn { flex: none; margin-left: var(--space-6); font-size: var(--font-small); font-weight: 550; padding: 0 var(--space-4); }
+.overview-agenda { border-top: 1px solid var(--entry-rule); }
+.overview-agenda > li { border-bottom: 1px solid var(--entry-rule); }
+.agenda-row { display: grid; grid-template-columns: var(--space-16) minmax(0, 1fr) var(--overview-actions-width) var(--space-20); align-items: center; gap: var(--space-6); padding: var(--space-2) 0; min-height: var(--control-height); }
+.agenda-date { font-size: var(--font-small); color: var(--entry-muted); font-variant-numeric: tabular-nums; }
+.agenda-status { text-align: right; font-size: var(--font-caption); color: var(--entry-muted); }
+.agenda-amount { text-align: right; font-size: var(--font-body); font-weight: 500; }
+.agenda-amount .fine { font-size: var(--font-caption); font-weight: 400; }
+.agenda-phone .billbar-activity { display: grid; grid-column: 2 / -1; grid-template-columns: subgrid; padding: 0; gap: var(--space-6); min-height: 0; }
+.billbar-activity .bill-title { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
+.billbar-activity .bill-status { display: inline-block; padding: 2px var(--space-2); border-radius: var(--space-1); color: var(--entry-muted); background: var(--entry-neutral); font-size: var(--font-caption); line-height: var(--line-relaxed); }
+.billbar-activity .bill-status-predicted { color: var(--entry-violet-hover); background: var(--entry-lavender); }
+.billbar-activity .bill-answers, .billbar-activity > .btn { justify-self: end; }
+.billbar-activity .bill-answers { flex-wrap: nowrap; gap: var(--space-2); }
+.billbar-activity .bill-answers .btn { padding: 0 var(--space-3); white-space: nowrap; }
+.billbar-activity .btn-secondary { background: none; border-width: 1px; }
+.billbar-activity .btn-secondary:hover { background: var(--entry-lavender); }
+
+.overview-insight { position: relative; }
+.overview-insight::before { content: ''; position: absolute; inset: -1px auto auto 0; width: 3rem; height: 2px; background: var(--nudge-signature); }
+.cash-outlook h2 { margin-bottom: var(--space-4); }
+.outlook-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); gap: var(--space-12); padding: var(--space-6) 0; border-block: 1px solid var(--entry-rule); }
+.outlook-context h3 { font-size: var(--font-label); font-weight: 550; letter-spacing: var(--tracking-snug); }
+.outlook-context p, .outlook-row dt { color: var(--entry-muted); font-size: var(--font-small); }
+.outlook-context > p { margin: var(--space-1) 0 var(--space-3); }
+.outlook-source { border: 0; }
+.outlook-source p { max-width: 44ch; margin-bottom: var(--space-2); }
+.outlook-row { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); align-items: center; border-bottom: 1px solid var(--entry-rule); padding: var(--space-3) 0; }
+.outlook-row:first-child { padding-top: 0; }
+.outlook-row dd { display: grid; grid-template-columns: minmax(0, 1fr) 4.5rem; gap: var(--space-4); align-items: center; text-align: right; font-size: var(--font-title); font-weight: 500; }
+.balance-track { position: relative; height: .45rem; background: var(--entry-neutral); }
+.balance-bar { position: absolute; inset-block: 0; background: var(--entry-muted); }
+.outlook-row:last-child .balance-bar { background: var(--entry-violet); }
+.balance-track:has(+ .bad) .balance-bar { background: var(--color-deadline-text); }
+.zero-marker, .goal-marker { position: absolute; inset-block: -3px; border-left: 1px solid var(--entry-muted); }
+.goal-marker { border-left: 1px dashed var(--entry-ink); }
+.outlook-key { display: flex; align-items: center; gap: var(--space-1); font-size: var(--font-caption); color: var(--entry-muted); margin-top: var(--space-3); }
+.outlook-key::before { content: ''; height: .9em; border-left: 1px dashed var(--entry-ink); margin-right: var(--space-1); }
+@media (max-width: 850px) {
+  .outlook-layout { grid-template-columns: 1fr; gap: var(--space-4); }
+}
