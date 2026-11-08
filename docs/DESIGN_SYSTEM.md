@@ -1,5 +1,137 @@
 # Nudge design system
 
+## Desktop quality pass · November 6, 2026
+
+Connect uses the original Hero B at 364 × 184px on desktop. The 18px fold is secondary to the wordmark. Header and CTA share a 44px minimum target. The header’s sample-data button explains preset findings and simulated actions on request. Review and the result each show one explicit simulation disclosure. Connect preserves the four interactive source rows. Local discovery completes before paint so Continue goes directly to Overview. The signature gradient stays on selected and insight accents.
+
+## Brand accents and Overview depth · November 6, 2026
+
+Oyster white remains the desktop foundation. The wordmark uses a 22px folded ribbon drawn from Hero B’s violet and apricot. The same artwork serves as the favicon. Use the signature gradient on the indeterminate loading segment and short rules for an insight or selected option. Keep financial values in semantic ink, positive and shortfall colors.
+
+Overview continues below Upcoming activity with Cash outlook. A common dollar scale compares starting, after-payment and projected balances with the cash goal. The scenario caption identifies full payment, a selected draft or a completed simulation. Source and arithmetic open on request. Loading names the demo records being reviewed. Card Decision links to its estimate and Compare explains the inspected option through “Why this matters.”
+
+## Final visual refinement — November 5, 2026 (ready for review)
+
+This pass follows the latest narrowly scoped visual brief. The shared desktop foundation is now oyster white (`--entry-ivory: #FAFAF8`; the existing token name is retained). Supporting neutral surfaces and rules are cleaned to `#F2F2EF` and `#DCDCD7`. Violet, ink, financial semantic colors, typography and the supplied Hero B bytes are preserved. Card Decision retains only the preceding localized lavender wash; no full-page gradient is added.
+
+Loading now shows one meaningful status, “Preparing your financial overview,” one indeterminate progress element and the unchanged scripted-analysis disclosure. It has the same oyster base, Instrument Sans and Nudge header. The original 2.6-second transition is unchanged; no percentage or simulated completion estimate is presented. Reduced-motion users receive a static progress segment.
+
+Overview, Card Decision and desktop Compare reuse the existing Header vocabulary: wordmark, existing destinations, current-page indication and the same actionable demo-data status. Compare identifies its current step and uses the existing Overview / Card decision / Reset handlers. Its previous compact back row remains available at narrow widths. No reducer, route or decision rule changes. Overview header geometry is unchanged; Card Decision header padding is aligned with it. Compare gains the shared header and a small spacing correction to keep its summary and disclosure clear of the footer.
+
+Default Compare learning summaries explain the cash-versus-unpaid-balance trade-off without repeating displayed amounts. Custom exploration still explains the incremental difference from the suggestion. All branch conditions, calculations, validation, selection-versus-inspection behavior, on-demand reasoning and safety disclosures are preserved. Only brief summary copy in `learningSummary` changes; `outcome`, scenario data, `explain`, interest disclaimer and the reducer are byte-identical.
+
+Verification: final TypeScript / Vite build passed; the updated existing Playwright CLI suite passed 335 checks with zero page/console errors. Two existing focus assertions now wait for their requestAnimationFrame focus restoration; application focus behavior was not changed. Twenty rendered text-contrast checks passed, minimum 5.03:1. Actual before/after captures cover Connect, Loading, Card Decision, Compare and Overview at 1440×900 and 1280×800, plus existing custom, learning, review and completion states. Final capture run reported zero browser errors. Connect/Connected headline, Hero, source/action geometry and all measured Overview section/row/header rectangles are identical before and after at both sizes. Default Compare learning ends at y=680.09, above the 1280×800 footer at y=719. Completion remains 676px tall with Done visible.
+
+Evidence: `/Users/lionheart/Desktop/Nudge/output/playwright/final-refinement-2026-11-05/HANDOFF.md` and `REVIEW.html`. No added assets, dependencies, mobile-specific redesign, commit, deployment or baseline promotion. Desktop Chromium was inspected; this is not a new cross-browser or full mobile validation. Stop here for visual review. Earlier entries below describe prior phases and palettes.
+
+## Desktop visual consistency — November 5, 2026 (ready for review)
+
+The current Overview is approved as the structural benchmark. This batch changes visual styles only; Overview layout, sections, hierarchy and row alignment remain exactly as approved. Its 1440×900 and 1280×800 captures match the pre-batch screenshots at zero pixels. Connect and the supplied Hero B implementation remain unchanged.
+
+Card Decision now uses one low-opacity lavender radial wash in a 960px × 260px maximum top region, replacing the broad purple/blue/cyan atmosphere. The rest of the page remains warm ivory. Its content, controls and timeline are untouched. Screenshot changes are confined to the former top atmosphere; below y=360 the before/after images match exactly at both widths.
+
+Desktop Compare, Review, Completion and the returned result now use Overview's Instrument Sans, deep ink, muted text, refined violet and warm rules. Two derived surface tokens (`--entry-panel`, `--entry-selection`) supply warm near-white panels and a faint selected-option tint. The selected option keeps its radio and a single violet border. Contextual learning remains in its existing section with a quiet neutral surface; no new card, paragraph or interaction. The fixed action bar uses solid ivory. Review/result dividers and secondary buttons share the same palette; green and warning colors keep their financial meanings.
+
+Implementation is limited to `tokens.css`, `discovery.css` and desktop rules in `web.css`. All application TS/TSX files, copy, data, calculations, reducer, learning, routing, controls and Hero bytes are hash-identical to before. The existing regression's former no-entry-font-in-Compare assertion is intentionally updated to the newly requested shared typography.
+
+Final build passed. Updated existing Playwright CLI suite: 303 checks, zero page/console errors. Thirteen rendered text-contrast checks pass, minimum 4.996:1. Compare rows remain aligned; default learning ends at y≈672 above the 1280×800 footer at y=719. Completion remains 676px tall with Done visible and no internal scrolling. Both desktop sizes were visually inspected across Decision, Compare, Review/Completion, with before/after evidence.
+
+Evidence: `/Users/lionheart/Desktop/Nudge/output/playwright/surface-2026-11-05/HANDOFF.md`. No mobile-specific redesign, new libraries, generated assets, product changes, commit, deployment or baseline promotion. Stop after this batch for review. Earlier entries below describe the preceding visual scopes.
+
+## Financial Overview hierarchy refinement — November 4, 2026 (ready for review)
+
+The latest refinement brief supersedes the earlier embedded-insight layout below. Overview now has three distinct sections in DOM/reading order: Accounts, Needs attention (Decision to review when the phone bill is excluded), and Upcoming activity. Section gaps are 32px; ordinary rows are compact and separated with fine rules. The attention row is flat, aligned and independent of the dated activity list. Its action is Review decision.
+
+Account amounts, upcoming expenses and the minimum payment share one right edge. Account types remain explicit: current checking balance versus statement obligation. Restrained 20px Phosphor icons identify categories without decorative containers. One new layout token, `--overview-actions-width`, fixes the action/status column; existing palette and type tokens are unchanged.
+
+`PhoneBill` has an optional activity presentation, reusing its existing editing state, answer handler and focus refs. Overview shows Phone bill / Predicted · Needs confirmation / $60 separately, with its source visible. Confirmation collapses to Confirmed + Change; exclusion shows Excluded and a dash instead of an upcoming amount. Other pages retain the original inline presentation. Completed Overview remains read-only and explicitly simulated.
+
+Discovery retains its headline, action, timeline and sources. Its supporting sentence no longer repeats the action or the payday date already in the timeline. Compare retains the two-column subgrid and all three financial values. Only supporting context, option labels and the short learning-summary heading receive smaller desktop type; body explanation remains 14px. Review, Completion and mobile rules are not redesigned.
+
+Verification: final production build passed; existing Playwright CLI regression passed 291 assertions with zero runtime errors. A final 27-check desktop pass covers default, confirmed, excluded and completed Overview at 1440×900 and 1280×800, including no page overflow, visible CTA/disclosure, focus restoration and rendered text contrast (minimum 5.01:1). Financial model, reducer, glossary, learning logic, Workspace markup, Review and Connect/Hero source hashes are unchanged.
+
+Evidence and screenshots: `/Users/lionheart/Desktop/Nudge/output/playwright/overview-refinement-2026-11-04/HANDOFF.md`. No added financial data, library, generated image, real financial action, commit, deploy or baseline promotion. Desktop only; stop here for visual review.
+
+## Financial Overview — November 4, 2026 (ready for design review)
+
+The latest Financial Overview brief explicitly authorizes a new page before the existing Discovery detail. Current flow: Connect → Overview → Discovery → Compare → Review → simulated completion. The historical `dashboard` reducer stage and `Dashboard.tsx` remain the existing Discovery/result screen; the new `overview` stage renders `Overview.tsx`. Compact shared navigation provides Overview / Card decision (Demo result after simulation). Compare's back label now correctly says Back to decision.
+
+Overview uses the existing warm ivory, ink, violet and Instrument Sans vocabulary in a scoped stylesheet. A two-row account table distinguishes checking balance from the credit-card statement obligation. An ordered list shows the four known dates, with the conditional insight embedded under the planned card payment. There is no new transaction history, account, asset, payroll amount, graph, assistant panel or Hero. Shared `PhoneBill` controls confirm or exclude the predicted expense. Definitions remain intentional, on-demand dialogs.
+
+All amounts and dates come from the existing `model.ts`; Overview calls its existing calculator and `paymentFor`. Navigation preserves bill state, selection, custom draft, completed payment and local reminder. Drafts do not mutate account data. After simulation, account values are explicitly demo results and the original completion remains accessible. Reset returns to Connect. Native buttons expose the current navigation location; view changes focus the main heading.
+
+Verified at 1440×900 and 1280×800: the default Overview, its action and safety disclosure fit without page scrolling. Build passed; the updated existing Playwright CLI regression passed 270 assertions with zero page/console errors. Connect and Connected screenshots are pixel-identical to before at both sizes. Existing Discovery content is pixel-identical below the newly added navigation. Financial calculations, learning, shared controls, Connect/Hero, global tokens, Review and Completion source are unchanged. Compare changes only its back-button wording.
+
+This is desktop implementation and browser review, not mobile redesign or cross-browser certification. The new Overview is not validated on phone layouts. No library, image generation, real connection/payment, commit, deployment or baseline promotion. Stop here for design review.
+
+Evidence: `/Users/lionheart/Desktop/Nudge/output/playwright/overview-2026-11-04/HANDOFF.md`. Earlier entries below describe previous phases and do not override this explicitly requested addition.
+
+## Connect final polish candidates — November 3, 2026 (awaiting review)
+
+Desktop-only local refinement: Hero B renders at 88% of its previous size, centered within the unchanged layout slot. Asset bytes, type, headline/CTA/account placement, copy and interactions are unchanged. The account surface is a 50/50 mix of the existing neutral and ivory tokens. No global token values changed.
+
+A is the provisional default: solid warm ivory. B uses one restrained local lavender glow behind the Hero, activated only by `data-connect-background="lavender"` on `.app` in the browser review harness. There is no added product control or route. Both have identical content and geometry. The previous Connect multi-color atmosphere is disabled; Dashboard and Compare retain their existing styles.
+
+Actual 1440×900 captures, recommendation and verification: `/Users/lionheart/Desktop/Nudge/output/playwright/connect-polish-2026-11-03/REVIEW.md`. Stop here for review; these candidates do not authorize further redesign.
+
+## Connect + Dashboard desktop refinement — October 30, 2026 (current review)
+
+The latest user brief supersedes the earlier Connect arch pilot below. Connect now renders the supplied Hero B PNG directly, with its original alpha channel and unmodified bytes; the old two-path SVG is removed. A desktop image frame balances its transparent margins with the headline. The source region uses a solid warm neutral surface and fine dividers, with violet connection-status checks. No image regeneration, recoloring or additional illustrations.
+
+At desktop widths only, Connect and the pre-payment Dashboard share the `--entry-*` palette in `tokens.css`, Instrument Sans, existing wordmark, ivory base and refined violet actions. `discovery.css` supplies one lavender/blue/cyan atmosphere fading through a mask into ivory; Connect uses lower opacity. Dashboard leads with a 44–48px, weight-450 financial finding, then its action and timeline. Account facts are compact paired columns; the predicted phone bill and its confirmation controls retain their exact content and distinct position.
+
+Scope is deliberately conditional: entry styles stop when the Compare workspace is open, and the completed-payment Dashboard retains its prior treatment. Compare, Review, Completion, Return, analysis, financial state and learning behavior are not redesigned. Existing narrow-screen rules are unchanged. Review sizes are 1440×900 and 1280×800. This is a two-screen review, not permission for a site-wide rollout.
+
+Evidence: `/Users/lionheart/Desktop/Nudge/output/playwright/hero-dashboard-2026-10-30/HANDOFF.md`. The previous Connect arch description below is historical.
+
+## Connect visual pilot — October 30, 2026 (awaiting visual review)
+
+The user's Concept 1 brief authorizes a Connect-only exception to Batch 3 styling. This is an implemented pilot, not a promoted shared design system. Warm ivory / ink / violet / apricot values and Instrument Sans are scoped in `src/styles/connect.css` to the welcome, connecting and connected states and their definition dialog. Existing spacing and type tokens are reused; `src/styles/tokens.css` remains unchanged. The analysis screen and all later screens retain Batch 3 styling.
+
+The headline uses weight 450 and deliberate line grouping. A decorative SVG arch is split into two non-radial parts with a gap and a vertical offset; it represents room to act, not amounts or proportions. The source list occupies one quiet warm plane with fine dividers. All four sources, exact disclosure, terms and connection timing are retained. No image generation or reference-image embedding.
+
+Self-hosted font: official Instrument Sans variable upright, pinned to `7fa22308a3d0c94ee2b3cd537a1196b65db34a3e`, with OFL and source note in `public/fonts/`. The wordmark retains its existing font. Review actual 1440×900 and 1280×900 screenshots before extending any of these choices to Compare or the shared system. Evidence: `/Users/lionheart/Desktop/Nudge/output/playwright/connect-2026-10-30/HANDOFF.md`.
+
+## Desktop web MVP — Batch 3 (October 29, 2026)
+
+Current authority for the desktop demonstration: the approved Full-Journey Desktop UI/UX Refinement brief. Preserve Batch 2 behavior and brand colors; the earlier phone layouts and mobile QA requirements below are historical for this batch. Review sizes are 1280×800 and 1440×900.
+
+Shared rules:
+- Align shell and Compare to the existing `--workspace-width: 1120px`, with 32px inner insets. The retained header gradient ends at the existing 180px header height; large panels no longer sit in a 400px decorative wash.
+- Add `--font-page: 32px`, `--dialog-review-width: 640px`, and `--desktop-control-height: 48px`. Reuse existing 4px spacing steps, 10px control radius, 12px comparison/dialog radius, 16px body/control text, and tabular numerals. Existing palette and font-family tokens are unchanged.
+- Primary buttons use solid existing blue-violet, darker on hover, with no lift or shadow. Secondary controls use the existing outlined/quiet treatments. Focus, selected radio/input, warning and reduced-motion states remain explicit.
+- Separate groups with whitespace and thin neutral rules. Sources are small plain text, not pills. Disclosure and dialog styles share the existing native controls. Color marks actions and financial states rather than decorating whole cards.
+
+Stage-specific composition:
+- Connect pairs a concise introduction/action/disclosure with an unboxed source list. The connected state uses the same grid. All four source types, term definitions, status announcements and no-bank/no-password disclosure remain.
+- Discover remains the existing brief scripted analysis state, with one progress bar and three plain lines. No extra step or AI animation.
+- Dashboard leads with the projected financial issue. Current checking/statement and editable phone-bill assumption remain visible. Sources & calculation progressively discloses the usual-payment inference, minimum, payroll source and equation. The existing timeline is retained without a card.
+- Compare retains its two aligned columns, custom B amount, summary and optional learning dialog. Changes are shared control styling, slightly stronger consequence values and a compact 12px group gap.
+- Review/Completion share a leading payment amount, compact From/To row, aligned outcome columns, concise qualified interest note and bottom actions. Completion keeps the optional local reminder; Done fits at both target desktop sizes. A zero-unpaid result invites checking cash rather than reviewing $0 unpaid.
+- Return shows completed results and the optional reminder; historical source data remains behind Original demo snapshot. Reset remains in the header, removing the duplicate body action.
+
+The calculation/state/learning modules were not changed. See `design-qa.md` for final results and screenshot links. Stop after this batch; no baseline promotion or deployment.
+
+## Desktop web MVP — Batch 2 addendum (October 25, 2026)
+
+Current scope: the approved Interactive Learning & User Control batch, extending Batch 1 without replacing its two-column Compare layout, palette, typography, or financial formulas. The active source map in the Batch 1 entry below still applies; `src/model.ts` is the calculation source for this desktop checkout. Older phone-only architecture below is historical.
+
+- `PhoneBill` is shared by discovery and Compare. Before confirmation it asks whether the $60 bill is expected on Oct 22, labels the prediction source and current inclusion, then offers Yes / Not this month. Answering collapses to a status and Change. All consequences recalculate immediately.
+- Compare still has exactly two columns. Try a different amount replaces B's amount with a labeled whole-dollar field ($35–$485); no third card, slider or preset collection. Use suggested $X restores B and follows the current phone-bill assumption. Invalid input shows errors and no stale consequences. A valid selected A remains usable while B's unselected draft is invalid.
+- Inspecting A/B or editing a custom amount updates the brief explanation independently of payment selection. The brief has one heading, one or two sentences and Understand why. Custom learning describes the difference from the current suggested payment. Review $X names the selected amount. Negative projected cash cannot be simulated.
+- Detailed learning reuses the existing native dialog: one question, one calculation, one short paragraph. The former tabs and repeated paragraphs are removed. Explore a financial term is collapsed by default; its single select replaces the question/calculation with the requested concept. No automatic opening on input or hover.
+- Financial definitions reuse the same intentional dialog pattern instead of floating popovers. Focus returns to the trigger; Escape closes only the top dialog. Tab trapping excludes controls inside collapsed details. Numeric fields, choices and new actions keep 44px minimum targets and visible focus.
+- The brief change highlight uses the existing lavender token and respects reduced motion. Shared white/navy/blue-violet, mint and warm warning tokens remain unchanged. Mobile Compare scrolls while its action bar remains reachable; its final content clears the footer.
+
+See `design-qa.md` for actual verification and limitations. This batch adds no personalization, decision memory, new scenario, integration or real financial action. It is ready for user review; no screenshot baseline was promoted.
+
+## Desktop web MVP — Batch 1 addendum (October 24, 2026)
+
+This checkout is the existing desktop web MVP served at port 4174. Its active entry is `src/main.tsx` → `src/App.tsx` → `src/views/`, with calculations in `src/model.ts`, flow in `src/flow.ts`, definitions in `src/learn.ts`, and layout in `src/styles/web.css`. The older phone architecture described below is historical context for this checkout; it does not prescribe the current screen layout. The shared palette and semantic tokens still apply.
+
+Approved Batch 1 preserves the Connect → Discover → Compare → Review → simulated result flow and all existing October assumptions. Compare uses two aligned option columns, visible native radio selection, two consequence rows, and one implication. A concise learning summary reflects the inspected option independently of the selected payment. Deeper explanations open intentionally in a bounded dialog. Definitions open on click, Enter or tap, never automatically on hover. Completed checking values use the payment result; original source values live in a clearly labeled disclosure without confirmation controls. No custom amount, third option, new page or personalization was added in Batch 1; the Batch 2 addendum above describes the current custom-amount behavior.
+
+
 **Status:** v1.1, living document, aligned with the v0.2 product spec (`docs/Nudge_App_MVP_Plan.md`, 2026-10-22).
 **Source of truth:** `src/styles/tokens.css`, `src/components/ui.tsx` and `src/data.ts`. When this document and the code disagree, fix one of them in the same change. The original `assets/Three-Screen Mockup.png` is the historical reference for v0 visuals only; `assets/Pocket scenes for everyday money choices.png` is not used in the app.
 

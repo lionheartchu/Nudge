@@ -1,4 +1,18 @@
 :root {
+  /* Oyster-white foundation; existing token name retained across the approved flow. */
+  --entry-ivory: #fafaf8;
+  --entry-ink: #202332;
+  --entry-muted: #615d68;
+  --entry-violet: #5b4cb5;
+  --nudge-signature: linear-gradient(105deg, var(--entry-violet-hover), var(--entry-violet) 42%, #ac9ae4 78%, #ecb487);
+  --entry-violet-hover: #483b98;
+  --entry-lavender: #e7e2f5;
+  --entry-neutral: #f2f2ef;
+  --entry-rule: #dcdcd7;
+  --entry-panel: color-mix(in srgb, var(--entry-ivory) 24%, var(--color-surface));
+  --entry-selection: color-mix(in srgb, var(--entry-lavender) 26%, var(--entry-panel));
+  --entry-atmosphere: linear-gradient(110deg, #e9e3f6 0%, #e8edf8 50%, #e4f3f2 100%);
+
   color-scheme: light;
 
   /* Visually derived from assets/Three-Screen Mockup.png. */
@@ -100,6 +114,14 @@
   --space-16: 64px;
   --space-18: 72px;
   --space-20: 80px;
+  --radius-workspace: 12px;
+  --font-payment: 44px;
+  --workspace-width: 1120px;
+  --overview-actions-width: 264px;
+  --dialog-review-width: 640px;
+  --font-page: 32px;
+  --desktop-control-height: 48px;
+  --workspace-footer-clearance: 140px;
   --radius-small: 10px;
   --radius-card: 16px;
   --radius-note: 18px;

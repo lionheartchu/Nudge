@@ -1,72 +1,34 @@
-import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { PhoneFrame } from './components/ui';
-import { DemoContext, type Nav, type Screen } from './demo';
-import { loadState, reducer, saveState } from './state';
-import { Home } from './screens/Home';
-import { Compare } from './screens/Compare';
-import { Review } from './screens/Review';
-import { Record } from './screens/Record';
-import { Recheck } from './screens/Recheck';
+import { useEffect, useReducer, useRef } from 'react';
+import { initial, reducer } from './flow';
+import { demo } from './model';
+import { LearnProvider } from './components/Tip';
+import { Connect } from './views/Connect';
+import { Dashboard } from './views/Dashboard';
+import { Overview } from './views/Overview';
+import { Header } from './views/Header';
+import { Workspace } from './views/Workspace';
 
+// Overview and Discovery share the existing reducer and learning context.
 export function App() {
-  const [state, dispatch] = useReducer(reducer, undefined, loadState);
-  const [stack, setStack] = useState<Screen[]>(['home']);
-  const [record, setRecord] = useState<{ id: string; isNew: boolean } | null>(null);
-  const viewport = useRef<HTMLDivElement>(null);
-  const screen = stack[stack.length - 1];
-
-  // Local persistence: a refresh restores confirmations, payments and memories on this device.
-  useEffect(() => { saveState(state); }, [state]);
-
-  // Move to the top and announce the new screen. Compare with the previous screen rather than a
-  // first-render flag, which StrictMode's double-run effects defeat.
-  const shownScreen = useRef(screen);
-  const navigatedAt = useRef(0);
+  const [state, dispatch] = useReducer(reducer, initial);
+  const onDashboard = state.stage === 'dashboard';
+  const onOverview = state.stage === 'overview';
+  const main = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (shownScreen.current === screen) return;
-    shownScreen.current = screen;
-    navigatedAt.current = performance.now();
-    viewport.current?.scrollTo({ top: 0, behavior: 'instant' });
-    viewport.current?.querySelector<HTMLElement>('#screen-title')?.focus({ preventScroll: true });
-  }, [screen]);
-
-  // Ghost-tap guard: the second tap of a double tap (click count 2+) right after a screen change must not
-  // activate whatever the next screen shows in the same place (Simulate payment, then Save to my decisions).
-  // Single taps are never blocked.
-  useEffect(() => {
-    const surface = viewport.current;
-    if (!surface) return;
-    const swallow = (event: MouseEvent) => {
-      if (event.detail > 1 && performance.now() - navigatedAt.current < 600) { event.preventDefault(); event.stopPropagation(); }
-    };
-    surface.addEventListener('click', swallow, true);
-    return () => surface.removeEventListener('click', swallow, true);
-  }, []);
-
-  const nav = useMemo<Nav>(() => ({
-    go: next => setStack(current => [...current, next]),
-    back: () => setStack(current => (current.length > 1 ? current.slice(0, -1) : current)),
-    home: () => setStack(['home']),
-    openRecord: (id, isNew) => {
-      setRecord({ id, isNew });
-      setStack(current => (isNew ? ['home', 'record'] : [...current, 'record']));
-    },
-    startRecheck: () => setStack(['home', 'recheck']),
-  }), []);
-
-  const context = useMemo(() => ({ state, dispatch, nav, record }), [state, nav, record]);
-
-  return <DemoContext.Provider value={context}>
-    <div className="prototype-stage">
-      <PhoneFrame screenRef={viewport}>
-        <main className="screen-container" key={`${state.month}-${screen}`}>
-          {screen === 'home' && <Home />}
-          {screen === 'compare' && <Compare />}
-          {screen === 'review' && <Review />}
-          {screen === 'record' && <Record />}
-          {screen === 'recheck' && <Recheck />}
-        </main>
-      </PhoneFrame>
+    if (state.stage !== 'overview' && state.stage !== 'dashboard') return;
+    const heading = main.current?.querySelector('h1');
+    if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
+    window.scrollTo(0, 0);
+  }, [state.stage]);
+  return <LearnProvider value={{ bill: state.bill, payment: state.paid ?? demo.statement, completed: state.paid !== null }}>
+    <div className="app">
+      <div inert={state.workspace}><Header onReset={() => dispatch({ type: 'reset' })} showReset={onOverview || onDashboard || state.stage === 'connected'}
+        page={onOverview ? 'overview' : onDashboard ? 'decision' : undefined}
+        completed={state.paid !== null} onOverview={() => dispatch({ type: 'show-overview' })} onDecision={() => dispatch({ type: 'show-discovery' })} /></div>
+      <main ref={main} className="main" inert={state.workspace}>
+        {onOverview ? <Overview state={state} dispatch={dispatch} /> : onDashboard ? <Dashboard state={state} dispatch={dispatch} /> : <Connect state={state} dispatch={dispatch} />}
+      </main>
+      {onDashboard && state.workspace && <Workspace state={state} dispatch={dispatch} />}
     </div>
-  </DemoContext.Provider>;
+  </LearnProvider>;
 }

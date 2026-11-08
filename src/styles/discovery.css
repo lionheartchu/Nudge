@@ -1,0 +1,89 @@
+/* Desktop-only Connect / discovery refinement. Never inherit into a decision workspace. */
+@media (min-width: 961px) {
+  .app:has(.dash-discovery):not(:has(.workspace)),
+  body:has(.dash-discovery):not(:has(.workspace)) > .definition-dialog {
+    --color-primary: var(--entry-violet);
+    --color-primary-dark: var(--entry-violet-hover);
+    --color-text: var(--entry-ink);
+    --color-text-secondary: var(--entry-muted);
+    --color-lavender: var(--entry-lavender);
+    --color-track: var(--entry-rule);
+    font-family: 'Instrument Sans', var(--font-family);
+    color: var(--color-text);
+  }
+  .app:is(:has(.connect--warm), :has(.dash-discovery)):not(:has(.workspace)) {
+    position: relative;
+    isolation: isolate;
+    background: var(--entry-ivory);
+  }
+  .app:is(:has(.connect--warm), :has(.dash-discovery)):not(:has(.workspace))::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 360px;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--entry-atmosphere);
+    mask-image: linear-gradient(#000, transparent);
+  }
+  /* One localized lavender wash; the lower decision area stays solid ivory. */
+  .app:has(.dash-discovery):not(:has(.workspace))::before {
+    width: min(960px, 100%);
+    height: 260px;
+    background: radial-gradient(ellipse 600px 240px at 30% 0%, var(--entry-lavender), transparent 80%);
+    opacity: .55;
+    mask-image: none;
+  }
+  /* A is the default review candidate: solid warm ivory. */
+  .app:has(.connect--warm)::before { opacity: 0; }
+  /* B is activated only by the browser review harness; no product control or route. */
+  .app[data-connect-background="lavender"]:has(.connect--warm)::before {
+    height: 480px;
+    opacity: 1;
+    background: radial-gradient(ellipse 420px 230px at 74% 200px, rgb(207 195 241 / 26%), transparent 100%);
+    mask-image: none;
+  }
+  .app:has(.dash-discovery):not(:has(.workspace)) .topbar {
+    max-width: 1280px;
+    padding: var(--space-4) var(--space-12);
+  }
+  .app:has(.dash-discovery):not(:has(.workspace)) .wordmark { font-family: var(--font-family); }
+  .app:has(.dash-discovery):not(:has(.workspace)) .main { max-width: 1280px; padding: 0 var(--space-12) var(--space-12); }
+  .app:has(.dash-discovery):not(:has(.workspace)) :focus-visible,
+  body:has(.dash-discovery):not(:has(.workspace)) > .definition-dialog :focus-visible { outline-color: var(--entry-violet); }
+  .app:has(.dash-discovery):not(:has(.workspace)) ::selection { color: var(--entry-ink); background: var(--entry-lavender); }
+
+  .app:has(.connect--warm) .main { padding-bottom: var(--space-4); }
+  .connect-stage.center-stage { padding-top: var(--space-1); }
+  /* The supplied transparent PNG is untouched. The frame removes its empty top/bottom margins. */
+  .connect--warm .connect-art { width: min(100%, 364px); height: 184px; object-fit: cover; object-position: center; margin: var(--space-4) auto var(--space-3); }
+  .connect--warm .connect-sources {
+    --connect-source-plane: color-mix(in srgb, var(--entry-neutral), var(--entry-ivory));
+    --connect-rule: var(--entry-rule);
+    padding: var(--space-5) var(--space-6) var(--space-4);
+  }
+  .connect--warm .connect-sources .h-small { font-size: var(--font-title); }
+  .connect--warm .source { padding: var(--space-3) 0; }
+  .connect--warm .source:first-child { padding-top: var(--space-2); }
+  .connect--warm .source.ready .source-state { color: var(--entry-violet); }
+  .connect--warm .learn-tip { margin-top: var(--space-3); }
+
+  .app:not(:has(.workspace)) .dash-discovery { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: var(--space-7) var(--space-20); padding-top: var(--space-6); }
+  .app:not(:has(.workspace)) .dash-discovery .hero { gap: var(--space-6); padding-top: 0; }
+  .app:not(:has(.workspace)) .dash-discovery .hero .h-large { font-size: clamp(44px, 3.4vw, 48px); font-weight: 450; line-height: 1.12; letter-spacing: -.03em; max-width: 22ch; }
+  .app:not(:has(.workspace)) .dash-discovery .hero .lede { max-width: 42ch; font-size: var(--font-label); line-height: 1.5; }
+  .app:not(:has(.workspace)) .dash-discovery .hero .btn-large { min-height: 52px; font-weight: 550; padding: 0 var(--space-6); gap: var(--space-5); }
+  .app:not(:has(.workspace)) .dash-discovery .evidence { gap: var(--space-6); padding-left: var(--space-8); border-color: var(--entry-rule); }
+  .app:not(:has(.workspace)) .dash-discovery .h-small { font-size: var(--font-title); font-weight: 550; }
+  .app:not(:has(.workspace)) .dash-discovery .starting-values { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); padding-bottom: var(--space-6); border-bottom: 1px solid var(--entry-rule); }
+  .app:not(:has(.workspace)) .dash-discovery .starting-values > div { flex-direction: column; gap: var(--space-3); padding: 0; border: 0; }
+  .app:not(:has(.workspace)) .dash-discovery .starting-values .src { margin-top: var(--space-1); }
+  .app:not(:has(.workspace)) .dash-discovery .starting-values dd { font-size: var(--font-section); font-weight: 500; }
+  .app:not(:has(.workspace)) .dash-discovery .billbar { gap: var(--space-4); }
+  .app:not(:has(.workspace)) .dash-discovery .billbar small { max-width: 46ch; line-height: 1.5; }
+  .app:not(:has(.workspace)) .dash-discovery .billbar:not(.bill-confirmed) p { font-size: var(--font-body); }
+  .app:not(:has(.workspace)) .dash-discovery .bill-answers .btn-secondary { border-width: 1px; background: transparent; }
+  .app:not(:has(.workspace)) .dash-discovery .bill-answers .btn-secondary:hover { background: var(--entry-lavender); }
+  .app:not(:has(.workspace)) .dash-discovery .timeline { padding-top: var(--space-6); }
+  .app:not(:has(.workspace)) .dash-discovery .tl-dot { border-color: var(--entry-ivory); }
+}

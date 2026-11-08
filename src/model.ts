@@ -79,44 +79,56 @@ export function insight(bill: Bill) {
 
 export type Topic = 'projected' | 'unpaid' | 'minimum';
 
-// Contextual explanations. Plain English, Alex's numbers, the option currently in focus.
+// One question, one calculation and one short explanation for the inspected amount.
 export function explain(topic: Topic, payment: number, bill: Bill) {
   const o = outcome(payment, bill);
-  const billLine = bill === 'rejected'
-    ? `You said there's no phone bill before payday this month, so nothing else is subtracted.`
-    : `Your ${money(demo.phoneBill)} phone bill is expected on ${demo.phoneDate}${bill === 'predicted' ? ' (predicted from your past transactions)' : ' (you confirmed it)'}.`;
   if (topic === 'projected') return {
-    title: 'Why does my checking balance differ from my projected cash?',
-    body: [
-      `Your checking balance today is ${money(demo.checking)}. That's what the bank shows right now, before anything else leaves.`,
-      `Projected cash before payday looks ahead to ${demo.payday}. It subtracts what's already spoken for: this ${money(payment)} card payment on ${demo.paymentDate}. ${billLine}`,
-      o.shortfall
-        ? `So a balance that looks fine today would dip to ${signed(o.projected)}. Depending on your bank, that could mean an overdraft.`
-        : `So the cash you can really count on until payday is ${money(o.projected)}, not ${money(demo.checking)}.`,
-    ],
-    math: [`${money(demo.checking)} checking today`, `− ${money(payment)} card payment`, ...(bill === 'rejected' ? [] : [`− ${money(demo.phoneBill)} phone bill`]), `= ${signed(o.projected)} before payday`],
+    title: o.shortfall ? 'Why would this leave me short?' : `Why would I have ${money(o.projected)} before payday?`,
+    body: bill === 'rejected'
+      ? `This subtracts your card payment from checking. You excluded the phone bill; no other spending or future income is included.`
+      : `This subtracts your card payment and the ${bill === 'predicted' ? 'predicted' : 'confirmed'} phone bill from checking. ${o.shortfall ? 'The result is below zero, so this payment cannot be simulated.' : 'It includes only the expenses shown here, not future income or other spending.'}`,
+    math: `${money(demo.checking)} − ${money(payment)}${bill === 'rejected' ? '' : ` − ${money(demo.phoneBill)}`} = ${signed(o.projected)} before payday`,
   };
   if (topic === 'unpaid') return {
-    title: "What happens if I don't pay my full statement balance?",
-    body: o.remaining === 0 ? [
-      `With ${money(payment)} you pay the whole ${money(demo.statement)} statement, so nothing is left on this bill.`,
-      `Paying the full statement balance by ${demo.dueDate} usually avoids interest on purchases, when your card has a grace period.`,
-    ] : [
-      `Paying ${money(payment)} leaves ${money(o.remaining)} of your ${money(demo.statement)} statement unpaid after ${demo.dueDate}.`,
-      `Your card may charge interest on that unpaid part, and many cards also charge interest on new purchases until the balance is paid in full. It depends on your card's terms. Nudge doesn't estimate the amount.`,
-      `Paying the ${money(o.remaining)} after payday on ${demo.payday} shortens how long it sits on the card.`,
-    ],
-    math: [`${money(demo.statement)} statement`, `− ${money(payment)} paid now`, `= ${money(o.remaining)} left unpaid`],
+    title: o.remaining === 0 ? 'Does paying in full avoid interest?' : `What could happen to the ${money(o.remaining)} left unpaid?`,
+    body: o.remaining === 0
+      ? `Paying the full statement by ${demo.dueDate} usually avoids purchase interest when your card has a grace period. It depends on your card’s terms.`
+      : `Your card may charge interest on the unpaid part, and new purchases may lose their grace period. It depends on your card’s terms; this demo estimates no interest or fees.`,
+    math: `${money(demo.statement)} statement − ${money(payment)} payment = ${money(o.remaining)} unpaid`,
   };
-  const min = outcome(demo.minimum, bill);
   return {
-    title: 'What is a minimum payment?',
-    body: [
-      `Your minimum payment is ${money(demo.minimum)}, due ${demo.dueDate}. It's the smallest amount the card requires this month.`,
-      `Paying at least ${money(demo.minimum)} on time generally avoids a late fee and keeps the account in good standing. It doesn't stop interest on what's left.`,
-      `Paying only ${money(demo.minimum)} would leave ${money(min.remaining)} unpaid and ${money(min.projected)} in checking before payday. ${payment >= demo.minimum ? `The ${money(payment)} you're looking at already covers it.` : ''}`,
-    ],
-    math: [`${money(demo.minimum)} minimum`, `${money(payment)} this option`, payment >= demo.minimum ? 'Minimum met' : 'Minimum not met'],
+    title: `Does ${money(payment)} cover the minimum?`,
+    body: `Yes. Paying at least ${money(demo.minimum)} by ${demo.dueDate} generally avoids a late fee. It does not prevent interest on the remaining balance.`,
+    math: `${money(payment)} payment ≥ ${money(demo.minimum)} minimum`,
+  };
+}
+
+// Brief contextual interpretation, using the same outcome as the option and review.
+export function learningSummary(payment: number, bill: Bill, custom = false) {
+  const o = outcome(payment, bill);
+  if (custom) {
+    const suggested = bufferPayment(bill);
+    const difference = payment - suggested;
+    if (difference === 0) return {
+      title: 'The same trade-off as the suggestion',
+      body: 'This keeps the same cash buffer and leaves the same unpaid balance as the suggested option.',
+    };
+    return {
+      title: difference > 0 ? 'Pay more, keep less' : 'Keep more, pay less',
+      body: `Compared with the suggestion, pay ${money(Math.abs(difference))} ${difference > 0 ? 'more' : 'less'} toward your card and keep ${money(Math.abs(difference))} ${difference > 0 ? 'less' : 'more'} before payday.${o.shortfall ? ' This would leave cash below zero, so it cannot be simulated.' : ''}`,
+    };
+  }
+  if (o.shortfall) return {
+    title: 'The bill changes what you can pay',
+    body: 'Paying in full clears the statement, but leaves too little for the phone bill before payday. Keeping cash means leaving part of the statement unpaid.',
+  };
+  if (o.remaining > 0) return {
+    title: 'Keep cash, leave a balance',
+    body: 'Compared with paying in full, this protects your cash buffer but leaves an unpaid balance. Interest may apply depending on your card’s terms.',
+  };
+  return {
+    title: 'A paid statement, less cash to keep',
+    body: 'Paying in full clears the statement but leaves less cash than your goal. Keeping the buffer instead means carrying an unpaid balance.',
   };
 }
 
