@@ -296,6 +296,8 @@ All in `src/connect/fixtures.ts` unless noted:
 
 ## 10. Limitations, open decisions and acceptance criteria
 
+**Running sessions.** Events are stored only in the browser that runs the session, so run participants on a team laptop (in person, or over Zoom with remote control), not on their own devices. Start a fresh session for each participant (researcher panel → New session, `?researcher=1`), or every participant shares one variant and one log.
+
 **Known limitations.**
 - No real integration; the handoff is a reveal.
 - One institution per pass; there is no add-another flow.
@@ -400,14 +402,16 @@ Overview, Card decision and Compare must stay pixel-identical (checked by `verif
 - Events: `continue_to_authorization_clicked` is unchanged (recorded before the screen changes). With the transition, `authorization_transition_shown` is recorded at the CTA and `prototype_reveal_shown` only when the reveal actually appears (via the new `onRevealShown` prop). Without the flag, the order is exactly as before.
 - Needs team approval before it becomes the default (research decision, §7).
 
-**Task B, experiment #19: implemented.** A new post-reveal step `views` (`src/connect/ViewStudy.tsx`) runs after demo setup ("Continue to overview"), before the Overview.
+**Task B, experiment #19: implemented.** A new post-reveal step `views` (`src/connect/ViewStudy.tsx`) runs after demo setup ("Continue to overview"), before the Overview, **only in study sessions** (`?experiment=linking`). Outside a study, "Continue to overview" goes straight to the Overview as before.
 - Rounds 1–2: the same fictional facts shown as separate account screens (checking and credit card tabs) or one unified Nudge view, in the counterbalanced order from `secondaryViewOrder()`. Each round asks one cross-account question; the answer and time are recorded.
 - Round 3: the participant chooses which view to use for a last question (`recordViewChoice`, the #19 behavior), then continues to the Overview.
 - Questions and answers come from `model.ts` (`outcome`, `bufferPayment`): pay in full → checking would drop below $0 (No); most you can pay and keep $200 → $280; unpaid after paying the minimum → $450. No new numbers.
 - New events: `view_task_started`, `view_task_answered` (`view`, `task`, `round`, `correct`, `ms`, `chosen`), `view_study_skipped`. Exports include them automatically.
 - "Skip to Nudge" goes straight to the Overview.
 
+**Running sessions.** Events are stored only in the browser that runs the session, so run participants on a team laptop (in person, or over Zoom with remote control), not on their own devices. Start a fresh session for each participant (researcher panel → New session, `?researcher=1`), or every participant shares one variant and one log.
+
 **Known limitations.**
 - The unified view is a compact rendering of the Overview's facts (accounts plus the upcoming timeline), not the full Overview component.
 - Each view gets a different question, so view and question are confounded within a session; counterbalancing spreads this across sessions.
-- `output/playwright/connect-flow/verify.mjs` has not been rerun. It may expect "Continue to overview" to land on the Overview directly; update that check to pass through (or skip) the #19 step.
+- `output/playwright/connect-flow/verify.mjs` has not been rerun. Checks that run inside a study session may expect "Continue to overview" to land on the Overview directly; update them to pass through (or skip) the #19 step. Non-study runs are unchanged.

@@ -92,7 +92,9 @@ export function ConnectFlow({ link, dispatch }: { link: LinkState; dispatch: (ac
         onEditAccounts={guard(() => go({ type: 'go', step: 'accounts' }))}
         onFinish={guard(() => {
           record('demo_setup_completed', 'review', { demoAccountCount: link.demoAccounts?.length ?? 0 });
-          go({ type: 'go', step: 'views' });
+          // #19 runs only in study sessions (?experiment=linking); demos go straight to the Overview.
+          if (active) go({ type: 'go', step: 'views' });
+          else dispatch({ type: 'link-finish' });
         })} />;
       break;
     case 'views':
