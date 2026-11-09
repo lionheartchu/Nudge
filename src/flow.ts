@@ -87,6 +87,6 @@ export function reducer(state: State, action: Action): State {
     // The Connect flow runs only from the entry; finishing demo setup opens the existing Overview.
     case 'link': return state.stage === 'welcome' ? { ...state, link: linkReducer(state.link, action.action) } : state;
     case 'link-finish':
-      return state.stage === 'welcome' && state.link.step === 'review' ? { ...state, stage: 'overview', link: { ...state.link, step: null } } : state;
+      return state.stage === 'welcome' && (state.link.step === 'review' || state.link.step === 'views') ? { ...state, stage: 'overview', link: { ...state.link, step: null } } : state;
   }
 }

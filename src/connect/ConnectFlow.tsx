@@ -1,12 +1,13 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { Action } from '../flow';
 import type { LinkAction, LinkState } from './state';
-import { record, recordAuthorizationContinue, study } from './study';
+import { handoffTransition, record, recordAuthorizationContinue, study } from './study';
 import { ConnectIntro } from './ConnectIntro';
 import { ProviderSelect } from './ProviderSelect';
 import { Consent } from './Consent';
 import { MockAuthorizationHandoff } from './MockAuthorizationHandoff';
 import { DemoAccounts, DemoReview } from './DemoSetup';
+import { ViewStudy } from './ViewStudy';
 import '../styles/connect.css';
 import '../styles/link.css';
 
@@ -23,6 +24,8 @@ export function ConnectFlow({ link, dispatch }: { link: LinkState; dispatch: (ac
   const go = (action: LinkAction) => dispatch({ type: 'link', action });
   const guard = (handler: () => void) => () => { if (performance.now() - shownAt.current >= SETTLE_MS) handler(); };
   const counts = () => ({ providerCount: link.providers.length });
+  // The proposed transition plays only when the handoff is entered from the consent CTA, never on Back.
+  const transitionNext = useRef(false);
 
   useEffect(() => {
     shownAt.current = performance.now();
@@ -62,13 +65,18 @@ export function ConnectFlow({ link, dispatch }: { link: LinkState; dispatch: (ac
         onContinue={guard(() => {
           // PRIMARY #18: recorded before the screen changes; at most one conversion per session.
           recordAuthorizationContinue(counts());
+          transitionNext.current = handoffTransition();
           go({ type: 'authorize' });
-          record('prototype_reveal_shown', 'handoff');
+          // With the proposed transition, the reveal event fires when the reveal actually appears.
+          if (transitionNext.current) record('authorization_transition_shown', 'handoff');
+          else record('prototype_reveal_shown', 'handoff');
         })} />;
       break;
     case 'handoff':
       screen = <MockAuthorizationHandoff providerIds={link.providers} variant={variant} sessionId={session?.sessionId ?? null}
-        onBack={guard(() => toProviders('handoff'))}
+        transition={transitionNext.current}
+        onRevealShown={() => { if (transitionNext.current) { transitionNext.current = false; record('prototype_reveal_shown', 'handoff'); } }}
+        onBack={guard(() => { transitionNext.current = false; toProviders('handoff'); })}
         onDemoContinue={guard(() => { record('demo_continue_selected', 'handoff'); go({ type: 'go', step: 'accounts' }); })} />;
       break;
     case 'accounts':
@@ -84,8 +92,14 @@ export function ConnectFlow({ link, dispatch }: { link: LinkState; dispatch: (ac
         onEditAccounts={guard(() => go({ type: 'go', step: 'accounts' }))}
         onFinish={guard(() => {
           record('demo_setup_completed', 'review', { demoAccountCount: link.demoAccounts?.length ?? 0 });
-          dispatch({ type: 'link-finish' });
+          go({ type: 'go', step: 'views' });
         })} />;
+      break;
+    case 'views':
+      // SECONDARY #19: after the reveal and demo setup, so it can't influence the #18 decision.
+      screen = <ViewStudy onBack={guard(() => go({ type: 'go', step: 'review' }))}
+        onSkip={() => { record('view_study_skipped', 'secondary'); dispatch({ type: 'link-finish' }); }}
+        onDone={() => dispatch({ type: 'link-finish' })} />;
       break;
   }
   // In study sessions, the header's demo label stays off until the reveal (and on the entry, see Connect.tsx);

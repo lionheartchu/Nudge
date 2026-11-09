@@ -6,6 +6,7 @@
 //   ?experiment=linking&variant=B  start a study session with a fixed variant (A or B)
 //   ?variant=B                     preview a variant without recording anything
 //   ?researcher=1                  open the study data panel (export, new session, delete)
+//   ?handoff=transition            preview the proposed authorization transition before the reveal (needs team approval)
 
 export type Variant = 'A' | 'B';
 
@@ -17,7 +18,9 @@ export type StudyEventName =
   | 'consent_abandoned' | 'connection_skipped' | 'step_back'
   | 'prototype_reveal_shown' | 'demo_continue_selected'
   | 'demo_account_selected' | 'demo_setup_completed'
-  | 'separate_view_selected' | 'unified_view_selected';
+  | 'separate_view_selected' | 'unified_view_selected'
+  | 'authorization_transition_shown'
+  | 'view_task_started' | 'view_task_answered' | 'view_study_skipped';
 
 export type Metadata = Record<string, string | number | boolean>;
 
@@ -171,3 +174,7 @@ export function endSession() {
 export function deleteStudyData() {
   try { localStorage.removeItem(LOG_KEY); } catch { /* storage unavailable */ }
 }
+
+// PROPOSED (awaiting team approval): a short, nonfunctional authorization transition before the reveal.
+// Off unless the URL asks for it, so the approved immediate reveal stays the default.
+export const handoffTransition = () => new URLSearchParams(location.search).get('handoff') === 'transition';

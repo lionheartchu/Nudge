@@ -2,7 +2,7 @@
 // Selections survive Back, Not now and the reveal; Reset demo returns everything to `initialLink`.
 import { defaultDemoAccounts, demoAccounts } from './fixtures';
 
-export type LinkStep = 'intro' | 'providers' | 'consent' | 'handoff' | 'accounts' | 'review';
+export type LinkStep = 'intro' | 'providers' | 'consent' | 'handoff' | 'accounts' | 'review' | 'views';
 
 export interface LinkState {
   step: LinkStep | null; // null: the Connect entry (or the existing demo path) is showing
@@ -33,7 +33,7 @@ export function linkReducer(state: LinkState, action: LinkAction): LinkState {
       if (step === 'consent' && state.providers.length === 0) return state;
       // The handoff opens only through the consent CTA; demo setup only after the reveal.
       if (step === 'handoff' && !state.revealed) return state;
-      if ((step === 'accounts' || step === 'review') && !state.revealed) return state;
+      if ((step === 'accounts' || step === 'review' || step === 'views') && !state.revealed) return state;
       if (step === 'accounts' && state.demoAccounts === null) return { ...state, step, demoAccounts: defaultDemoAccounts() };
       return { ...state, step };
     }

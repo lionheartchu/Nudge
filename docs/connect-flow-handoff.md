@@ -389,3 +389,25 @@ Overview, Card decision and Compare must stay pixel-identical (checked by `verif
    - Replace only the handoff module.
    - Revise “planned” copy to fact only once the behavior exists.
    - Re-add an in-product institution-affiliation disclaimer if real names are used outside research.
+
+---
+
+## Update 2026-11-09: authorization transition (proposed) and experiment #19 (branch `feat/authorization-study`)
+
+**Task A, authorization transition: PROPOSED, off by default.** The approved immediate reveal is unchanged and stays the default. Preview the proposal with `?handoff=transition` (e.g. `?experiment=linking&handoff=transition`).
+- After the consent CTA, `MockAuthorizationHandoff` shows a Nudge-styled card for about 2.2 s: "Preparing a secure connection to [institution]", with what would happen in a full version (sign in on the institution's own page, Nudge never sees the password, read-only). Then the existing reveal appears automatically. A Cancel button returns to institution selection.
+- No inputs, no redirect, no network call, no bank styling, and no claim that authorization happened.
+- Events: `continue_to_authorization_clicked` is unchanged (recorded before the screen changes). With the transition, `authorization_transition_shown` is recorded at the CTA and `prototype_reveal_shown` only when the reveal actually appears (via the new `onRevealShown` prop). Without the flag, the order is exactly as before.
+- Needs team approval before it becomes the default (research decision, §7).
+
+**Task B, experiment #19: implemented.** A new post-reveal step `views` (`src/connect/ViewStudy.tsx`) runs after demo setup ("Continue to overview"), before the Overview.
+- Rounds 1–2: the same fictional facts shown as separate account screens (checking and credit card tabs) or one unified Nudge view, in the counterbalanced order from `secondaryViewOrder()`. Each round asks one cross-account question; the answer and time are recorded.
+- Round 3: the participant chooses which view to use for a last question (`recordViewChoice`, the #19 behavior), then continues to the Overview.
+- Questions and answers come from `model.ts` (`outcome`, `bufferPayment`): pay in full → checking would drop below $0 (No); most you can pay and keep $200 → $280; unpaid after paying the minimum → $450. No new numbers.
+- New events: `view_task_started`, `view_task_answered` (`view`, `task`, `round`, `correct`, `ms`, `chosen`), `view_study_skipped`. Exports include them automatically.
+- "Skip to Nudge" goes straight to the Overview.
+
+**Known limitations.**
+- The unified view is a compact rendering of the Overview's facts (accounts plus the upcoming timeline), not the full Overview component.
+- Each view gets a different question, so view and question are confounded within a session; counterbalancing spreads this across sessions.
+- `output/playwright/connect-flow/verify.mjs` has not been rerun. It may expect "Continue to overview" to land on the Overview directly; update that check to pass through (or skip) the #19 step.

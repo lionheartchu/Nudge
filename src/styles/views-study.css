@@ -1,0 +1,17 @@
+/* Experiment #19: separate vs. unified view. Reuses Connect tokens; no new colors. */
+.link-page .vs-frame { display: flex; flex-direction: column; gap: var(--space-3); border: 1px solid var(--entry-rule); border-radius: var(--radius-card); padding: var(--space-4) var(--space-5); background: var(--color-surface); }
+.link-page .vs-tabs { display: flex; gap: var(--space-2); border-bottom: 1px solid var(--entry-rule); }
+.link-page .vs-tabs button { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 40px; padding: 0 var(--space-3); border: 0; border-bottom: 3px solid transparent; background: none; font: inherit; font-weight: 600; color: var(--color-text-secondary); cursor: pointer; }
+.link-page .vs-tabs button[aria-selected='true'] { color: var(--color-text); border-bottom-color: var(--color-primary); }
+.link-page .vs-rows > div { display: flex; justify-content: space-between; gap: var(--space-4); padding: var(--space-2) 0; border-bottom: 1px solid var(--entry-rule); }
+.link-page .vs-rows > div:last-child { border-bottom: 0; }
+.link-page .vs-rows dt { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-text-secondary); }
+.link-page .vs-rows dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.link-page .vs-label { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--font-small); font-weight: 700; color: var(--color-text-secondary); }
+.link-page .vs-timeline { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.link-page .vs-timeline strong { display: inline-block; min-width: 64px; }
+.link-page .vs-hint { font-size: var(--font-small); color: var(--color-text-secondary); }
+.link-page .vs-answers { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; border: 0; }
+.link-page .vs-answer { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; padding: 0 var(--space-4); border: 1px solid var(--entry-rule); border-radius: 999px; cursor: pointer; font-weight: 600; }
+.link-page .vs-answer.is-on { border-color: var(--color-primary); background: var(--color-lavender); }
+.link-page .vs-choice { display: flex; flex-wrap: wrap; gap: var(--space-3); }
