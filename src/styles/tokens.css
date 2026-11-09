@@ -11,6 +11,10 @@
   --entry-rule: #dcdcd7;
   --entry-panel: color-mix(in srgb, var(--entry-ivory) 24%, var(--color-surface));
   --entry-selection: color-mix(in srgb, var(--entry-lavender) 26%, var(--entry-panel));
+  /* The Connect source-plane mix, reused by the Connect flow's quiet panels. */
+  --entry-plane: color-mix(in srgb, var(--entry-neutral), var(--entry-ivory));
+  /* The warm apricot of the Connect source plane and the Hero ribbon, as a soft accent. */
+  --entry-peach: #f3e7dc;
   --entry-atmosphere: linear-gradient(110deg, #e9e3f6 0%, #e8edf8 50%, #e4f3f2 100%);
 
   color-scheme: light;

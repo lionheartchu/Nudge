@@ -1,5 +1,53 @@
 # Nudge progress and handoff
 
+## Connect consent and sample-account spacing · November 8, 2026 (awaiting review)
+
+Data Access has a more relaxed, shared section rhythm. The consent CTA, the fixed card and the A/B copy are unchanged. Sample Accounts has roomier rows, neutral “Required for the card-payment scenario” notes and less repeated “demo” wording. The Intro is untouched.
+
+## Connect flow intro spacing and study copy · November 8, 2026 (awaiting review)
+
+- **Intro:** the card is now sized by its content (about 610 px instead of a fixed 700). The redundant “Connecting is optional” note and divider are removed, and step 3 reads “You’d approve access on your bank’s own site.” Consent keeps its fixed height and identical A/B CTA.
+- **Study sessions:**
+  - **Wording:** the Connect entry through Data Access uses product wording, with *Explore without connecting* and no demo, sample or prototype labels.
+  - **Disclosure:** exploring without connecting immediately discloses fictional sample data, and the header label returns.
+  - **Unchanged outside study mode.**
+- **Experiment:** events, variants, the reveal, export and the financial flows are unchanged.
+
+## Connect flow consent cleanup · November 8, 2026 (awaiting review)
+
+- **Study sessions:** no prototype labels before the reveal; the header demo label is hidden and the consent note is gone. Labels return from the reveal on.
+- **Data Access:** reads “Review access for {Institution}”, with a 26 px title and the name in violet.
+- **Details:** expanding it scrolls inside the fixed-height card, never behind the footer.
+- **Docs:** the spec is consolidated into one current version, and the handoff separates Implemented, Pending for teammate and Research decision required.
+
+Experiment logic and the Dashboard are unchanged.
+
+## Connect flow final desktop polish · November 8, 2026 (awaiting review)
+
+- **Picker:** no longer shows status text, a partnership disclaimer or prototype wording.
+- **Prototype messaging:** the intro drops its prototype line; research consent covers it, and the consent-step note and the reveal remain.
+- **Visual:** the intro is slightly wider, with a lavender/apricot illustration stage. Consent gets lavender summary icons, and variant B’s panel a warm apricot wash.
+
+Behavior, events, variants and the handoff boundary are unchanged. `docs/connect-flow-handoff.md` is rewritten as the teammate guide.
+
+## Connect flow desktop refinement · November 8, 2026 (awaiting review)
+
+*Connect your accounts* now opens a centered introduction: why connecting helps, three steps, optional, with demo data offered. It is identical in A and B.
+
+The institution step is a compact single-select picker: search, five popular institutions, no filters, sidebar or account types. Consent uses progressive disclosure: a summary, *why* and planned permissions, with details on request. Variant B adds a short “How access would work” panel.
+
+Every step is one centered card with actions in its footer; the CTA sits in the same place in A and B. Events, export, the reveal boundary and demo setup are preserved. The only new event is `intro_continued`.
+
+Desktop only (1440 / 1280). Results are in `design-qa.md`; details in `docs/connect-flow-handoff.md`.
+
+## Connect flow skeleton · November 8, 2026 (awaiting review)
+
+The Connect entry now offers **Connect your accounts** (new flow) and **Explore with demo data** (the unchanged demo path). The flow runs: institutions (search, filter, multi-select, optional account types) → consent A/B → `MockAuthorizationHandoff`, which reveals immediately that nothing was linked and no credentials were collected → fictional sample accounts → review → the existing Overview.
+
+Study support adds `?experiment=linking[&variant=A|B]`, a pseudonymous per-tab session, a local event log (primary `continue_to_authorization_clicked`, one per session) and a researcher JSON/CSV export at `?researcher=1`. Nothing is transmitted. Experiment #19 has a hook only.
+
+Overview, Card decision, Compare, Review, completion and all financial logic are unchanged (0 px diffs). Results are in `design-qa.md`; the handoff, decisions and teammate TODOs are in `docs/connect-flow-handoff.md`. Not committed, pushed or deployed.
+
 ## Desktop quality pass · November 6, 2026
 
 Connect now gives greater prominence to the sources and primary action. The demo explanation is available from the header throughout the internal flow. Continue completes the existing discovery state immediately using local data. Production build passed and the Playwright suite passed 325 assertions with zero runtime errors. Evidence and desktop screenshot pairs are in /Users/lionheart/Desktop/Nudge/output/playwright/quality-2026-11-06/QA.md.

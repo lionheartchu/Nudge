@@ -1,3 +1,103 @@
+# Connect consent and sample-account spacing · November 8, 2026
+
+Desktop Chrome via Playwright at 1440 × 900 and 1280 × 800 only.
+
+- **Changes:**
+  - Data Access uses a 12/20/16/16/12 px section rhythm in both variants; B's panel padding is 12 px vertical.
+  - Sample Accounts has 12 px row padding and more space before the list, uses neutral “Required for the card-payment scenario” notes, and avoids repeated “demo” wording. The Intro and Picker are unchanged.
+- `npm run typecheck`, `npm run build`: passed. `verify.mjs`: **216 checks passed**, zero page or console errors.
+  - **Consent CTA:** identical in A and B for every institution at both sizes.
+  - **Variant B fit:** about 9 px spare for Chase, Capital One, Bank of America and Charles Schwab. With American Express it overflows about 11 px and the body scrolls; the footer is unaffected.
+  - **Variant A:** keeps about 164 px of free space above the footer.
+- Overview, Card decision and Compare: **0 px**.
+- Before/after: `output/playwright/connect-flow/spacing/{before,after}/` and `spacing/REVIEW.html`.
+
+# Connect flow intro spacing and study copy · November 8, 2026
+
+Desktop Chrome via Playwright at 1440 × 900 and 1280 × 800 only.
+
+- `npm run typecheck`, `npm run build`: passed.
+- `node output/playwright/connect-flow/verify.mjs`: **214 checks passed**, zero page or console errors, zero external requests.
+  - **New checks:**
+    - In study sessions there is no “demo”, “sample”, “prototype” or “fictional” text from the entry through Data Access (Details open, A and B), and the header label is hidden.
+    - The intro card is 609 px at both sizes, fits its content and shares its top edge with the picker.
+    - *Explore without connecting* shows the fictional-sample-data disclosure, brings back the label, and reads “Your sample accounts are ready”, never “connected”.
+  - **Still passing:** consent CTA parity in A and B, Details readability, events, export, and the outside-study copy.
+- Overview, Card decision and Compare: **0 px** against the base commit. The non-study entry's diff is unchanged from before this patch.
+- `stash@{0}` desktop suite (scratch copy): **325/325**.
+- **Evidence:** `after/{1440,1280}-link-0-entry-study.png` (new) and `after/{1440,1280}-link-1-intro.png`.
+
+# Connect flow consent cleanup · November 8, 2026
+
+Desktop Chrome via Playwright at 1440 × 900 and 1280 × 800 only.
+
+- **Changes:**
+  - Study sessions hide the header demo label on the intro, picker and Data Access steps and drop the consent footer note; both return or stay outside study mode.
+  - The consent title is now “Review access for {Institution}” (26 px, violet name).
+  - The card is fixed height with a scrolling body.
+- `npm run typecheck`, `npm run build`: passed.
+- `node output/playwright/connect-flow/verify.mjs`: **204 checks passed**, zero page or console errors, zero external requests.
+  - **Labels:** hidden before the reveal and visible from it.
+  - **Consent CTA:** identical in A and B, in study and preview mode, at both sizes.
+  - **Expanded Details:** last line 24 px above the footer, and the footer doesn't move.
+  - **Unchanged:** events, the one conversion per session, the researcher export and the demo path.
+- Overview, Card decision and Compare: **0 px** against the base commit.
+- `stash@{0}` desktop suite (scratch copy): **325/325**.
+- **Known gap:** in variant B, long institution names (Bank of America, Charles Schwab, American Express) make the Data Access body scroll by 15–35 px at default; Chase fits. The footer stays identical.
+- **Bug fixed during verification:** the new consent wrapper first used the class `.consent`, which collides with the entry's disclosure style. It is now `.link-consent`.
+- **Evidence:** only the touched study-mode screens were recaptured: `after/{1440,1280}-link-{1,2,3,4}-*.png`.
+
+# Connect flow final desktop polish · November 8, 2026
+
+Desktop Chrome via Playwright at 1440 × 900 and 1280 × 800 only.
+
+- **Copy and layout changes:** the picker’s status text, partnership disclaimer and prototype no-results copy are removed; the intro’s prototype line is removed; the intro card is widened to 760 px with a lavender/apricot illustration stage; the consent summary gets lavender icon circles; variant B’s panel gets an apricot wash.
+- `npm run typecheck`, `npm run build`: passed.
+- `node output/playwright/connect-flow/verify.mjs`: **191 checks passed**, zero page or console errors, zero external requests.
+  - New: no status note or prototype label on the picker, intro without a prototype label, the one consent note before the reveal.
+  - Still checked: consent B fits the card with the CTA identical to A at both sizes.
+- Overview, Card decision and Compare: **0 px** against the base commit at both sizes.
+- The `stash@{0}` desktop suite (scratch copy, same two entry edits): **325/325**.
+- Only the touched screens were recaptured: intro, picker states, consent A/B (`output/playwright/connect-flow/after/{1440,1280}-link-{1,2,3,4}-*.png`).
+
+# Connect flow desktop refinement · November 8, 2026
+
+Target: `feat/connect-flow`. Desktop Chrome via Playwright at 1440 × 900 and 1280 × 800 only; mobile is out of scope for this refinement and was not captured or tested.
+
+- `npm run typecheck` and `npm run build` passed.
+- `node output/playwright/connect-flow/verify.mjs`: **188 checks passed**, zero page or console errors, zero external requests.
+  - Existing demo path and money checks.
+  - Intro identical in A and B, with its exits.
+  - Picker: five popular rows, search, no-results, single choice, keyboard.
+  - Consent: compact summary, details on request, A/B essentials identical, **CTA rectangle identical in A and B at both sizes**.
+  - Primary event stored before the reveal renders, one conversion per session; reveal without inputs or redirect.
+  - Demo setup, Overview unchanged, event privacy and schema, assignment, researcher export.
+  - Each step fits its card with the footer in view; 44 px targets; rendered contrast ≥ 4.5:1.
+- Pixel diff against the base commit at both sizes: Overview, Card decision and Compare **0 px**. The entry's diff is unchanged from the first round.
+- The `stash@{0}` desktop suite, run from a scratch copy with the two entry-copy edits noted below: **325/325**, zero runtime errors.
+
+Screens: `output/playwright/connect-flow/after/{1440,1280}-link-*.png`. The first round's phone-width flow captures were removed because they showed the superseded layout; its mobile results below no longer describe the flow UI. Details: `docs/connect-flow-handoff.md`.
+
+# Connect flow skeleton · November 8, 2026
+
+Target: `/Users/lionheart/Desktop/Nudge-rev`, branch `feat/connect-flow`. Checks ran on a separate dev server at `127.0.0.1:4173`. The base commit `2372b36` was served from a scratch copy on `4175` to capture the before set. Desktop Chrome via Playwright.
+
+- `npm run typecheck` and `npm run build` passed.
+- `node output/playwright/connect-flow/verify.mjs`: **266 checks passed**, zero page or console errors, zero requests beyond the local server.
+  - Existing demo path and money: $540, $485, $5 short; $55 without the bill; below-zero guard; $35 minimum; $340 → $140/$145; $280 → $260/$200/$205; Reset.
+  - Institution search, filters, multi-select, undo and focus; persistence through Back, Not now and the reveal.
+  - Consent: A and B have identical essentials and the same CTA rectangle; B is phrased as planned.
+  - The primary event is stored before the reveal renders, with one conversion per session.
+  - Reveal has no inputs and no redirect; sample accounts are fictional.
+  - Event privacy and schema; random and fixed assignment; researcher JSON/CSV export.
+  - At 1440, 1280, 1024, 390, 374, 360 and 320 px: no overflow, 44 px targets, rendered text contrast ≥ 4.5:1.
+- Pixel diff with `output/playwright/connect-flow/capture.mjs` at 1440, 1280, 390 and 360 px: Overview, Card decision and Compare **0 px**. Connect and Connected change only in the intended entry buttons and copy.
+  - The first before set was redone because two images were taken in the same frame as a DOM change. The script now waits two animation frames.
+- The Nov 6 desktop regression suite in `stash@{0}` (not applied) was run from a scratch copy: **325/325**, zero runtime errors at 1440 and 1280. The copy targets 4173, writes only to scratch, and has two spec-mandated entry edits (demo button name, disclosure text).
+- The in-repo `output/playwright/verify.js` is the retired v0.2 phone suite. It already fails on the base commit at “Home states the conditional shortfall once”, so it was not updated.
+
+Not verified: Safari, Firefox, real devices, screen readers, participants. Evidence: `output/playwright/connect-flow/` (`before/`, `after/`, `results.json`). Details and limitations: `docs/connect-flow-handoff.md`.
+
 # Desktop quality pass · November 6, 2026
 
 Final production build passed. Playwright passed 325 assertions with zero page or console errors. Full desktop captures cover 1440 × 900 and 1280 × 800. Continue to Overview measured 2613.5ms and 2608.7ms before the change, then 13.6ms and 17ms respectively in the final compact and wide runs. The final source-label and screenshot check reported zero browser errors. Evidence: /Users/lionheart/Desktop/Nudge/output/playwright/quality-2026-11-06/QA.md.

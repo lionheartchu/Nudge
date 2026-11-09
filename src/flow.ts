@@ -1,6 +1,7 @@
 // One reducer drives Connect → Overview → existing Discovery → Compare → simulated result.
 // The historical "dashboard" stage is the existing Discovery / result detail screen.
 import { bufferPayment, checkAmount, demo, outcome, type Bill, type Topic } from './model';
+import { initialLink, linkReducer, type LinkAction, type LinkState } from './connect/state';
 
 export type Stage = 'welcome' | 'connecting' | 'connected' | 'analyzing' | 'overview' | 'dashboard';
 export type Choice = 'A' | 'B';
@@ -17,10 +18,11 @@ export interface State {
   review: boolean; // review and resolve dialog open
   paid: number | null; // simulated payment amount once completed
   reminder: boolean; // "Review after payday" reminder (local demo state only)
+  link: LinkState; // Connect flow skeleton before the demo (src/connect/state.ts)
 }
 
 export const initial: State = {
-  stage: 'welcome', linked: 0, bill: 'predicted', workspace: false, choice: null, inspected: 'B', customDraft: null, topic: null, review: false, paid: null, reminder: false,
+  stage: 'welcome', linked: 0, bill: 'predicted', workspace: false, choice: null, inspected: 'B', customDraft: null, topic: null, review: false, paid: null, reminder: false, link: initialLink,
 };
 
 export type Action =
@@ -31,7 +33,8 @@ export type Action =
   | { type: 'choose'; choice: Choice } | { type: 'inspect'; choice: Choice } | { type: 'topic'; topic: Topic | null }
   | { type: 'customize' } | { type: 'amount'; draft: string } | { type: 'restore-suggestion' }
   | { type: 'open-review' } | { type: 'close-review' } | { type: 'simulate' }
-  | { type: 'reminder' } | { type: 'finish' } | { type: 'reset' };
+  | { type: 'reminder' } | { type: 'finish' } | { type: 'reset' }
+  | { type: 'link'; action: LinkAction } | { type: 'link-finish' };
 
 export const LINKED_TOTAL = 4;
 
@@ -81,5 +84,9 @@ export function reducer(state: State, action: Action): State {
     case 'reminder': return { ...state, reminder: !state.reminder };
     case 'finish': return { ...state, review: false, workspace: false, topic: null };
     case 'reset': return initial;
+    // The Connect flow runs only from the entry; finishing demo setup opens the existing Overview.
+    case 'link': return state.stage === 'welcome' ? { ...state, link: linkReducer(state.link, action.action) } : state;
+    case 'link-finish':
+      return state.stage === 'welcome' && state.link.step === 'review' ? { ...state, stage: 'overview', link: { ...state.link, step: null } } : state;
   }
 }

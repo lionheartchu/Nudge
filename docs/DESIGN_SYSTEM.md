@@ -1,5 +1,23 @@
 # Nudge design system
 
+> **Authority (2026-11-08).** The current product is the **desktop web implementation** (`src/views/`, `src/connect/`, `src/styles/web.css`, `connect.css`, `link.css`, `tokens.css`), described by the dated desktop entries below, newest first. Older phone-oriented sections are **historical** context only: the v1.1 system from “Product principles” on, the phone frame, `ui.tsx`, `data.ts`, `app.css`, the 390 px layouts and mobile QA. Where they conflict with the code or a newer entry, the code and the newer entry win.
+
+## Connect flow · November 8, 2026 (desktop refinement)
+
+The Connect flow (`src/connect/`, `src/styles/link.css`) reuses the Connect shell by carrying `connect--warm`: oyster ivory, ink, violet, Instrument Sans and the 1280 px header. It adds no new palette, fonts or icon sets.
+
+- **One centered card per step (`FlowCard`).** The card is 680 px wide (the intro is 760 px) on the panel fill, with a 1 px `--entry-rule` border and 12 px radius.
+  - Back and step progress sit on top: phase label plus numbered steps, current step in violet.
+  - Actions sit in the card footer. Every step except the intro has a fixed height, so the footer never moves (the consent CTA matches in A and B); longer content scrolls inside the card body, with bottom padding. The intro card is sized by its content.
+  - Data Access uses a 26 px title, with only the institution name in violet semibold, and a 12/20/16/16/12 px section rhythm (title → description → summary, summary rows, permissions, Details). B’s panel uses 12 px vertical padding so B fits the fixed card.
+- **Type.** 28 px medium titles, 16 px muted ledes, 13 px uppercase captions (“Popular”).
+- **Picker rows.** 56 px rows with plain 20 px Phosphor category icons and a native radio. The selected row uses `--entry-selection` with a 2 px violet inset. The search field is a 56 px outlined input.
+- **Consent.** A 2 × 2 summary between fine rules, with each icon on a 44 px lavender circle (the `--icon-circle-xsmall` size), and a violet eye icon for the planned-permissions line. Details sit in a native disclosure. Variant B's panel uses an `--entry-peach` (apricot) wash.
+- **Intro illustration.** Decorative CSS/SVG: three account tiles, dashed violet connectors and a Nudge tile with a short `--nudge-signature` bar, on a soft lavender-to-apricot stage. Still under reduced motion. This stage is the only gradient the flow adds.
+- **Truthful labels.** Lavender “Sample data” tags and a green “N demo accounts added” status.
+
+The entry keeps its secondary outlined button (1 px violet border on the panel fill, as in Compare). New tokens: `--entry-plane`, `--entry-peach` (the Connect source plane's apricot). Desktop is the target; narrow windows get only a one-column fallback. See `docs/connect-flow-handoff.md`.
+
 ## Desktop quality pass · November 6, 2026
 
 Connect uses the original Hero B at 364 × 184px on desktop. The 18px fold is secondary to the wordmark. Header and CTA share a 44px minimum target. The header’s sample-data button explains preset findings and simulated actions on request. Review and the result each show one explicit simulation disclosure. Connect preserves the four interactive source rows. Local discovery completes before paint so Continue goes directly to Overview. The signature gradient stays on selected and insight accents.

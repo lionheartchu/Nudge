@@ -4,6 +4,10 @@ An interactive concept prototype of the Nudge v0.2 spec (`docs/Nudge_App_MVP_Pla
 
 Everything is sample data for a fictional person. There is no bank connection, no real payment, no AI and no background monitoring.
 
+## Connect flow skeleton (study prototype)
+
+The desktop entry offers **Connect your accounts**, a nonfunctional linking flow for research, or **Explore with demo data**. No bank is contacted and no credentials are requested. Start a study session with `?experiment=linking` (or `&variant=A` / `B`); export results with `?researcher=1`. See `docs/connect-flow-handoff.md`; checks are in `output/playwright/connect-flow/verify.mjs`.
+
 ## Run locally
 
 Requires Node.js 20.19+ or 22.12+ and npm.

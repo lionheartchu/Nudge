@@ -7,6 +7,7 @@ import { Dashboard } from './views/Dashboard';
 import { Overview } from './views/Overview';
 import { Header } from './views/Header';
 import { Workspace } from './views/Workspace';
+import { ResearchPanel } from './connect/ResearchPanel';
 
 // Overview and Discovery share the existing reducer and learning context.
 export function App() {
@@ -29,6 +30,7 @@ export function App() {
         {onOverview ? <Overview state={state} dispatch={dispatch} /> : onDashboard ? <Dashboard state={state} dispatch={dispatch} /> : <Connect state={state} dispatch={dispatch} />}
       </main>
       {onDashboard && state.workspace && <Workspace state={state} dispatch={dispatch} />}
+      <ResearchPanel />
     </div>
   </LearnProvider>;
 }
