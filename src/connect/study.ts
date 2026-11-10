@@ -1,7 +1,8 @@
 // Participant study: #19 view choice → #10 support choice → #18 account connection (primary), in one
 // pseudonymous session with a consent variant and a local event log.
-// Nothing is transmitted. Events never contain institution names, search text, balances or credentials;
-// a researcher exports them by hand (JSON or CSV) after the participant agrees to share results.
+// Every event is written to this browser first. On the deployed site, sessions of participant codes 01–20 and
+// 999 are then uploaded to the research team's storage by sync.ts (anonymous: code, session, events, times).
+// Events never contain institution names, search text, balances or credentials.
 //
 //   /link-test?p=01                a participant's study link: one session per participant ID on this device;
 //                                  reloading (or reopening) the same link resumes it, a new ID starts fresh
@@ -12,25 +13,20 @@
 //   ?variant=B                     preview a variant without recording anything
 //   ?researcher=1                  open the study data panel (export, restart, delete)
 
+import { STUDY_EVENTS } from './study-core.js';
+export { exportCSV, exportJSON, exportSummaryCSV, summarize } from './study-core.js';
+
 export type Variant = 'A' | 'B';
 
-export type StudyEventName =
-  | 'onboarding_started' | 'consent_variant_assigned'
-  | 'get_started_selected' | 'choice_intro_continued' | 'connect_option_selected' | 'demo_option_selected' | 'intro_continued'
-  | 'provider_selected'
-  | 'consent_viewed' | 'continue_to_authorization_clicked' | 'continue_to_authorization_repeated'
-  | 'consent_abandoned' | 'connection_skipped' | 'step_back'
-  | 'prototype_reveal_shown' | 'demo_continue_selected'
-  | 'demo_account_selected' | 'demo_setup_completed'
-  | 'authorization_handoff_shown' | 'authorization_handoff_continued' | 'authorization_handoff_cancelled'
-  | 'view_study_started' | 'separate_view_selected' | 'unified_view_selected' | 'view_study_skipped'
-  | 'support_study_started' | 'understand_support_selected' | 'automate_support_selected' | 'support_study_skipped';
+// The event allowlist lives in study-core.js, shared with the server.
+export type StudyEventName = (typeof STUDY_EVENTS)[number];
 
 export type Metadata = Record<string, string | number | boolean>;
 
 export interface StudyEvent {
   sessionId: string;
   variant: Variant;
+  seq?: number; // 1, 2, 3… per session, for idempotent upload (absent on events recorded before sync existed)
   event: StudyEventName;
   timestamp: string; // ISO 8601
   step?: string;
@@ -41,6 +37,7 @@ export interface StudySession {
   sessionId: string; variant: Variant; assignment: 'url' | 'random'; startedAt: string;
   participantId?: string; // pseudonymous study code from the link (`p`), never a name
   closedAt?: string; closedReason?: 'restarted' | 'variant_changed'; // set when a researcher replaces the session
+  syncedAt?: string; // central records only: when the server last stored an upload for this session
 }
 export interface StudyRecord { session: StudySession; events: StudyEvent[] }
 
@@ -73,6 +70,9 @@ const newSessionId = () => (typeof crypto.randomUUID === 'function'
 
 let current: Study | null = null;
 let storageOk = true;
+// sync.ts listens for new events and closures; study.ts stays free of network code.
+let changed: (() => void) | null = null;
+export const onStudyChange = (listener: () => void) => { changed = listener; };
 
 // Study links: /link-test (participant links) or ?experiment=linking (internal). A participant ID is a short
 // code, an optional prefix of up to three letters and one to four digits (01, P01), so a name can't be used.
@@ -91,6 +91,7 @@ export function closeSession(sessionId: string, reason: NonNullable<StudySession
   if (!record || record.session.closedAt) return;
   record.session = { ...record.session, closedAt: new Date().toISOString(), closedReason: reason };
   storageOk = write(() => localStorage, LOG_KEY, log) && storageOk;
+  changed?.();
 }
 
 // Resolved once per page load. A session is never shared between participant IDs: this tab's session is
@@ -157,12 +158,15 @@ export function sessionRecord(): StudyRecord | null {
 export function record(event: StudyEventName, step?: string, metadata?: Metadata) {
   const { active, session } = study();
   if (!active || !session) return;
-  const entry: StudyEvent = { sessionId: session.sessionId, variant: session.variant, event, timestamp: new Date().toISOString() };
+  const log = read<Record<string, StudyRecord>>(() => localStorage, LOG_KEY) ?? {};
+  const events = (log[session.sessionId] ??= { session, events: [] }).events;
+  const entry: StudyEvent = { sessionId: session.sessionId, variant: session.variant, seq: (events.at(-1)?.seq ?? events.length) + 1, event, timestamp: new Date().toISOString() };
   if (step) entry.step = step;
   if (metadata) entry.metadata = metadata;
-  const log = read<Record<string, StudyRecord>>(() => localStorage, LOG_KEY) ?? {};
-  (log[session.sessionId] ??= { session, events: [] }).events.push(entry);
+  events.push(entry);
+  // Written to this browser first; the upload (if any) happens afterwards and never blocks the journey.
   storageOk = write(() => localStorage, LOG_KEY, log) && storageOk;
+  changed?.();
 }
 
 const recorded = (name: StudyEventName) => sessionRecord()?.events.some(e => e.event === name) ?? false;
@@ -230,69 +234,8 @@ export interface Summary {
   revealShown: boolean; demoSetupCompleted: boolean;
   // Where an incomplete session stopped.
   lastEvent: StudyEventName | null; lastEventAt: string | null;
-}
-
-export function summarize({ session, events }: StudyRecord): Summary {
-  const has = (name: StudyEventName) => events.some(e => e.event === name);
-  const count = (name: StudyEventName) => events.filter(e => e.event === name).length;
-  const first = (...names: StudyEventName[]) => events.find(e => names.includes(e.event));
-  const order = (e: StudyEvent | undefined) => (e?.metadata?.order as string | undefined) ?? null;
-  const view = first('separate_view_selected', 'unified_view_selected');
-  const support = first('understand_support_selected', 'automate_support_selected');
-  return {
-    sessionId: session.sessionId, participantId: session.participantId ?? null, variant: session.variant, assignment: session.assignment, startedAt: session.startedAt, eventCount: events.length,
-    closedReason: session.closedReason ?? null,
-    testSession: !session.participantId || session.participantId === '999',
-    gotStarted: has('get_started_selected'),
-    viewStudyStarted: has('view_study_started'),
-    viewOrder: order(first('view_study_started')),
-    viewChoice: view ? (view.event === 'separate_view_selected' ? 'separate' : 'unified') : null,
-    viewStudySkipped: has('view_study_skipped'),
-    supportStudyStarted: has('support_study_started'),
-    supportOrder: order(first('support_study_started')),
-    supportChoice: support ? (support.event === 'understand_support_selected' ? 'understand' : 'automate') : null,
-    supportStudySkipped: has('support_study_skipped'),
-    reachedConnectIntro: ['understand_support_selected', 'automate_support_selected', 'support_study_skipped', 'intro_continued', 'connect_option_selected'].some(name => has(name as StudyEventName))
-      || events.some(e => e.event === 'demo_option_selected' && e.step === 'intro'),
-    continuedFromIntro: has('intro_continued'),
-    choseDemoAtIntro: events.some(e => e.event === 'demo_option_selected' && e.step === 'intro'),
-    providerSelected: has('provider_selected'),
-    viewedConsent: has('consent_viewed'),
-    declinedConnection: has('connection_skipped') || has('demo_option_selected') || events.some(e => e.event === 'consent_abandoned' && e.metadata?.via === 'not_now'),
-    declinedAt: (() => {
-      const first = events.find(e => (e.event === 'demo_option_selected' && e.step === 'intro') || e.event === 'connection_skipped' || (e.event === 'consent_abandoned' && e.metadata?.via === 'not_now'));
-      return !first ? null : first.event === 'connection_skipped' ? 'providers' : first.event === 'consent_abandoned' ? 'consent' : 'intro';
-    })(),
-    continuedToAuthorization: has('continue_to_authorization_clicked'),
-    continuedAt: events.find(e => e.event === 'continue_to_authorization_clicked')?.timestamp ?? null,
-    repeatClicks: count('continue_to_authorization_repeated'),
-    handoffShown: count('authorization_handoff_shown'),
-    handoffContinued: has('authorization_handoff_continued'),
-    handoffCancelled: count('authorization_handoff_cancelled'),
-    revealShown: has('prototype_reveal_shown'),
-    demoSetupCompleted: has('demo_setup_completed'),
-    lastEvent: events.at(-1)?.event ?? null,
-    lastEventAt: events.at(-1)?.timestamp ?? null,
-  };
-}
-
-export const exportJSON = (records: StudyRecord[]) => JSON.stringify({
-  schema: 'nudge-linking-study/v1',
-  exportedAt: new Date().toISOString(),
-  sessions: records.map(r => ({ summary: summarize(r), events: r.events })),
-}, null, 2);
-
-const cell = (value: unknown) => `"${String(value ?? '').replace(/"/g, '""')}"`;
-export function exportCSV(records: StudyRecord[]) {
-  const rows = records.flatMap(r => r.events.map(e => [e.sessionId, r.session.participantId ?? '', e.variant, e.event, e.timestamp, e.step ?? '', e.metadata ? JSON.stringify(e.metadata) : ''].map(cell).join(',')));
-  return ['sessionId,participantId,variant,event,timestamp,step,metadata', ...rows].join('\n');
-}
-
-// One row per session, for spreadsheets: the summary fields above.
-export function exportSummaryCSV(records: StudyRecord[]) {
-  const rows = records.map(summarize);
-  const keys = Object.keys(rows[0] ?? summarize({ session: { sessionId: '', variant: 'A', assignment: 'random', startedAt: '' }, events: [] })) as (keyof Summary)[];
-  return [keys.join(','), ...rows.map(row => keys.map(key => cell(row[key])).join(','))].join('\n');
+  // Central records: events missing from the upload (a gap in sequence numbers) and the last upload time.
+  missingEvents: number; syncedAt: string | null;
 }
 
 // Researcher restart: closes this tab's session (its events stay in the log and exports) and forgets it, so
