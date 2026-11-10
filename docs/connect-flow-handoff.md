@@ -192,6 +192,8 @@ Schema: `{ sessionId, variant, event, timestamp (ISO, UTC), step?, metadata? }`.
 
 ## 6. Running a session
 
+**Production:** `https://nudge-study.vercel.app` (Vercel project `nudge-study`, Node 22). Its production branch is `feat/connect-integration`, so every push to that branch redeploys the live study; freeze the branch while sessions run.
+
 **Links:** give each participant their own code: `/link-test?p=01`, `/link-test?p=02` and so on. Use codes only, never names.
 - **Link list:** `docs/participant-links.md` (Runner A P01–P10, Runner B P11–P20). Generate it from one production URL with `node scripts/participant-links.mjs <url> > docs/participant-links.md`.
 - **Code 999** is reserved for deployment QA and exported as `testSession`.
