@@ -260,16 +260,20 @@ Both use one shared layout (`ChoiceScreen`): title → one context sentence → 
 - **What it is:** simulated pre-authorization continuation, not link success. A click does not show that someone would authorize live access.
 
 **Data handling:**
-- Persist only pseudonymous data locally (`localStorage` in the participant’s browser).
+- Persist pseudonymous data locally first (`localStorage` in the participant’s browser).
+- **Central collection** (deployed site only): sessions with codes 01–20 and 999 are uploaded automatically and anonymously to the research team’s storage. This uses Upstash Redis through Vercel Functions; see the handoff §13. The local log stays as the offline and recovery copy.
 - Provide researcher exports per session or for all sessions:
   - JSON, with a per-session summary (including `participantId` and `closedReason`) and the events;
   - an *Events CSV*, with a `participantId` column;
   - a *Summary CSV*, one row per session.
-- Never transmit automatically; transfer only by hand, after the participant agrees.
-- **Remote limitation:** there is no backend, so results never leave the device where the study ran.
-  - On the researcher’s computer, export from `?researcher=1`.
-  - On a participant’s computer, the participant opens `/link-test?p=NN&finish=1` in the same browser, downloads their study file and sends it to the researcher.
-  - Clearing site data or using a private window that is then closed loses unsent results.
+- **What is uploaded:** only the allowlisted anonymous fields:
+  - code, session ID, variant and assignment;
+  - event names, sequence numbers, timestamps and steps;
+  - the short metadata tokens the study already records;
+  - the replacement status.
+
+  Pre-session research consent must say so.
+- **Fallback:** if an upload never succeeds, the participant opens `/link-test?p=NN&finish=1` in the same browser. It retries the upload, and otherwise offers their study file to send. Clearing site data, or closing a private window, before an upload succeeds loses those events.
 - Never collect names, balances, passwords, bank IDs, account numbers, transactions, institution choices or search text.
 
 ## 5. Architecture and ownership

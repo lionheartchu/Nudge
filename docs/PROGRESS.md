@@ -1,5 +1,12 @@
 # Nudge progress and handoff
 
+## Central study collection · November 10, 2026 (branch `feat/central-collection`, awaiting configuration)
+
+- **What's built:** anonymous automatic upload of study events to Upstash (Vercel Functions), a token-protected export, and the local log kept as backup.
+- **Tests:** 52 local checks pass.
+- **Remaining:** live verification after Upstash and `EXPORT_TOKEN` are set in Vercel.
+- **Runner docs:** `docs/runner-instructions.md`.
+
 ## Study readiness audit · November 10, 2026 (awaiting review)
 
 - **Data collection:** results are still collected only in the browser used. There is no central collection, and the recommended backend awaits approval.

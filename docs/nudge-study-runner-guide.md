@@ -4,7 +4,7 @@
 **Target:** 20 qualified participants, approximately 10 per runner\
 **Study:** One guided desktop product-prototype journey; three separately logged choices (#19, #10, #18)
 
-> **Important before recruiting:** the current app records experiment data in the *browser used for the test*. A public link does not automatically send results to the research team. If you test people on their own devices asynchronously, you need a functioning central submission endpoint first. Otherwise use moderated sessions on the runner's laptop/browser (in person, or via screen sharing with remote control) and export from that browser. Fallback for a participant's own device: at the end, they open their end-page link (`…/link-test?p=NN&finish=1`) **in the same browser**, click **Download study file** and send you the file.
+> **Data collection is automatic.** Each participant link (`/link-test?p=01` … `?p=20`) saves anonymous interaction records in the browser and uploads them to the research team's storage as the participant goes (a third-party cloud service, Upstash via Vercel). Participants can use their own computer; nobody needs to download or email anything. Only if the researcher can't find a session in the central export, use the fallback in §5. The one-page version of this guide is `docs/runner-instructions.md`.
 
 ## 1. What the participant sees
 
@@ -37,17 +37,19 @@ Do not distribute the placeholder URLs or localhost URLs. Test the actual deploy
 ## 3. Preflight (one-time, mandatory)
 
 1. Confirm the correct deployed build is available and looks right at desktop width (1280px or wider).
-2. Open the QA code **`/link-test?p=999`** (never assigned to a real participant). Walk through the entire journey: Get started → Before we begin → #19 → #10 → #18 → disclosure → Overview.
+2. Open the QA code **`/link-test?p=999`** (never assigned to a real participant; stored but marked as test data). Walk through the entire journey: Get started → Before we begin → #19 → #10 → #18 → disclosure → Overview.
 3. Check one `Not now` path and one `Continue to [institution] sign-in` path. Never enter real credentials.
-4. Open the **researcher panel in the same browser** (`?researcher=1` or `&researcher=1`, according to the existing URL). Confirm JSON and Summary CSV exports include `participantId`, `variant` (A/B), `viewChoice` / `viewStudySkipped` (#19), `supportChoice` / `supportStudySkipped` (#10), `reachedConnectIntro`, `viewedConsent`, `continuedToAuthorization` (#18), `declinedAt` and `lastEvent`.
+4. Ask the project owner to download the **central export** (scope *All, including QA 999*) and confirm your 999 session is there. The local researcher panel (`?researcher=1`) shows only this browser's own data. Confirm the JSON and Summary CSV include `participantId`, `variant` (A/B), `viewChoice` / `viewStudySkipped` (#19), `supportChoice` / `supportStudySkipped` (#10), `reachedConnectIntro`, `viewedConsent`, `continuedToAuthorization` (#18), `declinedAt` and `lastEvent`.
 5. **Confirm how storage behaves across participant IDs.** Starting P02 must not accidentally continue P01's session. If it does, stop and fix session handling before recruiting.
-6. Verify the exported file can be opened. If an unmoderated participant uses a different device, the runner's researcher panel will **not** automatically show their session.
+6. Verify the exported file can be opened. Sessions from every device appear in the central export, never in a runner's local panel.
 
 ## 4. Facilitator script (read this, keep it neutral)
 
 **Introduction:**
 
 > “Thanks for helping us evaluate an early-stage financial product experience. You'll see a series of screens and make the choices that feel natural to you. Some features are simulated. No real bank login, money movement, or financial details will be required. You may skip a question or stop at any time.”
+
+**Data disclosure (part of the pre-session consent):** your clicks and choices in this prototype are recorded under a study code, with no name, and stored by the research team using a third-party cloud service. No bank login, account details, balances or search text are collected, and no real account is connected.
 
 **Instruction:**
 
@@ -65,11 +67,11 @@ Ask this *after* all three measurements, not while the participant is deciding.
 
 - [ ] Screen eligibility; obtain voluntary agreement to participate.
 - [ ] Assign one unused participant ID from your allocated set.
-- [ ] Open that ID's link **in the runner's browser**. For a remote moderated session, let the participant control the same browser via screen-sharing remote control, if available.
+- [ ] Send or open that ID's link. The participant can use **their own desktop browser**; results upload automatically.
 - [ ] Read the neutral script above.
 - [ ] Let them finish without coaching or narrating options.
-- [ ] After the study, open the researcher panel **in the same browser** and verify the session appears.
-- [ ] Export and securely save the JSON plus Summary CSV. Label files with the participant ID and runner (e.g., `P03-runner1-summary.csv`). Export after every few sessions as backup.
+- [ ] After the study, the project owner checks the central export for that code (or you check it, if you hold the export token).
+- [ ] **Fallback only if the session is missing or incomplete centrally:** the participant opens `…/link-test?p=NN&finish=1` **in the same browser they used**. The page tries the upload again; if it still can't, it offers **Download study file**, which they send to you.
 - [ ] Mark completion and export verification in the tracker. Keep observational notes brief and anonymous.
 - [ ] Move to the next unused participant ID.
 
@@ -91,7 +93,7 @@ All three are choice/click signals in a prototype. #19 and #10 are exploratory s
 
 Each runner sends:
 
-1. **Summary CSV and event JSON** exported from their testing browser.
+1. Any fallback study files received (normally none: the project owner downloads the central export).
 2. A short tally: attempted, qualified, completed, skipped/abandoned, restarted.
 3. Participant IDs covered (e.g., P01–P10), and any missing exports or technical bugs.
 4. Two to five anonymous qualitative observations, clearly separated from quantitative results.
@@ -103,7 +105,7 @@ Use `Results tracker` to enter **verified data from actual exports**; the sheet 
 - The prototype **does not connect real accounts**, collect credentials, or execute money movement. Participants should be given appropriate research consent before the experience; do not falsely promise a genuine live bank connection.
 - #19 and #10 appear **before** #18 in the current implementation. They may prime participants to see value in linking accounts. Report this as an order effect; do not claim independent measures.
 - Consent A/B versions are randomly assigned per session. With 20 participants, each may have fewer or more than 10; record actual allocation.
-- Different remote devices maintain separate browser-local records unless a tested server collector is added.
+- Records are uploaded automatically to the research team's storage, with the browser's own copy as a backup. A participant who loses connection and closes the browser before it returns may leave events only on their device (use the fallback). A study code is a pseudonym, not proof of identity: someone with a link could submit as that code, so cross-check the export against the tracker.
 - Sample is small and likely nonrepresentative. Use findings to prioritize what to test next, not to make population-level claims.
 
 ## 9. Deployment checklist for the project owner
@@ -113,7 +115,7 @@ Use `Results tracker` to enter **verified data from actual exports**; the sheet 
 - [ ] Confirm participant `p=02` does not inherit `p=01`'s answers.
 - [ ] Confirm #19 → #10 → #18 appears correctly.
 - [ ] Confirm all three choices, variants, skips and completion produce exports.
-- [ ] Decide **moderated/browser-local exports** vs. **async/server-side collection**, and test that strategy end to end.
+- [ ] Central collection is configured: Upstash storage and `EXPORT_TOKEN` exist in Vercel, and the P999 end-to-end test passes on the live site.
 - [ ] Replace `Setup!B3` in the tracker with the **real deployed origin**, then copy links to each runner.
 - [ ] Freeze the study build and script until all 20 sessions finish. Log any bug fix during testing.
 

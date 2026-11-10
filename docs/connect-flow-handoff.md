@@ -21,6 +21,7 @@ One participant session is one continuous product experience with three separate
 - Both paths end in the existing Overview.
 - **Participant links** `/link-test?p=NN`: one session per participant code, with researcher restart and a participant end page (`&finish=1`) for downloading their own study file.
 - Session IDs, A/B assignment, the browser-local event log, and researcher JSON/CSV export (events and per-session summary, with the participant code).
+- **Automatic central collection** (§13): Vercel Functions `/api/study` (ingest) and `/api/study-export` (token-protected export), backed by Upstash Redis, with the local log as backup.
 - Static-hosting config for Vercel (`vercel.json`) and Netlify (`netlify.toml`), **not deployed**; see §11.
 - `output/playwright/connect-flow/verify.mjs`: 402 checks.
 
@@ -212,9 +213,10 @@ Schema: `{ sessionId, variant, event, timestamp (ISO, UTC), step?, metadata? }`.
    - **Once deployed:** open `https://<site>/link-test?p=01`.
    - Reloading keeps that participant’s progress. A different code in the same tab starts fresh.
 3. **Task prompt (suggested):** “Get started with Nudge and set it up however you like.” The participant goes through “Before we begin…”, #19, #10 and the connection step to the Overview; the moderator can continue with the decision tasks.
-4. **Collect results:** results stay in the browser where the study ran; nothing is sent anywhere.
-   - **On a researcher or team computer:** after the participant agrees, open `/?researcher=1` and download *JSON*, *Events CSV* or *Summary CSV*, for this session or all sessions on the device.
-   - **On the participant’s own computer:** after the session, have them open `/link-test?p=01&finish=1` in the **same browser**, click **Download study file** and send you the file (`nudge-study-01-<date>.json`). It holds only their own session and has no names, passwords, bank details or search terms. They must not use a private window that they close before downloading.
+4. **Collect results:** uploads are automatic (§13). Download everything from the central export: the researcher panel’s *Central records*, or `node scripts/study-export.mjs`. Nothing is needed from participants.
+   - **Fallback, only for a session missing centrally:** have the participant open `/link-test?p=01&finish=1` in the **same browser**.
+     - The page retries the upload. If it says “already saved”, nothing more is needed.
+     - Otherwise they click **Download study file** and send it to you (`nudge-study-01-<date>.json`). It holds only their own session and has no names, passwords, bank details or search terms.
 5. **Redo a participant:** open `/link-test?p=01&researcher=1` and click **Restart participant 01**. The previous session stays in the exports, marked `restarted`.
 6. **Combine files:** each file’s `sessions[].summary` carries `participantId`. Use each code’s session without a `closedReason`.
 
@@ -250,7 +252,12 @@ Schema: `{ sessionId, variant, event, timestamp (ISO, UTC), step?, metadata? }`.
 - **#19 and #10 are exploratory:** one stated preference each per participant. With about 16–20 participants the results are descriptive.
 - **Order:** the left/right orders come from two different hashes of the session ID. Each is roughly balanced but cannot be set by the researcher.
 - **Order effects:** #19 and #10 come before #18 by design, so they may prime it; for example, a combined view or automation implies connected accounts. Interpret #18 with that in mind.
-- **No remote collection:** there is no backend or telemetry. Results reach the researcher only by export on the device used, or the participant’s own download from the end page. A participant who clears site data, or closes a private window before downloading, loses the results.
+- **Central collection is best effort per event:**
+  - Every event is kept locally first and uploaded after each step, with retries.
+  - Events can be lost only if a participant goes offline and then clears site data or closes a private window before reconnecting.
+  - The page-exit beacon is best effort.
+  - A gap shows as `missingEvents` in the export.
+- **Codes are pseudonyms, not identity:** anyone with a link can submit as that code. Cross-check the export against the tracker.
 - **Same device, same code:** reopening a code on the same device resumes its session, including a completed one. Use **Restart participant NN** to run that code again. On a different device, the same code starts a separate session, because devices don’t share storage.
 - **The researcher panel on a deployed site:** anyone can open `?researcher=1`. It only shows data stored in that same browser, so it never exposes another device’s results.
 - **Declining ends the #18 opportunity:** in study mode, *Not now* goes to the sample-data path; the participant cannot return to Connect without a new session.
@@ -321,3 +328,59 @@ node output/playwright/connect-flow/verify.mjs [baseURL]   # 402 checks; writes 
 - The Overview, Card decision, Compare, Review, Completion and `src/model.ts`.
 - Consent A/B content and CTA position.
 - The order of operations in the consent CTA handler (primary event first).
+
+## 13. Central collection (automatic upload and protected export)
+
+**Data flow:**
+1. `record()` (study.ts) writes each event to `localStorage` first, with a per-session sequence number.
+2. `sync.ts` then uploads the session’s unacknowledged events to `POST /api/study`. It does this after each step (batched after 400 ms), on load, on reconnect, with backoff retries (1 s → 60 s), and by `sendBeacon` when the tab is hidden or closed.
+3. The server stores each event once by sequence number in Upstash Redis. Retries, beacons and late or out-of-order requests can only add missing events; they never duplicate or overwrite anything.
+
+**What uploads:**
+- Production builds only; the dev server never uploads.
+- Only sessions started or resumed on the site after this release. Old local logs are never backfilled.
+- Only participant codes 01–20 and 999. Internal (`?experiment=linking`) and other codes stay local.
+
+**Stored fields (allowlist, `api/_lib/validate.js`):**
+- **Session:** `participantId`, `sessionId`, `variant`, `assignment`, `startedAt`, and if replaced `closedAt` and `closedReason`. The server adds `syncedAt`.
+- **Event:** `seq`, `event` (allowlisted names in `study-core.js`), `timestamp`, `step`, and `metadata` limited to the keys the study already uses, as short tokens, numbers or booleans.
+- **Anything else rejects the whole request (422):** unknown fields, events or metadata keys, free text, wrong codes, more than 100 events or 32 KB per request.
+- **Never stored:** names, IP addresses, institutions, search text, balances, credentials or browser state. The client address is used only as a hashed rate-limit counter that expires within 10 minutes.
+
+**Protection:**
+- **Rate limits:** 120 uploads per minute per client, and 60 per minute per session.
+- **Ownership:** a session ID can never be claimed by a second code (409).
+- **Write-once fields:** identity fields and the closure are write-once.
+- **Capacity:** at most 5,000 sessions.
+- **Separate data per environment:** keys are namespaced by `VERCEL_ENV`, so preview tests never mix with production data.
+- **No public reads:** nothing is publicly readable.
+
+**Export (`GET /api/study-export`):**
+- **Authorization:** `Authorization: Bearer <EXPORT_TOKEN>` on every request. A token in the URL is refused, and 10 wrong tokens per client lock it out for 10 minutes.
+- **Formats:** `?format=json|summary-csv|events-csv`, the same formats as the in-app exports.
+- **Scope:** `?scope=study` (codes 01–20 only) or `all` (includes 999, flagged `testSession`).
+- **Caching:** responses are never cached.
+- **Three ways to use it:**
+  1. The researcher panel’s *Central records* section, where the token is typed per use and kept in memory only.
+  2. `node scripts/study-export.mjs https://nudge-study.vercel.app [--scope=all]`, with the token from `EXPORT_TOKEN` or `~/.config/nudge-study/export-token`; it is never printed.
+  3. Any HTTP client that sends the header.
+
+**Configuration (Vercel project `nudge-study`):**
+- **Storage:** Upstash for Redis from Vercel Marketplace (free plan), connected to Production and Preview. It injects `KV_REST_API_URL` and `KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_URL` and `_TOKEN`).
+- **Export secret:** `EXPORT_TOKEN` (24+ random characters, marked Sensitive) for Production and Preview. Never prefix it with `VITE_`, and never commit it.
+- **Without these,** the endpoints answer 503; the app keeps recording locally and retries.
+
+**QA data:**
+- P999 sessions are stored but flagged `testSession` and left out by `scope=study`; leave them in place.
+- **To delete them anyway:**
+  1. Export `scope=all` first, as a backup.
+  2. In the Upstash console, for each ID in `SMEMBERS nudge:study:v1:production:participant:999`, run `DEL …:session:<id>`, `DEL …:events:<id>` and `SREM …:sessions <id>`.
+  3. Then run `DEL …:participant:999`.
+
+  Never run `FLUSHDB`.
+
+**Tests:**
+- **Local:** `output/playwright/connect-flow/central.mjs`.
+  - It runs the real function code against an in-memory Upstash emulator, plus the production build in Chrome with `/api/*` routed to it.
+  - Setup: `npm run build && npx vite preview --port 4176`, then `node output/playwright/connect-flow/central.mjs`.
+- **Live:** `output/playwright/connect-flow/central-live.mjs <url>`. It uses P999 only on production.

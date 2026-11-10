@@ -1,3 +1,36 @@
+# Central study collection · November 10, 2026 (branch `feat/central-collection`)
+
+- **What it does:**
+  - Every event is written locally first, then `src/connect/sync.ts` uploads it (production builds only) to `POST /api/study`, a Vercel Function backed by Upstash Redis through its REST API, with no SDK.
+  - The token-protected `GET /api/study-export` returns JSON, Summary CSV or Events CSV in the in-app formats.
+  - `src/connect/study-core.js` holds the event allowlist and the summary logic, shared by the app and the server.
+  - Participant UI, choices, consent A/B and calculations are unchanged.
+  - The end page says “already saved” once uploaded, and keeps the download as a fallback.
+  - The researcher panel separates *This device* from *Central records*.
+- **Local tests:**
+  - `npm run typecheck`, `npm run build`: passed.
+  - `verify.mjs`: **402** (dev server; uploads off there). `stash@{0}` suite: **325/325**.
+  - `central.mjs`: **52 checks**. They run the real function code against an in-memory Upstash emulator, then the production build in Chrome with `/api/*` routed to it.
+  - **API checks:** idempotency, out-of-order and stale replays, write-once identity and closure, a session claimed by another code (409), 17 invalid payloads (422), malformed JSON (400), oversize (413), method (405), rate limit (429), storage outage (503), environment namespacing, no IP storage, and export auth (401, token in URL 400, lockout 429, not configured 503).
+  - **Export checks:** formats, scope and no-store.
+  - **Browser scenarios:**
+    - no backfill;
+    - a new session;
+    - #19, #10 and the #18 funnel;
+    - exact central copy;
+    - refresh;
+    - offline then resync;
+    - late replays;
+    - end page saved state and download;
+    - restart closure;
+    - abandonment;
+    - exit beacon;
+    - two devices and codes;
+    - internal and non-study codes never sent;
+    - collector down: journey still completes and the end page recovers;
+    - QA exclusion.
+- **Not yet done:** live testing against real Upstash, which needs the Vercel storage and `EXPORT_TOKEN` configured; `central-live.mjs` is ready for it.
+
 # Study readiness audit · November 10, 2026
 
 Branch `feat/connect-integration` (upstream is `origin/feat/authorization-study`: push only with an explicit target).
