@@ -4,6 +4,9 @@
 /* Study sessions only: the header's demo label is hidden from the entry until the reveal (research consent covers it). */
 .app:has([data-study-prereveal]) .topbar .demo-tag { display: none; }
 .link-page { --link-card-width: 680px; --link-card-height: 700px; display: flex; justify-content: center; padding: var(--space-2) 0 var(--space-8); }
+/* Fixed-height steps keep below the card only the room its 100px budget leaves (up to 32px), so the page never
+   scrolls. Otherwise a classic scrollbar appears, and the dialog's scroll lock removes it and shifts the page. */
+.link-page:has(> .link-card:not(.link-card-wide)) { padding-bottom: clamp(0px, 100dvh - 100px - var(--link-card-height), var(--space-8)); }
 .link-page .link-card-wide { --link-card-width: 760px; }
 /* The intro is sized by its content; every other step keeps the fixed height (consent CTA parity). */
 .link-page .link-card.link-card-wide { height: auto; }
@@ -23,6 +26,13 @@
 .link-page .link-subtitle { font-size: var(--font-title); font-weight: 550; line-height: var(--line-heading); letter-spacing: var(--tracking-snug); }
 .link-page .link-caption { margin-bottom: calc(-1 * var(--space-1)); font-size: var(--font-eyebrow); font-weight: 550; letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--color-text-secondary); }
 .link-page .link-icon { width: var(--icon-small); height: var(--icon-small); flex: none; color: var(--color-text-secondary); }
+/* Institution logo: the local brand mark on a white circle (IconCircle sizes), or the category icon as fallback. */
+.link-page .institution-logo { display: grid; place-items: center; flex: none; width: var(--icon-circle-xsmall); height: var(--icon-circle-xsmall); border: 1px solid var(--entry-rule); border-radius: 50%; background: var(--color-surface); color: var(--color-text-secondary); }
+.link-page .institution-logo img { width: var(--icon-medium); height: var(--icon-medium); }
+.link-page .institution-logo svg { width: var(--icon-small); height: var(--icon-small); }
+.link-page .institution-logo-medium { width: var(--icon-circle-medium); height: var(--icon-circle-medium); }
+.link-page .institution-logo-medium img { width: var(--icon-large); height: var(--icon-large); }
+.link-page .institution-logo-medium svg { width: var(--icon-medium); height: var(--icon-medium); }
 .link-page .link-tag { align-self: flex-start; padding: 2px var(--space-2); border-radius: var(--space-1); background: var(--entry-lavender); color: var(--entry-violet-hover); font-size: var(--font-caption); font-weight: 550; line-height: var(--line-relaxed); }
 
 /* Step indicator, in the card header */
@@ -91,6 +101,7 @@
 /* Consent: a compact summary in both variants, details on request. */
 /* Data Access: a quieter title with the institution in violet, and one spacing rhythm for its sections. */
 .link-page .link-consent { display: flex; flex-direction: column; }
+.link-page .consent-head { display: flex; align-items: center; gap: var(--space-3); }
 .link-page .consent-title { font-size: var(--font-summary); }
 .link-page .link-title-accent { color: var(--entry-violet); font-weight: var(--weight-semibold); }
 .link-page .link-consent .link-lede { margin-top: var(--space-3); }
@@ -157,9 +168,16 @@
 .research-dialog .research-warning { color: var(--color-deadline-text); font-size: var(--font-small); }
 @media (max-width: 600px) { .research-dialog .research-summary { grid-template-columns: minmax(0, 1fr); } }
 
-/* PROPOSED authorization transition (preview: ?handoff=transition). Nonfunctional; no inputs. */
-.link-page .handoff-transition .handoff-progress { width: 100%; height: 6px; border-radius: 999px; background: var(--entry-rule); overflow: hidden; }
-.link-page .handoff-transition .handoff-progress span { display: block; height: 100%; background: var(--color-primary); transform-origin: left; animation: handoff-fill 2.2s linear forwards; }
-@keyframes handoff-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.link-page .handoff-steps { display: flex; flex-direction: column; gap: var(--space-2); padding-left: var(--space-5); list-style: disc; color: var(--color-text-secondary); }
-@media (prefers-reduced-motion: reduce) { .link-page .handoff-transition .handoff-progress span { animation: none; transform: none; } }
+/* Authorization handoff dialog: a user-controlled step between the consent CTA and the reveal. */
+.link-page .handoff-dialog { width: min(520px, calc(100% - 32px)); gap: var(--space-4); }
+.link-page .handoff-dialog h2 { font-size: var(--font-summary); font-weight: var(--weight-medium); line-height: var(--line-heading); }
+.link-page .handoff-dialog h2:focus { outline: none; }
+.link-page .handoff-dialog .link-phase { font-size: var(--font-small); color: var(--color-text-secondary); }
+/* Nudge → the chosen institution: the institution's mark and name carry the dialog. */
+.link-page .handoff-parties { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding-bottom: var(--space-1); }
+.link-page .handoff-party { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: var(--weight-bold); letter-spacing: var(--tracking-tighter); }
+.link-page .handoff-party-institution { font-size: var(--font-label); font-weight: var(--weight-semibold); letter-spacing: normal; }
+.link-page .handoff-parties-arrow { flex: none; color: var(--color-text-secondary); }
+.link-page .handoff-dialog-lead { line-height: 1.5; color: var(--color-text-secondary); }
+.link-page .handoff-dialog-privacy { font-size: var(--font-small); line-height: var(--line-relaxed); color: var(--color-text-secondary); }
+.link-page .handoff-dialog .dialog-actions { justify-content: flex-end; border-top-color: var(--entry-rule); }

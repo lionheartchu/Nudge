@@ -1,11 +1,20 @@
 import type { ReactNode } from 'react';
 import { ArrowLeft, Bank, ChartLineUp, Check, CreditCard, PiggyBank } from '@phosphor-icons/react';
-import type { AccountType, InstitutionCategory } from './fixtures';
+import type { AccountType, Institution, InstitutionCategory } from './fixtures';
 import type { LinkStep } from './state';
 
-// Plain category icons, as in Overview. No institution logos.
+// Plain category icons, as in Overview; also the fallback for an institution without a logo.
 export const categoryIcons: Record<InstitutionCategory, typeof Bank> = { bank: Bank, card: CreditCard, investment: ChartLineUp };
 export const accountIcons: Record<AccountType, typeof Bank> = { checking: Bank, savings: PiggyBank, credit: CreditCard, investments: ChartLineUp };
+
+// The institution's local brand mark on a white circle (IconCircle xsmall or medium), or its category icon.
+// Decorative: the institution's name is always shown next to it.
+export function InstitutionLogo({ institution, size = 'xsmall' }: { institution?: Institution; size?: 'xsmall' | 'medium' }) {
+  const Icon = categoryIcons[institution?.categories[0] ?? 'bank'];
+  return <span className={`institution-logo institution-logo-${size}`} aria-hidden="true">
+    {institution?.logo ? <img src={institution.logo} alt="" /> : <Icon />}
+  </span>;
+}
 
 const connectSteps: { id: LinkStep; label: string }[] = [
   { id: 'providers', label: 'Institution' }, { id: 'consent', label: 'Data access' }, { id: 'handoff', label: 'Sign in' },
@@ -32,7 +41,7 @@ export function Steps({ current }: { current: LinkStep }) {
 // fixed minimum height, so the footer (and the consent CTA in both variants) sits in the same place;
 // when content runs longer, the footer sticks to the bottom of the window.
 export function FlowCard({ step, onBack, note, actions, wide = false, children, ...data }: {
-  step?: LinkStep; onBack?: () => void; note?: ReactNode; actions: ReactNode; wide?: boolean; children: ReactNode;
+  step?: LinkStep; onBack?: () => void; note?: ReactNode; actions?: ReactNode; wide?: boolean; children: ReactNode;
   'data-variant'?: string; 'data-session'?: string;
 }) {
   return <div className={wide ? 'link-card link-card-wide' : 'link-card'} {...data}>
@@ -41,9 +50,9 @@ export function FlowCard({ step, onBack, note, actions, wide = false, children, 
       {step && <Steps current={step} />}
     </div>
     <div className="link-card-body">{children}</div>
-    <div className="link-card-foot">
+    {(note || actions) && <div className="link-card-foot">
       {note && <p className="link-card-note" aria-live="polite">{note}</p>}
       <div className="link-card-actions">{actions}</div>
-    </div>
+    </div>}
   </div>;
 }

@@ -2,7 +2,10 @@
 // Selections survive Back, Not now and the reveal; Reset demo returns everything to `initialLink`.
 import { defaultDemoAccounts, demoAccounts } from './fixtures';
 
-export type LinkStep = 'intro' | 'providers' | 'consent' | 'handoff' | 'accounts' | 'review' | 'views';
+// Study sessions start with a short `preface`, then two preference choices, #19 `views` and #10 `support`,
+// before the Connect intro.
+export type LinkStep = 'preface' | 'views' | 'support' | 'intro' | 'providers' | 'consent' | 'handoff' | 'accounts' | 'review';
+const choiceSteps: LinkStep[] = ['preface', 'views', 'support'];
 
 export interface LinkState {
   step: LinkStep | null; // null: the Connect entry (or the existing demo path) is showing
@@ -33,7 +36,9 @@ export function linkReducer(state: LinkState, action: LinkAction): LinkState {
       if (step === 'consent' && state.providers.length === 0) return state;
       // The handoff opens only through the consent CTA; demo setup only after the reveal.
       if (step === 'handoff' && !state.revealed) return state;
-      if ((step === 'accounts' || step === 'review' || step === 'views') && !state.revealed) return state;
+      if ((step === 'accounts' || step === 'review') && !state.revealed) return state;
+      // The preface and preference choices only move forward: Get started → preface → #19 → #10 → the Connect intro.
+      if (choiceSteps.includes(step) && state.step !== null && !(choiceSteps.indexOf(state.step) >= 0 && choiceSteps.indexOf(state.step) < choiceSteps.indexOf(step))) return state;
       if (step === 'accounts' && state.demoAccounts === null) return { ...state, step, demoAccounts: defaultDemoAccounts() };
       return { ...state, step };
     }

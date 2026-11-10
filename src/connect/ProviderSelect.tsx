@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { ArrowRight, MagnifyingGlass } from '@phosphor-icons/react';
 import { categoryLabels, findInstitutions, institutionsById } from './fixtures';
-import { categoryIcons, FlowCard } from './parts';
+import { FlowCard, InstitutionLogo } from './parts';
 
 // Focused institution picker: search, a few popular choices, one institution per connection.
 export function ProviderSelect({ selected, onSelect, onBack, onNotNow, onContinue }: {
@@ -31,10 +31,9 @@ export function ProviderSelect({ selected, onSelect, onBack, onNotNow, onContinu
     </p>
     {results.length ? <div className="provider-list" role="radiogroup" aria-labelledby="provider-caption">
       {results.map(institution => {
-        const Icon = categoryIcons[institution.categories[0]];
         const on = institution.id === selected;
         return <label key={institution.id} className={on ? 'provider is-selected' : 'provider'}>
-          <Icon className="link-icon" aria-hidden />
+          <InstitutionLogo institution={institution} />
           <span className="provider-text"><strong id={`provider-${institution.id}`}>{institution.name}</strong><span id={`provider-${institution.id}-kind`}>{institution.categories.map(c => categoryLabels[c]).join(' · ')}</span></span>
           <input type="radio" name="institution" checked={on} aria-labelledby={`provider-${institution.id}`} aria-describedby={`provider-${institution.id}-kind`} onChange={() => onSelect(institution.id)} />
         </label>;

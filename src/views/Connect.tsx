@@ -2,16 +2,23 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { ArrowRight, Bank, CheckCircle, CreditCard, Receipt, Wallet } from '@phosphor-icons/react';
 import { LINKED_TOTAL, type Action, type State } from '../flow';
 import { T } from '../components/Tip';
-import { ConnectFlow } from '../connect/ConnectFlow';
+import { ConnectFlow, nextJourneyStep } from '../connect/ConnectFlow';
 import { record, study } from '../connect/study';
 import '../styles/connect.css';
 
-// `plain` is the study-session wording before the participant decides: no sample names or sample-figure definitions.
-const sources: { icon: typeof Bank; name: string; term?: 'history'; note: ReactNode; plain: [string, string] }[] = [
-  { icon: Bank, name: 'Chase checking', note: <><T id="checking">Checking balance</T> and recent activity</>, plain: ['Checking', 'Balance and recent activity'] },
-  { icon: CreditCard, name: 'Chase credit card', note: <><T id="statement">Statement balance</T> and <T id="due">due date</T></>, plain: ['Credit card', 'Statement balance and due date'] },
-  { icon: Receipt, name: 'Transaction history', term: 'history', note: 'Recurring bills and spending patterns', plain: ['Transaction history', 'Recurring bills and spending patterns'] },
-  { icon: Wallet, name: 'Payroll deposits', note: <><T id="payroll">Deposit history</T> and expected <T id="payday">payday</T></>, plain: ['Payroll deposits', 'Deposit history and expected payday'] },
+const sources: { icon: typeof Bank; name: string; term?: 'history'; note: ReactNode }[] = [
+  { icon: Bank, name: 'Chase checking', note: <><T id="checking">Checking balance</T> and recent activity</> },
+  { icon: CreditCard, name: 'Chase credit card', note: <><T id="statement">Statement balance</T> and <T id="due">due date</T></> },
+  { icon: Receipt, name: 'Transaction history', term: 'history', note: 'Recurring bills and spending patterns' },
+  { icon: Wallet, name: 'Payroll deposits', note: <><T id="payroll">Deposit history</T> and expected <T id="payday">payday</T></> },
+];
+// Study welcome: the kinds of information Nudge works with, as plain categories. No sample names, and no
+// "together" framing, so it doesn't favor a combined view before #19 asks.
+const studySources: { icon: typeof Bank; name: string; note: string }[] = [
+  { icon: Bank, name: 'Checking accounts', note: 'Balances and activity' },
+  { icon: CreditCard, name: 'Credit cards', note: 'Statements and due dates' },
+  { icon: Receipt, name: 'Bills', note: 'Upcoming expenses' },
+  { icon: Wallet, name: 'Paychecks', note: 'Income timing' },
 ];
 
 export function Connect({ state, dispatch }: { state: State; dispatch: (a: Action) => void }) {
@@ -38,8 +45,9 @@ export function Connect({ state, dispatch }: { state: State; dispatch: (a: Actio
   if (stage === 'welcome' && link.step) return <ConnectFlow link={link} dispatch={dispatch} />;
   const connecting = stage === 'connecting';
   const done = stage === 'connected';
-  // Study sessions: before the participant decides, the entry reads like the product (no demo, sample or
-  // prototype wording). Choosing to explore without connecting then says plainly that the data is fictional.
+  // Study sessions: the entry is a plain welcome. Get started leads to #19, then #10, then #18 (the Connect
+  // intro); nothing here asks to connect or uses demo, sample or prototype wording. Declining later returns
+  // here to say plainly that the data is fictional.
   const studying = study().active;
   const neutral = studying && stage === 'welcome';
   return <section className="center-stage connect-stage" data-study-prereveal={neutral || undefined}>
@@ -52,9 +60,14 @@ export function Connect({ state, dispatch }: { state: State; dispatch: (a: Actio
           : <><span className="headline-line">Understand</span>{' '}<span className="headline-line">your money</span>{' '}<span className="headline-line headline-accent">while you decide</span></>}</h1>
         <p className="lede">{done
           ? 'Next, Nudge checks how upcoming bills and payday affect a card payment.'
-          : 'See your accounts together, notice what’s coming up, and compare your choices before you pay.'}</p>
+          : neutral
+            ? 'Know what’s coming up before payday, and how a card payment fits in.'
+            : 'See your accounts together, notice what’s coming up, and compare your choices before you pay.'}</p>
         <div className="connect-action">
-          {!connecting && !done && <div className="connect-choices">
+          {neutral && <div className="connect-choices">
+            <button ref={connectButton} type="button" className="btn btn-primary btn-large" onClick={() => { record('get_started_selected', 'entry'); dispatch({ type: 'link', action: nextJourneyStep() }); }}>Get started <ArrowRight size={20} aria-hidden /></button>
+          </div>}
+          {!neutral && !connecting && !done && <div className="connect-choices">
             <button ref={connectButton} type="button" className="btn btn-primary btn-large" onClick={() => { record('connect_option_selected', 'entry'); dispatch({ type: 'link', action: { type: 'start' } }); }}>Connect your accounts <ArrowRight size={20} aria-hidden /></button>
             {/* The existing demo path, unchanged from here on. */}
             <button type="button" className="btn btn-secondary btn-large" onClick={() => { record('demo_option_selected', 'entry'); dispatch({ type: 'connect' }); }}>{studying ? 'Explore without connecting' : 'Explore with demo data'}</button>
@@ -68,8 +81,20 @@ export function Connect({ state, dispatch }: { state: State; dispatch: (a: Actio
       </div>
       <div className="connect-context">
         <img className="connect-art" src="/assets/nudge-hero-b.png" width="1448" height="1086" alt="" aria-hidden="true" />
-        <div className="connect-sources">
-          <h2 className="h-small">{neutral ? 'What Nudge brings together' : 'What the demo brings together'}</h2>
+        {neutral && <div className="connect-sources">
+          <h2 className="h-small" id="works-with">What Nudge works with</h2>
+          <ul className="source-list" aria-labelledby="works-with">
+            {studySources.map(source => {
+              const Icon = source.icon;
+              return <li key={source.name} className="source">
+                <span className="source-icon"><Icon size={24} aria-hidden /></span>
+                <span className="source-text"><strong>{source.name}</strong><span>{source.note}</span></span>
+              </li>;
+            })}
+          </ul>
+        </div>}
+        {!neutral && <div className="connect-sources">
+          <h2 className="h-small">What the demo brings together</h2>
           <ul className="source-list" aria-label="Financial sources">
             {sources.map((source, index) => {
               const Icon = source.icon;
@@ -77,15 +102,13 @@ export function Connect({ state, dispatch }: { state: State; dispatch: (a: Actio
               const active = connecting && index === linked;
               return <li key={source.name} className={ready ? 'source ready' : active ? 'source active' : 'source'}>
                 <span className="source-icon"><Icon size={24} aria-hidden /></span>
-                <span className="source-text">{neutral
-                  ? <><strong>{source.plain[0]}</strong><span>{source.plain[1]}</span></>
-                  : <><strong>{source.term ? <T id={source.term}>{source.name}</T> : source.name}</strong><span>{source.note}</span></>}</span>
+                <span className="source-text"><strong>{source.term ? <T id={source.term}>{source.name}</T> : source.name}</strong><span>{source.note}</span></span>
                 <span className="source-state" aria-live="polite">{ready ? <><CheckCircle size={20} weight="fill" aria-hidden /><span className="sr-only">{studying ? 'Ready' : 'Connected'}</span></> : active ? (studying ? 'Loading…' : 'Connecting…') : ''}</span>
               </li>;
             })}
           </ul>
-          {!neutral && <p className="learn-tip"><span className="tm tm-sample">Dotted terms</span> open explanations.</p>}
-        </div>
+          <p className="learn-tip"><span className="tm tm-sample">Dotted terms</span> open explanations.</p>
+        </div>}
       </div>
     </div>
   </section>;

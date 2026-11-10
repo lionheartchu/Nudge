@@ -9,20 +9,24 @@ export interface Institution {
   categories: InstitutionCategory[];
   aliases?: string[]; // extra search terms
   popular?: boolean; // shown before the user searches
+  logo?: string; // local brand mark (public/assets/institutions/); without one, the category icon stands in
 }
 
 // Alphabetical. The picker shows only the `popular` five until the user searches.
+// Logos are monochrome Simple Icons marks (CC0, v16.37.0) in each brand's listed color, stored locally and shown
+// only to identify the institution; they imply no partnership or integration. Simple Icons has no mark for
+// Capital One, Charles Schwab, Citi, Fidelity or PNC, so those keep the generic icon.
 export const institutions: Institution[] = [
-  { id: 'american-express', name: 'American Express', categories: ['card'], aliases: ['Amex'], popular: true },
-  { id: 'bank-of-america', name: 'Bank of America', categories: ['bank', 'card'], aliases: ['BofA', 'BoA'], popular: true },
+  { id: 'american-express', name: 'American Express', categories: ['card'], aliases: ['Amex'], popular: true, logo: '/assets/institutions/american-express.svg' },
+  { id: 'bank-of-america', name: 'Bank of America', categories: ['bank', 'card'], aliases: ['BofA', 'BoA'], popular: true, logo: '/assets/institutions/bank-of-america.svg' },
   { id: 'capital-one', name: 'Capital One', categories: ['bank', 'card'], popular: true },
   { id: 'charles-schwab', name: 'Charles Schwab', categories: ['investment', 'bank'], aliases: ['Schwab'] },
-  { id: 'chase', name: 'Chase', categories: ['bank', 'card'], aliases: ['JPMorgan'], popular: true },
+  { id: 'chase', name: 'Chase', categories: ['bank', 'card'], aliases: ['JPMorgan'], popular: true, logo: '/assets/institutions/chase.svg' },
   { id: 'citi', name: 'Citi', categories: ['bank', 'card'], aliases: ['Citibank'] },
-  { id: 'discover', name: 'Discover', categories: ['card', 'bank'] },
+  { id: 'discover', name: 'Discover', categories: ['card', 'bank'], logo: '/assets/institutions/discover.svg' },
   { id: 'fidelity', name: 'Fidelity', categories: ['investment'] },
   { id: 'pnc', name: 'PNC', categories: ['bank', 'card'] },
-  { id: 'wells-fargo', name: 'Wells Fargo', categories: ['bank', 'card'], popular: true },
+  { id: 'wells-fargo', name: 'Wells Fargo', categories: ['bank', 'card'], popular: true, logo: '/assets/institutions/wells-fargo.svg' },
 ];
 
 export const categoryLabels: Record<InstitutionCategory, string> = { bank: 'Banking', card: 'Credit cards', investment: 'Investments' };
@@ -57,17 +61,15 @@ export const dataAccess: { id: DataAccessId; title: string; detail: string; why:
 ];
 
 export const accessPurpose = 'Nudge would use this to show how a card payment affects the cash you’ll have before payday.';
-export const whyNeeded = 'Nudge’s main job is to show how a card payment affects the cash you’ll have before payday. That takes your balances, upcoming bills and card statement in one place. Without access, you can still explore Nudge.';
+export const whyNeeded = 'Without access, you can still explore Nudge.';
 // Planned permissions and controls, stated in both variants.
 export const plannedPermissions = 'Planned: view-only access. Nudge wouldn’t move money or make payments, and you could disconnect at any time.';
 
-// Variant B only: the same plan, explained. Conditional mood throughout: nothing here is built.
-export const plannedControls = (institution: string): { title: string; body: string }[] => [
-  { title: `You’d sign in with ${institution}, not Nudge`, body: 'Nudge isn’t designed to see your password.' },
-  { title: 'You’d choose what’s shared', body: 'Pick the accounts to include and see what Nudge receives.' },
-  { title: 'You could turn it off', body: 'Disconnecting would stop Nudge’s access at any time.' },
+// Variant B only: how access would work. Conditional mood throughout: nothing here is built.
+export const plannedControls: { title: string; body: string }[] = [
+  { title: 'Bank sign-in', body: 'You would sign in with your bank, not Nudge.' },
+  { title: 'Your choice', body: 'You would choose which accounts to share and could later disconnect.' },
 ];
-export const plannedNote = 'These describe how Nudge plans to handle a future connection.';
 
 // Fictional display fixtures, shown only after the prototype reveal. Stable IDs; no balances.
 // `scenario` accounts are the ones the existing card-payment scenario calculates with, so they stay included.

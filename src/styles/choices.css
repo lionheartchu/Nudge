@@ -1,0 +1,137 @@
+/* #19 and #10: two equal selectable cards before account connection. Connect tokens only; no new colors. */
+.link-page .choice-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); margin-top: var(--space-3); }
+.link-page .choice-option { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--space-4) var(--space-3); padding: var(--space-3) var(--space-3) var(--space-5); border: 1px solid var(--entry-rule); border-radius: var(--radius-workspace); background: var(--color-surface); cursor: pointer; transition: border-color var(--duration-control), background var(--duration-control), box-shadow var(--duration-control); }
+.link-page .choice-option:hover { border-color: var(--entry-violet); }
+.link-page .choice-option.is-selected { border-color: var(--entry-violet); background: var(--entry-selection); box-shadow: inset 0 0 0 1px var(--entry-violet); }
+.link-page .choice-option:has(input:focus-visible) { outline: 2px solid var(--entry-violet); outline-offset: 2px; }
+.link-page .choice-option input { width: var(--icon-small); height: var(--icon-small); margin: 2px var(--space-2) 0 0; accent-color: var(--entry-violet); cursor: pointer; }
+.link-page .choice-option input:focus-visible { outline: none; }
+.link-page .choice-text { display: flex; flex-direction: column; gap: var(--space-1); padding-left: var(--space-2); }
+.link-page .choice-text strong { font-size: var(--font-label); font-weight: 550; line-height: var(--line-heading); }
+.link-page .choice-text > span { line-height: 1.5; color: var(--color-text-secondary); }
+
+/* “Before we begin…”: a small stage with two cards (the two choices ahead) gently settling around the Nudge fold,
+   on a folded dashed path. Decorative, looping, no progress meaning; still under reduced motion. */
+.link-page .preface-art { position: relative; display: flex; align-items: center; justify-content: center; gap: var(--space-5); height: 132px; margin-bottom: var(--space-2); overflow: hidden; border-radius: var(--radius-workspace); background: color-mix(in srgb, var(--entry-lavender) 45%, var(--entry-panel)); }
+.link-page .preface-path { position: absolute; left: 50%; top: 50%; width: 280px; height: 72px; overflow: visible; transform: translate(-50%, -50%); }
+.link-page .preface-path path { fill: none; stroke: var(--entry-violet); stroke-opacity: .35; stroke-width: 1.5; stroke-dasharray: 3 5; vector-effect: non-scaling-stroke; }
+.link-page .preface-card { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 6px; width: 96px; height: 64px; padding: 0 var(--space-3); border: 1px solid var(--color-surface); border-radius: 12px; box-shadow: var(--shadow-soft); animation: 3.6s ease-in-out infinite alternate both; }
+.link-page .preface-card i, .link-page .preface-card b { display: block; height: 6px; border-radius: 3px; background: var(--color-surface); }
+.link-page .preface-card i:nth-child(2) { width: 70%; }
+.link-page .preface-card i:nth-child(3) { width: 45%; }
+.link-page .preface-card b { position: relative; width: 80%; background: color-mix(in srgb, var(--color-surface) 70%, transparent); }
+.link-page .preface-card b::after { content: ''; position: absolute; top: 50%; left: 60%; width: 12px; height: 12px; border-radius: 50%; background: var(--color-surface); transform: translate(-50%, -50%); }
+.link-page .preface-card-one { background: var(--entry-lavender); transform: rotate(-4deg); animation-name: preface-one; }
+.link-page .preface-card-two { background: var(--entry-peach); transform: rotate(4deg); animation-name: preface-two; }
+.link-page .preface-mark { position: relative; flex: none; }
+@keyframes preface-one { from { transform: translate(-10px, 6px) rotate(-10deg); } to { transform: rotate(-4deg); } }
+@keyframes preface-two { from { transform: translate(10px, -6px) rotate(10deg); } to { transform: rotate(4deg); } }
+@media (prefers-reduced-motion: reduce) { .link-page .preface-card { animation: none; } }
+
+/* Skip stays available but quiet: neutral text, the usual quiet-button hover fill and the global focus ring. */
+.link-page .choice-skip { color: var(--color-text-secondary); }
+.link-page .choice-skip:hover { color: var(--color-text); }
+
+/* The preview: a soft lavender plane of fixed height, so both cards match. */
+.link-page .choice-preview { grid-column: 1 / -1; position: relative; display: grid; place-items: center; height: 196px; padding: 26px var(--space-2) var(--space-3); border-radius: var(--radius-small); background: color-mix(in srgb, var(--entry-lavender) 45%, var(--entry-panel)); }
+.link-page .choice-example { position: absolute; top: var(--space-2); left: var(--space-3); font-size: var(--font-caption); color: var(--color-text-secondary); }
+
+/* #19 previews: the same four facts in frames of the same size, from the same parts (a lavender title bar,
+   neutral sections). Combined: one dashboard under one heading. Separate: one screen per account, switched between. */
+.link-page .vp { display: flex; align-items: stretch; width: 100%; height: 100%; font-size: var(--font-caption); line-height: 1.3; }
+.link-page .vp-window { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--entry-rule); border-radius: var(--radius-small); background: var(--color-surface); }
+.link-page .vp-bar { display: flex; align-items: center; gap: var(--space-1); padding: 4px var(--space-2); border-bottom: 1px solid var(--entry-rule); background: color-mix(in srgb, var(--entry-lavender) 55%, var(--color-surface)); font-weight: 550; white-space: nowrap; }
+.link-page .vp-bar svg { flex: none; }
+.link-page .vp-dash { flex: 1; }
+.link-page .vp-dash-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 6px; padding: 6px; }
+.link-page .vp-screens { display: flex; flex: 1; align-items: stretch; gap: 6px; }
+.link-page .vp-screen { flex: 1; min-width: 0; }
+.link-page .vp-screen-body { display: flex; flex-direction: column; gap: 6px; padding: 6px 4px; }
+.link-page .vp-section { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 6px var(--space-2); border-radius: 6px; background: var(--entry-neutral); }
+.link-page .vp-section-wide { grid-column: 1 / -1; }
+.link-page .vp-label { display: flex; align-items: center; gap: var(--space-1); font-weight: 550; }
+.link-page .vp-label svg { flex: none; color: var(--color-text-secondary); }
+.link-page .vp-figure, .link-page .vp-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: var(--space-2); color: var(--color-text-secondary); }
+.link-page .vp-figure > :last-child, .link-page .vp-row > :last-child { margin-left: auto; font-weight: 550; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--color-text); }
+.link-page .vp-figure strong { font-size: var(--font-small); font-weight: 600; }
+/* A single account screen is narrow: its upcoming item stacks, label over value, in both screens alike. */
+.link-page .vp-screen .vp-row { flex-direction: column; align-items: flex-start; }
+.link-page .vp-screen .vp-row > :last-child { margin-left: 0; }
+.link-page .vp-switch { flex: none; align-self: center; color: var(--color-text-secondary); }
+
+/* #10: the title and description sit above the preview; the preview is taller and clips its animation. */
+.link-page .choice-options-text-first .choice-preview { place-items: stretch; height: 260px; padding: 26px var(--space-2) var(--space-2); overflow: hidden; }
+
+/* #10 previews: one frame, size, type and 6 s loop for both; different inside, to show two interaction models.
+   The static styles below are the first frame, which already tells each story; the loops only add motion. */
+.link-page .sp-frame { display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: var(--space-2); border: 1px solid var(--entry-rule); border-radius: var(--radius-small); background: var(--color-surface); font-size: var(--font-caption); line-height: 1.3; }
+.link-page .sp-head { display: flex; align-items: center; justify-content: space-between; min-height: 20px; font-weight: 600; }
+.link-page .sp-head svg { flex: none; color: var(--entry-violet); }
+.link-page .sp-foot { margin-top: auto; text-align: right; color: var(--color-text-secondary); }
+
+/* Understand & decide: two options and their cash-flow effect, a dotted term with a tooltip, the trade-off. */
+.link-page .sp-option { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 4px var(--space-2); border: 1px solid var(--entry-rule); border-radius: 6px; background: var(--entry-neutral); }
+.link-page .sp-line { display: flex; justify-content: space-between; gap: var(--space-2); font-weight: 550; }
+.link-page .sp-line > span { display: inline-flex; align-items: center; gap: 6px; }
+.link-page .sp-line strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+.link-page .sp-sub { padding-left: 18px; color: var(--color-text-secondary); }
+.link-page .sp-radio { flex: none; width: 12px; height: 12px; border: 1.5px solid var(--color-icon-muted); border-radius: 50%; background: var(--color-surface); }
+.link-page .sp-term-wrap { position: relative; }
+.link-page .sp-term { border-radius: 3px; color: var(--entry-violet); text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
+.link-page .sp-term:focus-visible { outline: 2px solid var(--entry-violet); outline-offset: 1px; }
+.link-page .sp-tip { position: absolute; z-index: 1; top: calc(100% + 6px); left: 40px; right: 6px; padding: 6px var(--space-2); border-radius: 6px; background: var(--entry-ink); color: var(--color-surface); opacity: 0; pointer-events: none; }
+.link-page .sp-tip::before { content: ''; position: absolute; top: -4px; left: 22px; width: 8px; height: 8px; background: inherit; transform: rotate(45deg); }
+.link-page .sp-why { display: flex; align-items: flex-start; gap: 6px; padding: 6px var(--space-2); border-radius: 6px; background: color-mix(in srgb, var(--entry-lavender) 60%, var(--color-surface)); color: var(--color-text); }
+.link-page .sp-why svg { flex: none; margin-top: 1px; color: var(--entry-violet); }
+.link-page .sp-why strong { display: block; font-weight: 600; color: var(--entry-violet); }
+.link-page .sp-cursor { position: absolute; color: var(--color-text); opacity: 0; pointer-events: none; filter: drop-shadow(0 0 1px var(--color-surface)) drop-shadow(0 0 1px var(--color-surface)); }
+.link-page .sp-cursor-hover { right: -14px; bottom: -16px; }
+.link-page .sp-cursor-pick { left: 2px; top: 10px; }
+/* A real tooltip: hovering or focusing the term (or hovering the tooltip) shows it, whatever the loop is doing. */
+.link-page .sp-understand:has(.sp-term:hover, .sp-term:focus-visible, .sp-tip:hover) .sp-tip { animation: none; opacity: 1; }
+
+/* Automate for me: detected → rules checked → paid, with no decision in between, then the success state. */
+.link-page .sp-step { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 6px; padding: 4px var(--space-2); border: 1px solid var(--entry-rule); border-radius: 6px; background: var(--entry-neutral); }
+.link-page .sp-step > svg { margin-top: 1px; color: var(--color-text-secondary); }
+.link-page .sp-step > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.link-page .sp-step strong { font-weight: 600; }
+.link-page .sp-step > span > span { color: var(--color-text-secondary); }
+.link-page .sp-step-pay > span { grid-column: 2; grid-row: 1; }
+.link-page .sp-pay-sending { opacity: 0; }
+.link-page .sp-progress { display: block; height: 6px; margin-top: 4px; border-radius: 3px; background: var(--entry-rule); }
+.link-page .sp-progress > span { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--entry-violet); }
+.link-page .sp-arrow { align-self: center; margin-block: -3px; color: var(--entry-violet); }
+/* At rest (first frame, reduced motion): the finished run, with the payment shown as sent. */
+.link-page .sp-step-pay { border-color: color-mix(in srgb, var(--color-mint-text) 25%, transparent); background: var(--color-mint); }
+.link-page .sp-step-pay > svg, .link-page .sp-pay-sent strong, .link-page .sp-pay-sent > span { color: var(--color-mint-text); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .link-page .sp-understand .sp-tip { animation: sp-tip 6s ease-in-out infinite; }
+  .link-page .sp-understand .sp-term { animation: sp-term 6s ease-in-out infinite; }
+  .link-page .sp-cursor-hover { animation: sp-cursor-hover 6s ease-in-out infinite; }
+  .link-page .sp-cursor-pick { animation: sp-cursor-pick 6s ease-in-out infinite; }
+  .link-page .sp-option-pick { animation: sp-pick 6s ease-in-out infinite; }
+  .link-page .sp-option-pick .sp-radio { animation: sp-pick-radio 6s ease-in-out infinite; }
+  .link-page .sp-step-detect { animation: sp-step-detect 6s ease-in-out infinite; }
+  .link-page .sp-step-rules { animation: sp-step-rules 6s ease-in-out infinite; }
+  .link-page .sp-step-pay { animation: sp-step-pay 6s ease-in-out infinite; }
+  .link-page .sp-step-pay > svg, .link-page .sp-pay-sent strong, .link-page .sp-pay-sent > span { animation: sp-pay-text 6s ease-in-out infinite; }
+  .link-page .sp-pay-sent { animation: sp-pay-sent 6s ease-in-out infinite; }
+  .link-page .sp-pay-sending { animation: sp-pay-sending 6s ease-in-out infinite; }
+  .link-page .sp-progress > span { animation: sp-progress 6s linear infinite; }
+}
+/* Understand: hover the term (15–55 %), the tooltip explains, then the user picks “Pay partially” (62–92 %). */
+@keyframes sp-cursor-hover { 0%, 12% { opacity: 0; transform: translate(10px, 10px); } 20%, 52% { opacity: 1; transform: none; } 58%, 100% { opacity: 0; transform: none; } }
+@keyframes sp-term { 0%, 18% { background: transparent; } 24%, 52% { background: var(--entry-lavender); } 58%, 100% { background: transparent; } }
+@keyframes sp-tip { 0%, 22% { opacity: 0; transform: translateY(-3px); } 28%, 52% { opacity: 1; transform: none; } 58%, 100% { opacity: 0; transform: none; } }
+@keyframes sp-cursor-pick { 0%, 56% { opacity: 0; transform: translate(14px, 8px); } 64% { opacity: 1; transform: none; } 68% { transform: scale(.85); } 72%, 90% { opacity: 1; transform: none; } 96%, 100% { opacity: 0; } }
+@keyframes sp-pick { 0%, 67% { border-color: var(--entry-rule); background: var(--entry-neutral); } 70%, 92% { border-color: var(--entry-violet); background: var(--entry-selection); } 98%, 100% { border-color: var(--entry-rule); background: var(--entry-neutral); } }
+@keyframes sp-pick-radio { 0%, 67% { border-width: 1.5px; border-color: var(--color-icon-muted); } 70%, 92% { border-width: 4px; border-color: var(--entry-violet); } 98%, 100% { border-width: 1.5px; border-color: var(--color-icon-muted); } }
+/* Automate: detect (0–24 %), check rules (26–46 %), send (48–62 %), sent (64–94 %), then the next run. */
+@keyframes sp-step-detect { 0%, 22% { border-color: var(--entry-violet); background: var(--color-surface); } 26%, 100% { border-color: var(--entry-rule); background: var(--entry-neutral); } }
+@keyframes sp-step-rules { 0%, 24% { border-color: var(--entry-rule); background: var(--entry-neutral); } 28%, 44% { border-color: var(--entry-violet); background: var(--color-surface); } 48%, 100% { border-color: var(--entry-rule); background: var(--entry-neutral); } }
+@keyframes sp-step-pay { 0%, 46% { border-color: var(--entry-rule); background: var(--entry-neutral); } 48%, 62% { border-color: var(--entry-violet); background: var(--color-surface); } 64%, 94% { border-color: color-mix(in srgb, var(--color-mint-text) 25%, transparent); background: var(--color-mint); } 98%, 100% { border-color: var(--entry-rule); background: var(--entry-neutral); } }
+@keyframes sp-pay-text { 0%, 62% { color: var(--color-text-secondary); } 64%, 94% { color: var(--color-mint-text); } 98%, 100% { color: var(--color-text-secondary); } }
+@keyframes sp-pay-sent { 0%, 46% { opacity: 1; } 48%, 62% { opacity: 0; } 64%, 100% { opacity: 1; } }
+@keyframes sp-pay-sending { 0%, 46% { opacity: 0; } 48%, 62% { opacity: 1; } 64%, 100% { opacity: 0; } }
+@keyframes sp-progress { 0%, 48% { width: 0; } 62%, 100% { width: 100%; } }

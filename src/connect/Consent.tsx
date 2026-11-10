@@ -1,6 +1,6 @@
 import { ArrowRight, Bank, CreditCard, Eye, IdentificationCard, Receipt } from '@phosphor-icons/react';
-import { accessPurpose, dataAccess, institutionsById, plannedControls, plannedNote, plannedPermissions, whyNeeded, type DataAccessId } from './fixtures';
-import { FlowCard } from './parts';
+import { accessPurpose, dataAccess, institutionsById, plannedControls, plannedPermissions, whyNeeded, type DataAccessId } from './fixtures';
+import { FlowCard, InstitutionLogo } from './parts';
 import type { Variant } from './study';
 
 const accessIcons: Record<DataAccessId, typeof Bank> = { balances: Bank, transactions: Receipt, credit: CreditCard, accounts: IdentificationCard };
@@ -11,7 +11,8 @@ const accessIcons: Record<DataAccessId, typeof Bank> = { balances: Bank, transac
 export function Consent({ providerId, variant, prototypeNote, onBack, onNotNow, onContinue }: {
   providerId: string; variant: Variant; prototypeNote: boolean; onBack: () => void; onNotNow: () => void; onContinue: () => void;
 }) {
-  const name = institutionsById([providerId])[0]?.name ?? 'your institution';
+  const institution = institutionsById([providerId])[0];
+  const name = institution?.name ?? 'your institution';
   // Opening Details scrolls it into view inside the card's scrolling body, clear of the footer.
   const reveal = (details: HTMLDetailsElement) => { if (details.open) requestAnimationFrame(() => details.scrollIntoView({ block: 'nearest' })); };
 
@@ -22,7 +23,10 @@ export function Consent({ providerId, variant, prototypeNote, onBack, onNotNow, 
       <button type="button" className="btn btn-primary btn-large" onClick={onContinue}>Continue to {name} sign-in <ArrowRight size={20} aria-hidden /></button>
     </>}>
     <div className="link-consent">
-      <h1 className="link-title consent-title">Review access for <span className="link-title-accent">{name}</span></h1>
+      <div className="consent-head">
+        <InstitutionLogo institution={institution} />
+        <h1 className="link-title consent-title">Review access for <span className="link-title-accent">{name}</span></h1>
+      </div>
       <p className="link-lede">{accessPurpose}</p>
       <ul className="access-grid" aria-label="Information Nudge would request">
         {dataAccess.map(item => {
@@ -33,12 +37,11 @@ export function Consent({ providerId, variant, prototypeNote, onBack, onNotNow, 
       <p className="access-permissions"><Eye className="link-icon" aria-hidden /><span>{plannedPermissions}</span></p>
       {variant === 'B' && <section className="planned" aria-labelledby="planned-title">
         <h2 id="planned-title">How access would work</h2>
-        <ul>{plannedControls(name).map(control => <li key={control.title}><strong>{control.title}.</strong> {control.body}</li>)}</ul>
-        <p className="fine">{plannedNote}</p>
+        <ul>{plannedControls.map(control => <li key={control.title}><strong>{control.title}:</strong> {control.body}</li>)}</ul>
       </section>}
       <details className="disclosure link-details" onToggle={event => reveal(event.currentTarget)}>
-        <summary>Details: what each item includes and why</summary>
-        <dl>{dataAccess.map(item => <div key={item.id}><dt>{item.title}</dt><dd>{item.detail}. {item.why}</dd></div>)}</dl>
+        <summary>Details: why each item is needed</summary>
+        <dl>{dataAccess.map(item => <div key={item.id}><dt>{item.title}</dt><dd>{item.why}</dd></div>)}</dl>
         <p>{whyNeeded}</p>
       </details>
     </div>
