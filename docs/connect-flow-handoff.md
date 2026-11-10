@@ -1,417 +1,321 @@
-# Connect flow: teammate handoff
+# Connect flow and study: handoff
 
-**Date:** 2026-11-08 · **Branch:** `feat/connect-flow` (uncommitted, awaiting review) · **Spec:** `docs/connect-flow-spec.md`
-**Scope:** desktop web prototype, verified at 1440 × 900 and 1280 × 800. Mobile is out of scope.
+**Updated:** 2026-11-09 · **Branch:** `feat/connect-integration` (uncommitted, awaiting review) · **Spec:** `docs/connect-flow-spec.md`
+**Scope:** desktop web prototype, checked at 1440 × 900 and 1280 × 800. Mobile is out of scope.
 
-This document lets a teammate continue the Connect flow without rebuilding it.
+One participant session is one continuous product experience with three separately recorded decisions:
+- **#19 (exploratory):** how the participant would like to view their finances (combined or separate).
+- **#10 (exploratory):** how they would like Nudge to help (understand and decide, or automate).
+- **#18 (primary):** willingness to proceed toward connecting accounts.
 
-### Ownership at a glance
+#19 and #10 are single preference observations per session, made before #18. They are **not** powered comparisons and cannot on their own validate either hypothesis.
 
-**Implemented (works end to end today).** All of these are Nudge-owned:
-- the Connect entry choice and the Connect introduction;
-- the single-institution picker;
-- the Data Access consent with variants A and B;
-- the pre-authorization event (`continue_to_authorization_clicked`, recorded before the screen changes, once per session);
-- the current prototype reveal in `MockAuthorizationHandoff`;
-- fictional demo setup and the return to the existing Overview.
+### Status at a glance
 
-Also implemented:
-- study sessions, variant assignment and the researcher JSON/CSV export;
-- `output/playwright/connect-flow/verify.mjs` (214 checks).
+**Implemented (works end to end today):**
+- Study welcome (*Get started*), then **#19 and #10** as two-card choices, then the Connect introduction.
+- Connect entry (outside study sessions), introduction, single-institution picker, Data Access consent A/B.
+- The primary event `continue_to_authorization_clicked`.
+- A user-controlled **authorization handoff dialog**, then the prototype reveal and fictional demo setup.
+- Both declining paths (*Explore without connecting*, *Not now*) continue with disclosed sample data.
+- Both paths end in the existing Overview.
+- **Participant links** `/link-test?p=NN`: one session per participant code, with researcher restart and a participant end page (`&finish=1`) for downloading their own study file.
+- Session IDs, A/B assignment, the browser-local event log, and researcher JSON/CSV export (events and per-session summary, with the participant code).
+- Static-hosting config for Vercel (`vercel.json`) and Netlify (`netlify.toml`), **not deployed**; see §11.
+- `output/playwright/connect-flow/verify.mjs`: 402 checks.
 
-**Pending for teammate.**
-1. Extend `MockAuthorizationHandoff` with an **optional** third-party-style authorization transition (§7).
-2. Implement experiment #19: the separate-account view, its task and recording the view choice (§6).
-3. Optionally support additional institutions per connection.
+**Pending for teammate (optional):**
+- A more elaborate third-party-style authorization UI.
+- Support for more than one institution.
 
-**Research decision required.** The team must agree on any third-party-style simulation shown **before** the explicit reveal. If agreed, it must:
-- stay nonfunctional;
-- never collect credentials or any input;
-- never misrepresent that authorization happened.
+**Research decision required:** any third-party-style screen shown **before** the explicit reveal needs team agreement. It must stay nonfunctional, never collect credentials or any input, and never suggest that authorization happened. `continue_to_authorization_clicked` must stay recorded at the consent CTA, before the handoff.
 
-In every case, the authorization event remains recorded **before** the handoff module is entered.
-
-**Future real integration (not in this prototype).**
-- A real institution directory.
-- OAuth or Plaid-style authorization and tokens.
-- Account discovery, balances and transactions.
-- Implemented security and controls, which today are only described as planned.
+**Future real integration (not in this prototype):** a real institution directory, OAuth or Plaid-style authorization and tokens, real accounts and transactions, and implemented security controls (today these are described only as planned).
 
 ---
 
-## 1. The completed flow: screens and transitions
+## 1. Participant flow (study sessions: `/link-test?p=NN`, or `?experiment=linking` internally)
 
 ```text
-Connect entry (existing screen; stage 'welcome', link.step null)
-  ├─ Explore with demo data ─► existing demo: Connecting 1–4 of 4 → Connected → Continue → Overview   (unchanged)
-  │    study sessions: “Explore without connecting” → “Loading sample data…” → “Your sample accounts are ready” + disclosure
-  └─ Connect your accounts ─► link.step 'intro'
-       Intro            [Back → entry] [Explore with demo data / without connecting → existing demo] [Choose your bank → 'providers']
-       Institution (1)  [Back → 'intro'] [Not now → entry] [Continue → 'consent']  (enabled after a choice)
-       Data access (2)  [Back → 'providers'] [Not now → entry] [Continue to {Institution} sign-in → 'handoff']  ◄ PRIMARY
-       Sign in (3)      MockAuthorizationHandoff reveal: [Back to account selection → 'providers'] [Continue with demo data → 'accounts']
-       Demo setup (1)   fictional sample accounts: [Back → 'handoff'] [Review demo setup → 'review']
-       Demo setup (2)   review: [Back → 'accounts'] [Edit institution → 'providers'] [Edit sample accounts → 'accounts'] [Continue to overview]
-                          └─► stage 'overview': the existing Overview → Card decision → Compare → Review → simulated completion
+Welcome ─ Get started ─► Before we begin… ─► #19 Financial view ─► #10 Decision support ─► Intro ─► Institution picker ─► Consent A/B
+                          Combined · Separate    Understand · Automate      │            │                 │
+                          (Continue or Skip)     (Continue or Skip)         │            │                 ├─ Continue to {Institution} sign-in   ◄ PRIMARY #18
+                                                                            │            │                 │     └─► Handoff dialog ─ Continue ─► Reveal ─► Sample accounts ─► Review ─┐
+                                                                            │            │                 │                       └ Cancel / Esc ─► back to Consent                   │
+                                                                            │            └ Not now ────────┴ Not now ──────────────┐                                                   │
+                                                                            └ Explore without connecting ─────────────────────────┤                                                   │
+                                     Sample-data path: “Loading sample data n of 4…” → “Your sample accounts are ready”                                                           │
+                                     + “You’re exploring Nudge with fictional sample data for Alex. No bank account is connected.”                                               │
+                                                              └─ Continue ─► Existing Overview → Card decision → Compare → Review → Completion ◄──────────────────────────────┘
 ```
 
-| Screen | What the user sees | Key behavior |
-| --- | --- | --- |
-| **Entry** | Existing hero. Primary **Connect your accounts**. Secondary **Explore with demo data** plus the demo disclosure line, or in study sessions **Explore without connecting**, with no demo line or header label and a neutral “What Nudge brings together” panel (generic names, no sample-figure definitions) | Demo path is the pre-existing one. In study sessions it is labeled “Loading sample data…” / “Your sample accounts are ready” and discloses “You’re exploring Nudge with fictional sample data for Alex. No bank account is connected.”; the header label returns |
-| **Intro** | Wider card **sized by its content** (~610 px), top-aligned with the picker. Illustration (three account tiles flowing into a Nudge tile) on a soft lavender→apricot stage. “Bring your accounts together”, one-line benefit, three steps (Choose your bank · Review access · Sign in with your bank: “You’d approve access on your bank’s own site.”). No separate “optional” note | Identical in A and B. The secondary action reads **Explore without connecting** in study sessions. The header label is hidden here, on the picker and on Data Access in study sessions |
-| **Institution** | “Choose your bank”, large search, **Popular**: American Express, Bank of America, Capital One, Chase, Wells Fargo. Typing searches the full catalogue by name or alias | One institution (native radios); a new choice replaces the old one. No-results: “No matches for “…”. Check the spelling or try another name.” + Clear search. No status text, disclaimer, filters, sidebar or account-type checkboxes |
-| **Data access** | “Review access for **{Institution}**” (26 px; only the name in violet, semibold), one-sentence purpose, 2 × 2 summary with lavender icon circles, one planned-permissions line. Collapsed **Details** (opens inside the card’s scrolling body, never behind the footer). Variant B only: warm “How access would work” panel. Footer note “Prototype study · No credentials will be requested.” **only outside study sessions** | CTA “Continue to {Institution} sign-in”, same position and size in A and B, unchanged when Details opens |
-| **Sign in (reveal)** | “You’ve reached the end of the simulated connection flow. No bank account was linked and no credentials were collected.”, the chosen institution | No inputs, no redirect. Shown immediately after the CTA |
-| **Demo setup** | “Sample data” tag, “Choose sample accounts”, one fictional-data sentence (“These accounts belong to Alex, a fictional person…”); Checking ···· 4821 and Credit card ···· 0832 “Required for the card-payment scenario” (always included); Savings ···· 1975 and Brokerage ···· 6214 “Optional · not used in calculations”; footer “N accounts selected”. Then a review with the truthful status “N demo accounts added” | All accounts are fictional fixtures; notes never name an institution |
+- **Start:** welcome → *Get started* → “Before we begin…” (once per session) → #19 → #10 → the Connect introduction. Each choice records once, then *Continue* (after selecting a card) or *Skip*; both lead to the next step.
+- **Path A, toward connecting:** intro → picker → consent → *Continue to {Institution} sign-in* (the primary event) → handoff dialog → *Continue* → reveal → sample accounts → review → Overview.
+- **Path B, declining:** *Explore without connecting* (intro), or *Not now* (picker or consent) → the sample-data path with its disclosure → Overview.
+- **Back** returns one step. #19 and #10 have no Back. Intro *Back* returns to the welcome. Choices already made in this session are skipped after Back, Reset demo or a reload, so neither is ever shown twice.
+- **Handoff dialog:** *Cancel* (or Escape) closes it and returns to consent; nothing is revealed and focus returns to the CTA. Clicking the CTA again counts as a repeat, not a second conversion.
+- **Outside study sessions** (plain URL or `?variant=` preview):
+  - The entry offers *Connect your accounts* and *Explore with demo data*, as before; #19 and #10 are not shown.
+  - *Not now* returns to the entry.
+  - Demo setup goes straight to the Overview.
+  - The handoff dialog is the same in every mode.
 
-Everywhere in the flow:
-- **Focus:** the step heading takes focus on each step change.
-- **Double-click guard:** clicks within 500 ms of a step change are ignored (`SETTLE_MS`), so a double-click can’t land on the next step’s footer action.
-- **Not now:** focus returns to *Connect your accounts* on the entry.
-- **Persistence:** selections survive Back, Not now and the reveal. **Reset demo** (header, on Overview/Card decision) clears them.
-- **Reload:** returns to the entry; only the study session and log persist.
+**Labels before the decision (study sessions).** The welcome, “Before we begin…”, #19, #10, intro, picker, consent and handoff dialog show no “Demo”, “Sample data” or “Prototype” wording, and the header’s “Demo · Sample data” label is hidden. Disclosure begins at the reveal (Path A) or as soon as a participant declines (Path B). Participants are told before the session that this is a prototype study with no real authorization or credentials.
 
-## 2. Source files and responsibilities
+## 2. Screens added or changed for testing
+
+### Authorization handoff dialog (`AuthorizationHandoffDialog`, in `MockAuthorizationHandoff.tsx`)
+
+- A native modal (the existing `Dialog`) over the consent screen, in Nudge’s visual language.
+- **Content:**
+  - Small header: “Account connection”.
+  - Nudge → the chosen institution’s logo and name (decorative; the title names the institution).
+  - Title: “Continue to {Institution}”.
+  - One sentence: “You would now review and authorize account access directly with {Institution}.”
+  - Privacy line: “Nudge wouldn’t see your sign-in details.”
+- **Actions:** *Cancel* and *Continue*. No timer, progress bar, inputs, imitation bank sign-in, Plaid branding, “secure connection” claim or success state.
+- **Behavior:** Continue ignores clicks in the first 400 ms, so a double-click on the CTA can’t pass straight through. Focus starts on the title.
+
+### Prototype reveal (`MockAuthorizationHandoff`)
+
+Unchanged copy: “You’ve reached the end of the simulated connection flow. No bank account was linked and no credentials were collected.” It offers *Continue with demo data* and *Back to account selection*.
+
+### Study welcome (`src/views/Connect.tsx`)
+
+- **Copy:** the existing hero, “Understand your money while you decide”, with one sentence: “Know what’s coming up before payday, and how a card payment fits in.”
+- **Action:** one, **Get started** (no connection request, no Skip).
+- **Panel:** the illustration, plus a “What Nudge works with” panel: Checking accounts, Credit cards, Bills, Paychecks, each with one short line. It has no “together” framing, so it doesn’t favor a combined view before #19.
+- **Unchanged outside study sessions.**
+
+### Before we begin…, #19 and #10 (`ChoiceScreen.tsx`, `ViewStudy.tsx`, `SupportStudy.tsx`)
+
+**Before we begin…** (`ChoicePreface`):
+- **Content:** one card with “Two quick choices about how you’d use Nudge. Pick what feels most useful, or skip if you’re unsure.” and *Continue*.
+- **Animation:** a small CSS-only loop on a lavender stage. Two mini cards (lavender, apricot) gently settle around the Nudge fold on a dashed path. It has no progress meaning, never delays Continue, and stays still under reduced motion.
+- **Once per session:** Continue records `choice_intro_continued`, and *Get started* skips the screen afterwards.
+
+**Shared layout:** title → one context sentence → two equal, fully selectable cards (native radios, arrow keys) → *Skip* (neutral secondary text, with the usual hover fill and focus ring) · *Continue*. #19 cards show a 196 px preview, then the title and one sentence. #10 cards show the title and sentence first, then a 260 px animated preview. The selected card gets the violet border and `--entry-selection` fill. Continue is disabled until a card is selected.
+
+**#19** “Choose how you’d like to view your finances” / “Before making an upcoming payment, which view would you prefer?”:
+- **Combined view** (“See your accounts together.”) and **Separate views** (“View one account at a time.”).
+- Both previews show the same four facts from `src/model.ts`, labeled “Example”, in frames of the same size: checking $540, statement $485, phone bill about $60, card due Oct 23.
+  - **Combined:** one “All accounts” dashboard with Checking, Credit card and Upcoming sections.
+  - **Separate:** two separate account screens, each with its own title bar and back arrow, and a switch icon between them.
+
+**#10** “How would you like Nudge to help?” / “Your credit card payment is due before your next paycheck. How would you like to handle it?”:
+- **Understand & decide** (“Explore the options and make the decision yourself.”) and **Automate for me** (“Let Nudge handle the decision based on your preferences.”).
+- **Previews (#10 only):** the title and description sit above the preview. Both previews loop every 6 s and hold still under reduced motion.
+  - **Understand & decide:** two options with their cash-flow effect, a dotted **cash buffer** term with a real tooltip (hover or keyboard focus), “Why this matters”, and the user picking *Pay partially*.
+  - **Automate for me:** Payment due soon → Checking your rules ($200 buffer) → Sending $280… → **Payment sent**, “$280 paid automatically”. There is no review, approve, confirm or choose step.
+  - Both previews are illustrations marked “Example”.
+- Both lead to #18; nothing is automated.
+
+**Both:**
+- Left/right order is counterbalanced per session, independently for each screen.
+- Nothing is recorded until *Continue* or *Skip*.
+- The old post-setup #19 task (Alex’s question, tabs and answers) is removed.
+
+## 3. Files
 
 | Path | Responsibility |
 | --- | --- |
-| `src/connect/ConnectFlow.tsx` | Container: routes `link.step` to a screen, focus, double-click guard, **records every study event** (in handlers, before the dispatch that changes the screen) |
-| `src/connect/state.ts` | `LinkState`, `LinkAction`, `linkReducer` (steps, selection, guards) |
-| `src/connect/parts.tsx` | `FlowCard` (the one layout surface), `Steps` (progress), category/account icon maps |
-| `src/connect/ConnectIntro.tsx` | Intro and its decorative illustration |
-| `src/connect/ProviderSelect.tsx` | Institution picker |
-| `src/connect/Consent.tsx` | Consent A/B |
-| `src/connect/MockAuthorizationHandoff.tsx` | **Team boundary**: the reveal (see §7) |
-| `src/connect/DemoSetup.tsx` | `DemoAccounts`, `DemoReview` (post-reveal) |
-| `src/connect/fixtures.ts` | All mock data and consent copy (see §8) |
-| `src/connect/study.ts` | Study session, variant, event log, summary, JSON/CSV export, #19 hook |
-| `src/connect/ResearchPanel.tsx` | Researcher-only export dialog (`?researcher=1`) |
-| `src/styles/link.css` | Flow styles, scoped under `.link-page` (+ `.research-dialog`) |
-| `output/playwright/connect-flow/` | `verify.mjs` (checks), `capture.mjs` (screens), `before/`, `after/`, `results.json` |
+| `src/connect/ConnectFlow.tsx` | Step routing, focus, double-click guard, the handoff dialog state, and **all #18 events** (recorded in handlers). Declining in study mode starts the sample-data path. Records `prototype_reveal_shown` once the reveal has rendered |
+| `src/connect/MockAuthorizationHandoff.tsx` | **Team boundary.** `AuthorizationHandoffDialog` and the reveal |
+| `src/connect/ChoiceScreen.tsx` | `ChoicePreface` (“Before we begin…”), and the shared two-card choice layout for #19 and #10 (selection, Skip, Continue, settle guard) |
+| `src/connect/ViewStudy.tsx`, `src/connect/SupportStudy.tsx` | #19 and #10: options, previews, counterbalanced order; record their choice or skip in handlers |
+| `src/connect/study.ts` | Session, variant, event log, #19/#10 start and choice helpers, `nextChoice` (never repeats a choice), per-session `summarize`, exports (`exportJSON`, `exportCSV`, `exportSummaryCSV`) |
+| `src/connect/ResearchPanel.tsx` | `?researcher=1`: session summary (with the participant code), *JSON*, *Events CSV*, *Summary CSV*, *Restart participant NN* / *Start a new session*, delete |
+| `src/connect/StudyNotice.tsx`, `src/main.tsx` | Study links that don’t start the journey: a link with a missing or invalid code, and the participant end page (`&finish=1`, own study file only). `main.tsx` picks it before `App` |
+| `vercel.json`, `netlify.toml` | Static hosting for the Vite build, serving `/link-test` from `index.html`. Not deployed |
+| `src/connect/state.ts`, `src/flow.ts` | `views` and `support` steps, forward-only, before `intro`; `link-finish` (from review) goes to the Overview |
+| `src/views/Connect.tsx` | Welcome (study: *Get started* via `nextJourneyStep`) or Connect entry, and the sample-data path |
+| `src/styles/link.css`, `src/styles/choices.css` | Dialog, and #19/#10 card styles (existing tokens only) |
+| Unchanged | Intro, picker, consent (A/B content and CTA), sample accounts, review, Overview, Card decision, Compare, Review, Completion, `model.ts` |
 
-Minimal adapters in existing files:
+## 4. Experiment #18 (primary)
 
-| File | Change |
-| --- | --- |
-| `src/views/Connect.tsx` | Entry choices; renders `ConnectFlow` while `state.link.step` is set; focus return; lede, panel heading (“What the demo brings together”) and demo disclosure copy |
-| `src/flow.ts` | `State.link` + actions `link` (only while `stage === 'welcome'`) and `link-finish` (review → `overview`). Existing cases untouched |
-| `src/App.tsx` | `<ResearchPanel />` (renders nothing unless `?researcher=1`) |
-| `src/styles/connect.css` | `.connect-choices` row and the warm secondary button on the entry |
-| `src/styles/tokens.css` | `--entry-plane`, `--entry-peach` |
+**Objective:** at least 60% of eligible participants who start the Connect task proceed to the simulated authorization handoff.
+- **Numerator:** sessions with `continue_to_authorization_clicked`.
+- **Denominators:**
+  - overall: participants who reach the Connect introduction (`reachedConnectIntro`);
+  - conditional: those who reach consent (`viewedConsent`).
 
-## 3. Desktop visual patterns to preserve
+  Report both. `continuedFromIntro` counts those who chose to start connecting.
+- **A/B:** standard consent A vs transparent consent B. The content, assignment and CTA position are unchanged; the comparison is descriptive.
 
-- **Shell.**
-  - The flow root is `<div class="link-page connect--warm">`. `connect--warm` opts into the existing Connect shell (oyster ivory, ink, violet, Instrument Sans, 1280 px header, violet focus). Keep it; don't add a parallel theme.
-- **`FlowCard`, one centered card per step.**
-  - Size: 680 px wide (intro: `wide`, 760 px), panel fill, 1 px `--entry-rule` border, 12 px radius.
-  - Header: Back and `Steps`. Then content. Then a footer with an optional `note` and `actions`.
-  - Height: **fixed** at `min(700px, 100dvh − 100px)` on every step except the intro, whose `wide` card is sized by its content (`height: auto`, 40 px body bottom padding). The footer never moves. Content that runs longer (for example, expanded Details) scrolls inside the card body (`.link-card-body`: `overflow-y: auto`, `scroll-padding-block` and 24 px bottom padding). Opening Details scrolls it into view.
-  - **The fixed height is what keeps the consent CTA identical in A and B. Don’t shorten it, and keep the default content of both variants inside it** (`verify.mjs` checks body fit, CTA parity and Details readability at both sizes).
-- **Type.**
-  - Titles 28 px medium (`.link-title`). The Data Access title is 26 px (`.consent-title`), with the institution in `.link-title-accent` (violet, semibold).
-  - Ledes 16 px muted, line-height 1.5 (`.link-lede`). Uppercase 13 px captions (`.link-caption`).
-  - Data Access follows one spacing rhythm (`.link-consent`): 12 px after the title, 20 px before the summary, 16 px between summary rows, 16 px before the permissions line (and B’s panel), 12 px before *Details*. Identical in A and B. Variant B fits the fixed card with about 9 px to spare (Chase, Capital One, Bank of America, Charles Schwab); with American Express, B’s first trust line wraps and the body scrolls about 11 px at default.
-  - Sample accounts: roomier rows (12 px vertical padding) and 12 px extra before the list. The picker’s rows are unchanged.
-- **Study-mode header.** In study sessions, `data-study-prereveal` is set on the entry section (`Connect.tsx`, stage `welcome` only) and on the flow root (`ConnectFlow`, on the intro, picker and Data Access steps). `link.css` then hides `.topbar .demo-tag`. `Header.tsx` is unchanged.
-- **Controls.**
-  - Buttons: existing `btn btn-primary btn-large` (violet), `btn-secondary` (1 px outline), `btn-quiet`.
-  - Picker: 56 px rows with plain category icons and native radios. The selected row uses `--entry-selection` and a 2 px violet inset.
-- **Accents.**
-  - Lavender icon circles (44 px, the `--icon-circle-xsmall` size) in the consent summary.
-  - Lavender→apricot (`--entry-lavender`, `--entry-peach`) only on the intro illustration stage. Apricot wash only on B’s panel.
-  - No red, no badges, no extra gradients or animation. The illustration’s connectors animate gently and are still under reduced motion.
-- **Truthful labels.** “Sample data” lavender tag; green “N demo accounts added” status.
+A click is simulated pre-authorization continuation, not a real connection or real consent.
 
-## 4. Institution selection and consent behavior
+## 5. Events and export
 
-**Implemented.**
-- **Picker.**
-  - Five `popular` institutions show until the user types. The search matches name or alias, ignoring case and punctuation.
-  - One institution: state keeps a list (`providers: string[]`), the picker replaces it (`select-provider`).
-  - Continue is disabled until a choice is made. Arrow keys move the choice (native radio group).
-- **Consent, both variants:**
-  - Title with the institution name.
-  - Purpose (`accessPurpose`).
-  - Summary of four data classes (`dataAccess` title + detail).
-  - Planned-permissions line (`plannedPermissions`).
-  - **Details** disclosure (per-item purposes + `whyNeeded`).
-  - The prototype footer note, **outside study sessions only** (`Consent`’s `prototypeNote` prop, set by `ConnectFlow` from `study().active`).
-- **Variant B adds** “How access would work” (`plannedControls(name)` + `plannedNote`). Every line is conditional (“you’d…”, “would…”, “isn’t designed to…”); nothing claims a built feature.
-- **Consent CTA.** Always “Continue to {Institution} sign-in”.
+Schema: `{ sessionId, variant, event, timestamp (ISO, UTC), step?, metadata? }`. Nothing identifying is stored: no institution names, search text, account details or credentials.
 
-**Pending for teammate.** “Add another institution” (see TODOs). The copy “Start with one; you can add more later” describes the intended product, not a built feature.
-
-## 5. Experiment #18: willingness to proceed toward account linking
-
-**Objective.** At least 60% of eligible participants proceed to the simulated authorization handoff after seeing institution selection and a consent explanation. It is a behavioral proxy, not real consent or linking.
-
-**Variants** (identical except B’s consent panel):
-- **A (standard):** compact consent with essentials and one planned-permissions line.
-- **B (transparent):** A, plus the “How access would work” panel.
-- **Identical in both:** intro, picker, copy, exits, CTA label, CTA position and size.
-
-**Launch URLs**
-
-| URL | Behavior |
-| --- | --- |
-| `/?experiment=linking&variant=A` · `…&variant=B` | Study session, fixed variant (`assignment: "url"`) |
-| `/?experiment=linking` | Study session, variant randomized once (`assignment: "random"`) |
-| `/?variant=B` | Preview only; records nothing |
-| `/?researcher=1` | Study data panel; open it alone, in the participant’s tab |
-
-**Session rules.**
-- A session lives in the browser tab (`sessionStorage` `nudge-linking-session-v1`): reloads keep it.
-- A link with a different fixed variant starts a new session. Reset demo does **not** start one.
-- Use a fresh tab per participant, or **Start a new session** in the panel. For balanced groups, hand out fixed-variant links from a pre-randomized schedule.
-- Events: `localStorage` `nudge-linking-study-v1`, per browser profile.
-
-**Events** (schema `{ sessionId, variant, event, timestamp (ISO, UTC), step?, metadata? }`)
-
-| Event | When | step | metadata |
-| --- | --- | --- | --- |
-| `onboarding_started`, `consent_variant_assigned` | Session created | entry | `assignment` on the second |
-| `connect_option_selected` | *Connect your accounts* | entry | |
-| `demo_option_selected` | *Explore with demo data* (*Explore without connecting* in study sessions) | entry \| intro | |
-| `intro_continued` | *Choose your bank* | intro | |
-| `provider_selected` | A choice is made or changed | providers | `selectedCount: 1` only |
-| `connection_skipped` | *Not now* on the picker | providers | `providerCount` |
-| `consent_viewed` | Each *Continue* into consent | consent | `providerCount` |
-| `consent_abandoned` | *Back* / *Not now* on consent | consent | `via` |
-| **`continue_to_authorization_clicked`** | **First** consent CTA click in the session, stored before the screen changes | consent | `providerCount` |
-| `continue_to_authorization_repeated` | Later consent CTA clicks | consent | `providerCount` |
-| `prototype_reveal_shown` | Right after the CTA; `repeat: true` on return from sample accounts | handoff | |
-| `step_back` | Back from intro/picker, *Back to account selection*, Back from sample accounts, *Edit institution* | step left | `to` |
-| `demo_continue_selected` | *Continue with demo data* | handoff | |
-| `demo_account_selected` | Optional sample account toggled | accounts | `accountId`, `selected` |
-| `demo_setup_completed` | *Continue to overview* | review | `demoAccountCount` |
-| `separate_view_selected` / `unified_view_selected` | Reserved, #19 | secondary | caller-defined |
-
-**Measurement.**
-- **Numerator:** sessions containing `continue_to_authorization_clicked`. One per session by construction.
-- **Denominator:** “eligible participants who actually start the linking experiment”. The export summary flags support either reading:
-  - `choseConnect`, `continuedFromIntro`, `viewedConsent`
-  - `choseDemoAtEntry`, `choseDemoAtIntro`
-  - `continuedToAuthorization`, `revealShown`, `demoSetupCompleted`
-- **Step drop-off:** intro = `connect_option_selected` without `intro_continued`; picker = `intro_continued` without `consent_viewed`.
-- **Small sample:** with 16–20 people, report A vs B as exploratory.
-
-**Export.** After the participant agrees, open `/?researcher=1` in the same tab.
-- **Summary:** the panel shows the session summary.
-- **Downloads:** **JSON** or **CSV** for this session or for all sessions on the device.
-  - JSON is `{ schema: "nudge-linking-study/v1", exportedAt, sessions: [{ summary, events }] }`.
-  - CSV columns are `sessionId,variant,event,timestamp,step,metadata`.
-- **Remote participants:** the panel has copyable JSON text.
-- **Housekeeping:** **Start a new session** and a two-step **Delete study data on this device**.
-
-## 6. Experiment #19: value of a unified account view (secondary)
-
-**Objective.** After the #18 reveal and a fictional-data demonstration, observe whether participants choose the unified view (the existing Overview) or a separate-account view for a new cross-account task. It is recorded separately and must not influence #18.
-
-**Implemented (hook only):**
-- `recordViewChoice(view, metadata)` in `study.ts`. It records `separate_view_selected` / `unified_view_selected` and refuses before `prototype_reveal_shown`.
-- `secondaryViewOrder()`: a counterbalanced order per session.
-- The fictional `demoAccounts` fixtures to show.
-
-**Pending for teammate:**
-- **A separate-account view.** Build it as a new post-reveal step on `FlowCard`, or a new stage; do **not** rebuild the Overview.
-- **The task prompt** and the view-choice UI.
-- **Recording** of the chosen view and task outcome (`{ task, outcome }`).
-- **Balances for the optional sample accounts,** if the task needs them. These are new fictional numbers and need team approval (`AGENTS.md` restricts scenario numbers).
-
-## 7. Extending `MockAuthorizationHandoff` (the integration boundary)
-
-**Where:** `src/connect/MockAuthorizationHandoff.tsx`, rendered by `ConnectFlow.tsx` in `case 'handoff'`. It is mounted only by the consent CTA, after the primary event is stored and `link.revealed` is set.
-
-**Contract today:**
-
-```ts
-interface MockAuthorizationHandoffProps {
-  providerIds: string[];      // chosen institution IDs (fixtures.ts); one today
-  variant: 'A' | 'B';         // consent variant shown
-  sessionId: string | null;   // pseudonymous study session; null outside a study
-  onBack: () => void;         // → 'providers' (records step_back)
-  onDemoContinue: () => void; // → 'accounts' (records demo_continue_selected)
-  onAbort?: () => void;       // optional exit; renders "Exit" only when passed (not passed today)
-}
-```
-
-**Order of operations (do not change).** The consent CTA handler in `ConnectFlow` runs three steps in order:
-1. `recordAuthorizationContinue()` stores the primary event.
-2. `authorize` mounts this module.
-3. `prototype_reveal_shown` is recorded.
-
-The primary event is therefore always stored before the module is entered, whatever the module shows.
-
-**How to extend, for example with a modal styled after real connection flows:**
-1. **Build inside this module.** Use the existing native `Dialog` component (`src/components/Dialog.tsx`, focus trap, Escape) and `FlowCard`/`link.css` styles, so it stays Nudge. Resolve names with `institutionsById(providerIds)`.
-2. **Keep the reveal truthful.** Today the reveal sentence is the first thing shown after the CTA.
-   - **Before the reveal:** any third-party-style transition shown before it is a **research decision**. It needs team agreement, must stay nonfunctional and collect nothing, and must never state or imply that authorization happened.
-   - **After the reveal:** extensions don't need that decision.
-   - **Rename the event if the order changes:** if a transition is approved before the reveal, record `prototype_reveal_shown` when the reveal actually appears (move that call into a callback) rather than at the CTA.
-3. **No credentials, ever:** no username, password, MFA, account number or OTP field; no redirect, no `window.open`, no network call. `verify.mjs` asserts `main input` count is 0 on the reveal; extend that check to any modal.
-4. **New interactions need events.** Add optional callback props (for example, `onEvent?: (name: StudyEventName, metadata?) => void`) and record them in `ConnectFlow`, never inside the module. Add names to `StudyEventName` in `study.ts`.
-5. **Keep both exits.** `onBack` and `onDemoContinue` must remain reachable, so the flow stays fully navigable.
-6. **Don’t touch the primary event.** `recordAuthorizationContinue` in `ConnectFlow`’s consent handler stays as is.
-
-With no teammate changes, the current module is complete: the flow runs end to end.
-
-## 8. What is simulated and where fixtures live
-
-All in `src/connect/fixtures.ts` unless noted:
-
-| Data | Definition | Notes |
+| Event | When | Metadata |
 | --- | --- | --- |
-| Institution catalogue | `institutions` (10, stable IDs, `categories`, `aliases`, `popular`) | Names only; no logos, no live directory |
-| Consent copy | `dataAccess`, `accessPurpose`, `plannedPermissions`, `whyNeeded`, `plannedControls()`, `plannedNote` | Shared by A and B except `plannedControls`/`plannedNote` |
-| Fictional demo accounts | `demoAccounts` (`demo-checking-4821`, `demo-credit-0832`, `demo-savings-1975`, `demo-brokerage-6214`) | No balances. The first two map to the existing scenario (`demo.checkingName`, `demo.cardName` in `src/model.ts`) and are always included |
-| Financial scenario | `src/model.ts` (`demo`: $540 checking, $485 statement, $35 minimum, $60 phone bill, Oct 21–25 dates, $200 goal) | **Not part of this feature; do not change** |
-| “Connection” on the demo path | `src/views/Connect.tsx` timer (4 sources × 650 ms) | Pre-existing simulation |
+| `onboarding_started`, `consent_variant_assigned` | Session created | `assignment` |
+| `get_started_selected` | *Get started* on the study welcome | |
+| `choice_intro_continued` | *Continue* on “Before we begin…” (once per session) | |
+| `connect_option_selected` / `demo_option_selected` | Entry (outside study sessions) or intro choice | (`step`: entry \| intro) |
+| `intro_continued`, `provider_selected`, `consent_viewed` | Funnel steps | counts only |
+| `connection_skipped` | *Not now* on the picker | `providerCount` |
+| `consent_abandoned` | *Back* / *Not now* on consent | `via` |
+| **`continue_to_authorization_clicked`** | First consent-CTA click per session | `providerCount` |
+| `continue_to_authorization_repeated` | Later CTA clicks | `providerCount` |
+| `authorization_handoff_shown` / `…_continued` / `…_cancelled` | Dialog opened, Continue, Cancel or Escape | |
+| `prototype_reveal_shown` | **After** the reveal is in the DOM (`repeat: true` when returning to it) | |
+| `step_back`, `demo_continue_selected`, `demo_account_selected`, `demo_setup_completed` | Navigation and demo setup | |
+| `view_study_started` | #19 shown (once per session) | `order` (`unified-separate` \| `separate-unified`, left first) |
+| `separate_view_selected` / `unified_view_selected` | #19 *Continue* (`unified` = the combined view) | `position` (left \| right), `order`, `changes`, `ms` |
+| `view_study_skipped` | #19 *Skip* | `order`, `changes`, `ms` |
+| `support_study_started` | #10 shown (once per session) | `order` (`understand-automate` \| `automate-understand`) |
+| `understand_support_selected` / `automate_support_selected` | #10 *Continue* | `position`, `order`, `changes`, `ms` |
+| `support_study_skipped` | #10 *Skip* | `order`, `changes`, `ms` |
 
-## 9. Privacy and research-consent boundaries
+**Duplicates:**
+- The primary event is recorded once per session; retries are `…_repeated`.
+- The dialog, #19 and #10 actions record once per click, guarded against double-clicks.
+- #19 and #10 each record at most one start and one outcome per session. A page reload returns to the welcome and keeps the same session; *Get started* resumes at the first unanswered choice.
+- The tab’s session key is `nudge-linking-session-v2`. A tab still holding a session from the earlier order (`-v1`, with its post-setup #19 events) starts a fresh session, so #19 is never skipped for a new participant. The event log key is unchanged, so earlier sessions still export.
+- **Participant codes:** each code (`p`: up to three letters plus one to four digits, such as `01` or `P01`) has its own session on a device.
+  - Reloading or reopening the same code, even in a new tab, resumes it with no duplicate session or start events.
+  - A different code in the same tab starts fresh. Codes never share a session.
+  - A missing or invalid code on `/link-test` shows a notice, and nothing starts or is stored.
+- **Researcher-only replacement:** *Restart participant NN* in the panel, or a link with a different `variant`, starts a new session for that code. The old one keeps its events and is marked `closedReason` (`restarted` / `variant_changed`). Analyze each code’s newest session without a `closedReason`.
+- **Internal links** (`?experiment=linking`, no code) keep the tab-based behavior; use **Start a new session** in the panel for a fresh one.
 
-**Before the session,** the research consent must state:
-- that this is an early-stage prototype study;
-- that no real banking credentials will be requested or authorizations made;
-- that institution names appear only for testing and imply no affiliation (the in-product disclaimer was removed);
-- what interaction data is collected, and that it is shared only with agreement.
+**Per-session summary** (in the JSON and *Summary CSV*):
+- **Assignment and session:** `participantId`, `closedReason`, `variant`, `assignment`, `startedAt`. The *Events CSV* also has a `participantId` column.
+- **Start and analysis status:** `gotStarted`, `testSession` (code 999 or no code; exclude), `lastEvent` and `lastEventAt` (where an incomplete session stopped).
+- **#19:** `viewStudyStarted`, `viewOrder`, `viewChoice`, `viewStudySkipped`.
+- **#10:** `supportStudyStarted`, `supportOrder`, `supportChoice` (`understand` \| `automate`), `supportStudySkipped`.
+- **#18 funnel:** `reachedConnectIntro`, `continuedFromIntro`, `choseDemoAtIntro`, `providerSelected`, `viewedConsent`, `declinedConnection`, `declinedAt` (`intro` \| `providers` \| `consent`), `continuedToAuthorization`, `continuedAt`, `repeatClicks`.
+- **Handoff and reveal:** `handoffShown`, `handoffContinued`, `handoffCancelled`, `revealShown`, `demoSetupCompleted`.
 
-**Do not mention the tracked Continue action** before the task.
+## 6. Running a session
 
-**In the product, study sessions (`?experiment=linking`):**
-- Product wording before the decision: no “Demo”, “Sample data” or “Prototype” from the Connect entry through Data Access (Details included; `verify.mjs` checks it).
-  - The header label is hidden on the entry, intro, picker and Data Access steps; there is no consent footer note.
-  - The secondary action reads *Explore without connecting*.
-  - The entry's source panel uses generic names without the sample-figure definitions.
-- Choosing *Explore without connecting* immediately discloses fictional sample data (“You’re exploring Nudge with fictional sample data for Alex. No bank account is connected.”). The header label returns, and nothing says an account was connected.
-- Copy note: the consent *Details* text now ends “Without access, you can still explore Nudge.” in every mode, identically in A and B.
-- Nothing sensitive is requested: there are no input fields beyond the institution search, and no claim that a real connection exists.
-- The explicit reveal follows the CTA. From the reveal on, the header label is back, and every demo screen is labeled “Sample data”.
+**Links:** give each participant their own code: `/link-test?p=01`, `/link-test?p=02` and so on. Use codes only, never names.
+- **Link list:** `docs/participant-links.md` (Runner A P01–P10, Runner B P11–P20). Generate it from one production URL with `node scripts/participant-links.mjs <url> > docs/participant-links.md`.
+- **Code 999** is reserved for deployment QA and exported as `testSession`.
+- **Assignment:** A/B is assigned at random per session. To balance the variants yourself, add `&variant=A` or `&variant=B` to each link (a research decision).
+- **Internal testing:** use `?experiment=linking`.
 
-**Outside study sessions** (plain or `?variant=` preview), the entry keeps *Explore with demo data* and its demo line, and the header label and the consent footer note (“Prototype study · No credentials will be requested.”) stay visible throughout.
+1. **Before the session:** research consent explains:
+   - that this is an early prototype;
+   - that no real bank authorization happens and no credentials are collected;
+   - that institution names are shown for testing only;
+   - what interaction data is recorded.
 
-**Stored:** pseudonymous session ID, variant, event names, timestamps, step names, counts and fixture IDs.
-**Never stored:** institution names or IDs, search text, real names, balances, account numbers or credentials.
-**Never transmitted:** nothing is sent; export is manual.
+   Do not mention that the Continue button is being measured.
+2. **Open the participant’s link:**
+   - **Locally:** run `npm run dev`, then open `http://127.0.0.1:4173/link-test?p=01`.
+   - **Once deployed:** open `https://<site>/link-test?p=01`.
+   - Reloading keeps that participant’s progress. A different code in the same tab starts fresh.
+3. **Task prompt (suggested):** “Get started with Nudge and set it up however you like.” The participant goes through “Before we begin…”, #19, #10 and the connection step to the Overview; the moderator can continue with the decision tasks.
+4. **Collect results:** results stay in the browser where the study ran; nothing is sent anywhere.
+   - **On a researcher or team computer:** after the participant agrees, open `/?researcher=1` and download *JSON*, *Events CSV* or *Summary CSV*, for this session or all sessions on the device.
+   - **On the participant’s own computer:** after the session, have them open `/link-test?p=01&finish=1` in the **same browser**, click **Download study file** and send you the file (`nudge-study-01-<date>.json`). It holds only their own session and has no names, passwords, bank details or search terms. They must not use a private window that they close before downloading.
+5. **Redo a participant:** open `/link-test?p=01&researcher=1` and click **Restart participant 01**. The previous session stays in the exports, marked `restarted`.
+6. **Combine files:** each file’s `sessions[].summary` carries `participantId`. Use each code’s session without a `closedReason`.
 
-## 10. Limitations, open decisions and acceptance criteria
+## 7. Extending the handoff (team boundary)
 
-**Running sessions.** Events are stored only in the browser that runs the session, so run participants on a team laptop (in person, or over Zoom with remote control), not on their own devices. Start a fresh session for each participant (researcher panel → New session, `?researcher=1`), or every participant shares one variant and one log.
+**Where:** `MockAuthorizationHandoff.tsx`. The dialog opens from `ConnectFlow`’s consent CTA handler, **after** `recordAuthorizationContinue()`.
 
-**Known limitations.**
-- No real integration; the handoff is a reveal.
-- One institution per pass; there is no add-another flow.
-- Desktop only. Narrow windows get a minimal one-column fallback and have not been verified.
-- **Long names in variant B.** With American Express, B’s first trust line wraps and the Data Access body scrolls about 11 px at default; the other catalogue names fit, with about 9 px spare. The footer and CTA are unaffected and match A. Shortening B’s copy would remove this; that is a copy decision.
-- Session per tab, storage per browser profile: export before closing a private window.
-- `README.md` still describes the retired phone architecture.
-- The in-repo `output/playwright/verify.js` is the retired v0.2 phone suite. The current desktop suite is in `stash@{0}` (not applied).
+**Rules:**
+- Keep the reveal sentence and both reveal actions.
+- Never add inputs, a bank-branded imitation, a redirect or a network call.
+- Record any new interaction from `ConnectFlow` through a callback; never from inside the module. Add new names to `StudyEventName`.
+- Anything shown before the reveal is a research decision (see Status at a glance).
 
-**Open decisions (research lead / team).**
-1. **Denominator:** all started sessions, or only those that chose *Connect*. Also the exclusion rule for pilot sessions.
-2. ~~Consent prototype note~~ and ~~header tag~~: **resolved**. Both are off before the reveal in study sessions; research consent covers them.
-3. **Planned permissions in A:** variant A carries one planned-permissions line (required for the main view). Compare with any earlier sessions accordingly.
-4. **Investments:** the investment institutions and the brokerage fixture conflict with `AGENTS.md`’s “investing out of scope”. They are display-only.
-5. **Authorization before the reveal:** a research decision (see Ownership and §7.2).
+## 8. Visual patterns to preserve
 
-**Acceptance criteria (current state).**
-- [x] Existing Connect entry and Explore with demo data work (from the entry and from the intro).
-- [x] Intro identical in A and B; picker searchable, one choice, choice persists through Back, Not now and the reveal.
-- [x] Consent A and B have identical essentials; CTA identical in position and size at 1440 and 1280.
-- [x] `continue_to_authorization_clicked` stored before the reveal renders; one conversion per session.
-- [x] No Plaid, redirect, sign-in or credential field; reveal immediate and truthful.
-- [x] Post-reveal accounts clearly fictional; Overview and all financial values unchanged.
-- [x] Study sessions hide prototype labels only before the reveal; post-reveal screens are labeled sample data.
-- [x] Expanded Details is fully readable inside the card; the footer and CTA do not move.
-- [x] Researcher export (JSON/CSV) works; nothing transmitted.
-- [ ] #19 view choice (pending).
-- [ ] Teammate authorization extension (pending; optional).
+- **Shell:** the flow root is `<div class="link-page connect--warm">`. `FlowCard` is a centered card, 680 px wide; intro, #19 and #10 cards are `wide` at 760 px and sized by their content. Other steps have a fixed height, `min(700px, 100dvh − 100px)`, which keeps the consent CTA identical in A and B. Don’t shorten it. The space below those cards shrinks with the window, so the page never scrolls. A page scrollbar would disappear under the dialog’s scroll lock and shift the page.
+- **Data Access:**
+  - 26 px title, with the institution in violet.
+  - A 12/20/16/16/12 px section rhythm.
+  - The Details disclosure scrolls inside the card body, never behind the footer.
+- **Study-mode header:** `data-study-prereveal` hides `.topbar .demo-tag` on the welcome, #19, #10, intro, picker and consent steps. `Header.tsx` is unchanged.
+- **Tokens:** existing ones only. Lavender icon circles and the intro’s lavender→apricot stage are the only accents.
+
+## 9. Fixtures and simulated data
+
+- **Institutions, consent copy and demo accounts:** `src/connect/fixtures.ts`.
+- **Institution logos:** local SVGs in `public/assets/institutions/` (Simple Icons 16.37.0, CC0), set per institution with `logo`. `InstitutionLogo` (`parts.tsx`) falls back to the category icon. Capital One, Charles Schwab, Citi, Fidelity and PNC have no accurate mark yet; to add one, place an official SVG there and set `logo`. Never draw or approximate a mark.
+- **Financial scenario:** `src/model.ts` ($540 checking, $485 statement, $35 minimum, $60 expected phone bill, Oct 21–25, $200 goal). **Do not change it.**
+- **Simulated by design:** the demo connection animation, the reveal and all accounts.
+
+## 10. Limitations and research assumptions
+
+- **#19 and #10 are exploratory:** one stated preference each per participant. With about 16–20 participants the results are descriptive.
+- **Order:** the left/right orders come from two different hashes of the session ID. Each is roughly balanced but cannot be set by the researcher.
+- **Order effects:** #19 and #10 come before #18 by design, so they may prime it; for example, a combined view or automation implies connected accounts. Interpret #18 with that in mind.
+- **No remote collection:** there is no backend or telemetry. Results reach the researcher only by export on the device used, or the participant’s own download from the end page. A participant who clears site data, or closes a private window before downloading, loses the results.
+- **Same device, same code:** reopening a code on the same device resumes its session, including a completed one. Use **Restart participant NN** to run that code again. On a different device, the same code starts a separate session, because devices don’t share storage.
+- **The researcher panel on a deployed site:** anyone can open `?researcher=1`. It only shows data stored in that same browser, so it never exposes another device’s results.
+- **Declining ends the #18 opportunity:** in study mode, *Not now* goes to the sample-data path; the participant cannot return to Connect without a new session.
+- **Assumption:** pre-session research consent covers prototype disclosure. In study mode, the product shows none before the decision.
+- **Desktop only.** Narrow windows get a basic fallback and are not verified.
+- `README.md` still describes the retired phone layout. The in-repo `output/playwright/verify.js` is the retired phone suite; the desktop suite is in `stash@{0}`.
 
 ## 11. Run, verify and test
 
 ```sh
-npm ci
-npm run dev                 # Vite on http://127.0.0.1:4173 (strict port)
+npm ci && npm run dev                      # http://127.0.0.1:4173
 npm run typecheck && npm run build
+npm i --no-save playwright                 # or: export PLAYWRIGHT_PATH=/path/to/playwright/index.mjs
+node output/playwright/connect-flow/verify.mjs [baseURL]   # 402 checks; writes results.json
 ```
 
-Browser checks use Playwright with installed Chrome, without adding a dependency:
+**Deploying later (not done; needs approval):** the app is a static Vite build (`npm run build` → `dist/`) served from the site root. `/link-test` has no file of its own; both configs serve `index.html` there.
+- **Vercel:**
+  1. Import the repository, or run `npx vercel` from the repository root.
+  2. Choose the commit approved for testing; `vercel.json` sets the build command, the `dist` output and the `/link-test` rewrite.
+  3. Node 22 comes from `engines` in `package.json` (`22.x`); Project Settings should match.
+  4. Deploy, then check `https://<project>.vercel.app/link-test?p=01`.
+- **Netlify:**
+  1. Import the repository, or run `npx netlify deploy --prod` after `npm run build`.
+  2. `netlify.toml` sets the build, the `dist` publish directory, Node 22 and the `/link-test` rewrite (status 200).
+- **After deploying, check:**
+  - `/link-test?p=01` starts a session (`?researcher=1` shows participant 01);
+  - `/link-test` without a code shows the notice;
+  - a full run reaches the Overview;
+  - `&finish=1` downloads the study file.
+- **Local equivalent:** `npm run build && npx vite preview --port 4176`, then open `http://127.0.0.1:4176/link-test?p=01`.
+  - **Checked on 2026-11-10, in a clean browser:**
+    - `p=01`, `p=02`, `p=999` and `p=999&finish=1` load directly and keep their session on refresh;
+    - a full `p=999` run reaches the Overview;
+    - the end-page file and the researcher *Summary CSV* contain #19, #10, #18, the variant and the stopping point;
+    - a new code in the same tab starts fresh;
+    - there were no failed or external requests and no console errors.
+- **Git:** `feat/connect-integration` tracks `origin/feat/authorization-study` (the teammate’s branch). Push with an explicit target, `git push -u origin feat/connect-integration`, never a bare `git push`, and never merge into `main` for this.
 
-```sh
-npm i --no-save playwright                              # or: export PLAYWRIGHT_PATH=/path/to/playwright/index.mjs
-node output/playwright/connect-flow/verify.mjs [baseURL]   # 214 checks; writes results.json
-node output/playwright/connect-flow/capture.mjs output/playwright/connect-flow/after [baseURL]   # desktop screens
-```
+**Old demo and test sessions:** study data lives per browser and per origin.
+- **Origins are separate:** `http://127.0.0.1:4173`, `:4174` and the deployed `https://…vercel.app` each have their own storage, so local demo sessions can never appear on the deployed site.
+- **Back up first:** open `/?researcher=1` on that origin and download *All sessions on this device* (JSON).
+- **To reset a single code:** use *Restart participant NN*. Its history stays, marked `restarted`.
+- **To clear a browser:** use *Delete study data on this device* (after a backup). It removes only the study log, not other site data.
+- **In analysis:** keep codes 01–20 only, with no `closedReason`, from the production origin.
+- Never run `localStorage.clear()`.
 
 `verify.mjs` covers:
-- **Existing financial path:** $540 / $485 / $5 short / $55 / guard / $280 → $260, $200, $205.
-- **Intro and picker:** the intro, and the picker rules (five popular, search, no-results, single choice, no status text).
-- **Consent A/B:** identical essentials, CTA parity in study and preview mode, card fit with no default body scroll, expanded Details readable above a stable footer, the 26 px title with the violet name.
-- **Study-mode copy:**
-  - No demo, sample or prototype wording, and the header label hidden, from the entry through Data Access (Details open, A and B).
-  - The label is back from the reveal on.
-  - *Explore without connecting* discloses fictional sample data and never says an account was connected.
-  - The intro card is 580–660 px, fits its content and is top-aligned with the picker.
-- **Primary event:** timing and dedupe.
-- **Reveal:** no inputs or redirect.
-- **Demo setup.**
-- **Study session:** privacy, assignment, export.
-- **Every step:** 44 px targets and ≥ 4.5:1 rendered contrast at both sizes.
-- **Pixel check:** a pixel diff that Overview, Card decision and Compare are unchanged against `before/`.
-
-**Manual smoke test:** open `/?experiment=linking&variant=A`, then:
-1. Connect your accounts → Choose your bank → Chase → Continue → Continue to Chase sign-in → reveal.
-2. Continue with demo data → Review demo setup → Continue to overview.
-3. Open `/?researcher=1` and confirm the summary says *Continued to authorization: Yes*.
+- **Financial path:** the existing calculations ($540 / $485 / $5 short / $55 / $280 → $260, $200, $205).
+- **Connect flow:** intro, picker, consent A/B (identical essentials and CTA position), study-mode labels.
+- **Handoff dialog:** the primary event stored at the CTA; open, Cancel and Escape; Continue → reveal; the reveal event written only once the reveal is in the DOM; event order; repeats.
+- **Study journey:** the welcome offers only *Get started*, which leads to “Before we begin…” (once) → #19 → #10 → intro. Each choice checks its copy, identical #19 preview facts, whole-card and keyboard selection, the order, position and change count, double-click safety and skip. No choice repeats after Back, a reload or the end of setup, and no old #19 task appears after demo setup or after declining.
+- **Researcher panel:** the summary and all three exports.
+- **Participant links:**
+  - missing and invalid codes;
+  - a full journey for one code;
+  - reload and reopen keep the session;
+  - a second code in the same tab, and a new tab, stay isolated;
+  - the end page downloads only that participant’s file and records nothing;
+  - variant change and restart keep the old session, marked;
+  - the all-sessions export carries the participant code in the summaries and the CSV.
+- **#10 fairness:** the same parts, size, density and violet accents; no badges; static.
+- **“Before we begin…”:** copy, one immediate Continue, the decorative loop, and no animation under reduced motion.
+- **Desktop checks at 1440 and 1280:** no overflow, 44 px targets and ≥ 4.5:1 contrast on every step including the welcome, #19, #10 and the dialog. Overview, Card decision and Compare stay pixel-identical.
 
 ## 12. Do not modify
 
-The dashboard and the financial decision experience are out of bounds for Connect work:
-- **Views:** `src/views/Overview.tsx` (Accounts, Needs attention, Upcoming activity, Cash outlook), `Dashboard.tsx` (Card decision / result), `Workspace.tsx` (Compare), `Review.tsx`, `Learn.tsx`, `Header.tsx`.
-- **Logic and definitions:** `src/model.ts` (all numbers and calculations), `src/learn.ts` (definitions), and the existing cases of the reducer in `src/flow.ts`.
-- **Shared components:** `src/components/` (`Dialog`, `PhoneBill`, `Tip`).
-- **Styles:** `web.css`, `discovery.css`, `overview.css`.
-- **The demo path:** the existing Connect demo connection timing and the Connected state.
-- **Unused legacy files:** `src/data.ts`, `src/components/ui.tsx`, `src/styles/app.css`. Leave them.
-
-Overview, Card decision and Compare must stay pixel-identical (checked by `verify.mjs`). Any change there needs its own reviewed brief.
-
-## Teammate TODOs
-
-1. **Optional:** extend the handoff per §7.
-2. **Build #19** per §6.
-3. **Add another institution.**
-   - Offer it after demo setup (or from the reveal).
-   - Route back to `providers` with an *append* action alongside `select-provider`.
-   - Add a multi-institution CTA label in `Consent`.
-   - Extend `verify.mjs`.
-4. **Resolve the open decisions** in §10.
-5. **Restore the desktop regression suite** from `stash@{0}` as `output/playwright/verify.js`, updating its two entry assertions (the demo button is now *Explore with demo data*; the disclosure line changed). Fold in `connect-flow/verify.mjs`.
-6. **Future real integration:**
-   - Replace only the handoff module.
-   - Revise “planned” copy to fact only once the behavior exists.
-   - Re-add an in-product institution-affiliation disclaimer if real names are used outside research.
-
----
-
-## Update 2026-11-09: authorization transition (proposed) and experiment #19 (branch `feat/authorization-study`)
-
-**Task A, authorization transition: PROPOSED, off by default.** The approved immediate reveal is unchanged and stays the default. Preview the proposal with `?handoff=transition` (e.g. `?experiment=linking&handoff=transition`).
-- After the consent CTA, `MockAuthorizationHandoff` shows a Nudge-styled card for about 2.2 s: "Preparing a secure connection to [institution]", with what would happen in a full version (sign in on the institution's own page, Nudge never sees the password, read-only). Then the existing reveal appears automatically. A Cancel button returns to institution selection.
-- No inputs, no redirect, no network call, no bank styling, and no claim that authorization happened.
-- Events: `continue_to_authorization_clicked` is unchanged (recorded before the screen changes). With the transition, `authorization_transition_shown` is recorded at the CTA and `prototype_reveal_shown` only when the reveal actually appears (via the new `onRevealShown` prop). Without the flag, the order is exactly as before.
-- Needs team approval before it becomes the default (research decision, §7).
-
-**Task B, experiment #19: implemented.** A new post-reveal step `views` (`src/connect/ViewStudy.tsx`) runs after demo setup ("Continue to overview"), before the Overview, **only in study sessions** (`?experiment=linking`). Outside a study, "Continue to overview" goes straight to the Overview as before.
-- Rounds 1–2: the same fictional facts shown as separate account screens (checking and credit card tabs) or one unified Nudge view, in the counterbalanced order from `secondaryViewOrder()`. Each round asks one cross-account question; the answer and time are recorded.
-- Round 3: the participant chooses which view to use for a last question (`recordViewChoice`, the #19 behavior), then continues to the Overview.
-- Questions and answers come from `model.ts` (`outcome`, `bufferPayment`): pay in full → checking would drop below $0 (No); most you can pay and keep $200 → $280; unpaid after paying the minimum → $450. No new numbers.
-- New events: `view_task_started`, `view_task_answered` (`view`, `task`, `round`, `correct`, `ms`, `chosen`), `view_study_skipped`. Exports include them automatically.
-- "Skip to Nudge" goes straight to the Overview.
-
-**Running sessions.** Events are stored only in the browser that runs the session, so run participants on a team laptop (in person, or over Zoom with remote control), not on their own devices. Start a fresh session for each participant (researcher panel → New session, `?researcher=1`), or every participant shares one variant and one log.
-
-**Known limitations.**
-- The unified view is a compact rendering of the Overview's facts (accounts plus the upcoming timeline), not the full Overview component.
-- Each view gets a different question, so view and question are confounded within a session; counterbalancing spreads this across sessions.
-- `output/playwright/connect-flow/verify.mjs` has not been rerun. Checks that run inside a study session may expect "Continue to overview" to land on the Overview directly; update them to pass through (or skip) the #19 step. Non-study runs are unchanged.
+- The Overview, Card decision, Compare, Review, Completion and `src/model.ts`.
+- Consent A/B content and CTA position.
+- The order of operations in the consent CTA handler (primary event first).

@@ -1,5 +1,57 @@
 # Nudge progress and handoff
 
+## Study readiness audit · November 10, 2026 (awaiting review)
+
+- **Data collection:** results are still collected only in the browser used. There is no central collection, and the recommended backend awaits approval.
+- **Exports:** add the #18 funnel denominator, the decline step, the stopping point and a test-session flag.
+- **Participant links:** a 20-link list (Runner A/B) and QA code 999.
+- **Deployment:** prepared for Vercel (Node 22), not done.
+
+## Pre-test readiness · November 10, 2026 (awaiting review)
+
+- **#10:** previews rebalanced.
+- **“Before we begin…”:** new copy and a gentle loop.
+- **Participant links:** `/link-test?p=NN`, with per-participant sessions, restart and a participant download page.
+- **Hosting:** config prepared, not deployed.
+- **Remote results:** come back only as downloaded files. See `docs/connect-flow-handoff.md` §6.
+
+## Study onboarding refinement · November 10, 2026 (awaiting review)
+
+- **New screen:** “Before we begin” appears once, after Get started.
+- **#19 previews:** a dashboard vs separate account screens.
+- **#10 sketches:** mirrored, with no check badges.
+- **Unchanged:** events, order and the Connect flow.
+
+## Study journey refinement · November 9, 2026 (awaiting review)
+
+- **Welcome:** gets a “What Nudge works with” panel.
+- **#10:** sketches are balanced.
+- **Skip:** is quieter on #19 and #10.
+- **Fixed:** an old pre-restructure tab session could skip #19; such tabs now start a fresh session.
+
+## Study journey restructure · November 9, 2026 (awaiting review)
+
+- **Sequence:** study sessions now run Welcome → #19 view choice → #10 decision-support choice → #18 account connection → sample accounts → Overview.
+- **#19:** now a two-card preference before #18, replacing the post-setup task.
+- **#10:** new, with the same layout.
+- **Unchanged:** the Connect flow, consent A/B and the primary event.
+- **Details:** `docs/connect-flow-handoff.md`, `design-qa.md`.
+
+## Final pre-test polish · November 9, 2026 (awaiting review)
+
+- **Logos:** local institution logos in the picker, on Data Access and in the handoff dialog; the generic icon stays where no accurate mark exists.
+- **Copy:** B’s panel is reduced to two points, and Details is shorter in both variants.
+- **Handoff dialog:** restructured around the chosen institution.
+- **Unchanged:** #18/#19 instrumentation and the CTA.
+- **Details:** `design-qa.md`.
+
+## Ready for participant testing · November 9, 2026 (awaiting review)
+
+- **Handoff:** a user-controlled dialog replaces the loader. #18 events are unchanged, and the reveal is logged when it is shown.
+- **#19:** now one exploratory task: choose a combined or separate view, then answer one cross-account question. Every study participant reaches it, including those who decline.
+- **Export:** per-session summary fields and a *Summary CSV*.
+- **Details:** `docs/connect-flow-handoff.md`.
+
 ## Connect consent and sample-account spacing · November 8, 2026 (awaiting review)
 
 Data Access has a more relaxed, shared section rhythm. The consent CTA, the fixed card and the A/B copy are unchanged. Sample Accounts has roomier rows, neutral “Required for the card-payment scenario” notes and less repeated “demo” wording. The Intro is untouched.

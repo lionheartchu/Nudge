@@ -1,3 +1,176 @@
+# Study readiness audit · November 10, 2026
+
+Branch `feat/connect-integration` (upstream is `origin/feat/authorization-study`: push only with an explicit target).
+
+- **Data collection:** browser-local only (`localStorage` log, `sessionStorage` tab session). There is no network call in `src/`, and verify asserts zero external requests. **There is no central collection.**
+- **Summary additions (derived; no new events):**
+  - `testSession` (code 999 or no code);
+  - `reachedConnectIntro` (the overall #18 denominator);
+  - `declinedAt` (`intro` | `providers` | `consent`);
+  - `lastEvent` and `lastEventAt` (where an incomplete session stopped).
+- **Hosting:** `package.json` pins `engines.node` to `22.x` for Vercel.
+- **Links:** `scripts/participant-links.mjs` and `docs/participant-links.md` give Runner A P01–P10, Runner B P11–P20 and the QA code 999.
+- **Docs:**
+  - Corrected the spec branch name and the “Before we begin…” wording.
+  - Corrected the #10 preview layout, test counts and the #18 denominators.
+  - Added the old-session exclusion procedure and the push warning.
+  - The runner guide gets the QA code 999, Runner A/B, export field names and the end-page fallback.
+- `npm run typecheck`, `npm run build`: passed. `verify.mjs`: **402 checks passed**. `stash@{0}` suite: **325/325**.
+- **Production build (vite preview, clean browser):**
+  - `p=01`, `p=02`, `p=999` and `p=999&finish=1` load directly and survive a refresh.
+  - A full 999 run reaches the Overview; the end-page file and the researcher Summary CSV contain all three choices, the variant and the funnel fields.
+  - A new code starts fresh.
+  - No failed or external requests, no errors.
+
+# #10 interaction-model previews · November 10, 2026
+
+Desktop Chrome via Playwright at 1440 × 900 and 1280 × 800.
+
+- **Changes:**
+  - #10 titles and descriptions now sit above the previews.
+  - Understand: two options, a dotted “cash buffer” term with a real tooltip, “Why this matters”, and the user’s pick.
+  - Automate: detect → rules → sending → “Payment sent”, with no human step.
+  - 6 s loops, still under reduced motion.
+  - Card selection now ignores the first 500 ms, so a double-click on #19’s Continue can’t pick a #10 card.
+- **Checked:**
+  - Both cards are 339 × 383 at both sizes.
+  - The #10 card ends at 736 px, so 1280 × 800 has no page scroll.
+  - The cards don’t move while animating.
+  - The tooltip shows on hover and keyboard focus.
+- `npm run typecheck`, `npm run build`: passed. `verify.mjs`: **399 checks passed**. `stash@{0}` suite: **325/325**.
+- Frames: `output/playwright/connect-flow/study-journey/support-previews/` (t = 0, 2.4, 3.4, 4.3 s; hover; selected; reduced motion).
+
+# Pre-test readiness · November 10, 2026
+
+Branch `feat/connect-integration`. Desktop Chrome via Playwright at 1440 × 900 and 1280 × 800.
+
+- **Changes:**
+  - #10 previews rebuilt from the same parts. Understand adds Nudge’s “Why this matters” note; Automate shows preferences → plan → review, with nothing paid.
+  - “Before we begin…” gets new copy and a small CSS loop that is still under reduced motion.
+  - Participant links `/link-test?p=NN`: one session per code, researcher restart, an end page with the participant’s own study file, and `participantId` in exports.
+  - Vercel and Netlify config (not deployed).
+- `npm run typecheck`, `npm run build`: passed.
+- `verify.mjs`: **391 checks passed**, zero page or console errors, zero external requests.
+  - **New checks:**
+    - Missing or invalid codes.
+    - A full journey for code 01.
+    - Reload and reopen keep the session.
+    - Codes 02 and 01 stay isolated in the same tab and in a new tab.
+    - The end page downloads the participant’s own file and records nothing.
+    - Variant change and restart.
+    - Export participant codes in the summaries and the CSV.
+    - #10 fairness: the same parts, accents and size.
+    - Preface reduced motion.
+  - Unchanged and passing: consent A/B, the CTA and the #18 event order.
+- **Production build** (`vite preview`): `/link-test?p=01`, `/link-test/?p=02`, `?experiment=linking` and `/link-test` (notice) load with no failed requests or errors.
+- `stash@{0}` desktop suite: **325/325**.
+- Screenshots: `output/playwright/connect-flow/study-journey/pretest/`.
+
+# Study onboarding refinement · November 10, 2026
+
+Branch `feat/connect-integration`. Desktop Chrome via Playwright at 1440 × 900 and 1280 × 800.
+
+- **Changes:**
+  - “Before we begin” (one compact card, once per session) now sits between Get started and #19.
+  - #19 previews redrawn: an “All accounts” dashboard with three sections, against two separate account screens. Both show exactly the same four facts.
+  - #10 sketches redrawn as mirrors: Nudge’s mark in both, one cursor and one small action each, no check badges or violet borders.
+- `npm run typecheck`, `npm run build`: passed.
+- `verify.mjs`: **365 checks passed**, zero page or console errors.
+  - **New checks:**
+    - Preface copy, single action, once per session, shown again after a reload before Continue.
+    - #19 facts identical in both previews; dashboard vs separate-screen structure; equal size.
+    - #10 structure, Nudge’s mark in both, no badges or violet borders, no payment wording.
+  - Existing checks are unchanged and pass: consent A/B, the CTA, handoff and reveal events, resume and no-repeat.
+- `stash@{0}` desktop suite: **325/325**.
+- Screenshots: `output/playwright/connect-flow/study-journey/onboarding/`.
+
+# Study journey refinement · November 9, 2026
+
+Branch `feat/connect-integration`. Desktop Chrome via Playwright at 1440 × 900 and 1280 × 800.
+
+- **Changes:**
+  - The study welcome gets a “What Nudge works with” panel (four plain rows) under the illustration.
+  - #10’s sketches are redrawn to equal weight: A vs B with a cursor picking B, and preferences → Nudge.
+  - Skip on #19 and #10 uses neutral secondary text.
+  - The session key is now `-v2`.
+- **#19 skip, found and fixed:**
+  - **Cause:** a tab still holding a pre-restructure session (with its old post-setup #19 events) went from Get started straight to #10.
+  - **Fix:** with the new session key, such a tab starts a fresh session at #19.
+  - **Checked:** the new-session sequence Get started → #19 → #10 → intro passes. So do the resume after a reload, and the no-repeat after Back.
+- `npm run typecheck`, `npm run build`: passed.
+- `verify.mjs`: **342 checks passed**, zero page or console errors.
+  - **New checks:**
+    - The welcome panel rows.
+    - #10 sketch structure: equal size, static, no sentences.
+    - Skip color, hover and focus ring at both sizes.
+    - The old-session fresh start.
+  - The no-clipping check now ignores intentional overhangs (badges, cursor) but still catches clipping and anything spilling out of a card.
+- `stash@{0}` desktop suite: **325/325**.
+- Screenshots: `output/playwright/connect-flow/study-journey/refined/`.
+
+# Study journey restructure · November 9, 2026
+
+Branch `feat/connect-integration`. Desktop Chrome via Playwright at 1440 × 900 and 1280 × 800.
+
+- **Changes:**
+  - Study sessions run Welcome (*Get started* only) → #19 view choice → #10 decision-support choice → #18 Connect flow → sample accounts → Overview.
+  - #19 and #10 share one two-card choice layout.
+  - The old post-setup #19 task is removed.
+  - The flow outside study sessions is unchanged.
+- `npm run typecheck`, `npm run build`: passed.
+- `node output/playwright/connect-flow/verify.mjs`: **324 checks passed**, zero page or console errors, zero external requests.
+  - **New checks:**
+    - Welcome copy and a single action.
+    - #19 and #10 copy and previews; whole-card and keyboard selection.
+    - Order, position and change count recorded; double-click safety; skips.
+    - No repeat after Back or a reload; no #19 after demo setup or declining.
+    - Summary and export fields for all three decisions.
+    - Layout, targets, contrast and no page scroll for the welcome, #19 and #10 at both sizes.
+  - Consent A/B, the CTA, the handoff dialog and the reveal checks are unchanged and pass.
+- `stash@{0}` desktop suite: **325/325**.
+- Before/after: `output/playwright/connect-flow/study-journey/{before,after}/` (welcome, #19, #10 at both sizes).
+
+# Connect flow final pre-test polish · November 9, 2026
+
+Branch `feat/connect-integration`. Desktop Chrome via Playwright at 1440 × 900 and 1280 × 800.
+
+- **Changes:**
+  - Institution logos (local Simple Icons marks) in the picker, beside the Data Access title and in the handoff dialog. Capital One, Charles Schwab, Citi, Fidelity and PNC keep the generic icon.
+  - B’s panel is reduced to two points (Bank sign-in, Your choice) with no note.
+  - Details no longer repeats the summary or the purpose sentence.
+  - The handoff dialog is restructured: “Account connection”, Nudge → institution, “Continue to {Institution}”, one sentence, one privacy line, Cancel / Continue.
+- `npm run typecheck`, `npm run build`: passed.
+- `node output/playwright/connect-flow/verify.mjs`: **269 checks passed**, zero page or console errors, zero external requests.
+  - **New checks:**
+    - Logos load from local files, and the fallback icon shows.
+    - The consent and dialog logos are present.
+    - The exact dialog text; no bullets or loaders.
+    - Keyboard: focus starts on the title; Tab goes Cancel → Continue and stays in the dialog; Enter on Continue reaches the reveal at both sizes.
+    - The exact B copy, with no repeated view-only line.
+- **Dialog shift fix:** at window heights below 829 px, the picker and consent pages scrolled by up to 29 px, because of the spacing below the card. On a Mac showing classic scrollbars, the dialog's scroll lock removed that scrollbar and shifted the page 7.5 px. The spacing below fixed-height cards now shrinks to what the viewport leaves. The page no longer scrolls, and nothing moves under the dialog. This was measured with classic scrollbars at 1280 × 800, 1280 × 795 and 1280 × 720. The visible screens are byte-identical at both test sizes. `verify.mjs`: **277 checks passed**.
+- **Consent fit, all 10 institutions at both sizes:** no body scroll. A has 150 px spare and B has 40 px; American Express no longer overflows in B. The CTA is identical in A and B for each institution.
+- Overview, Card decision and Compare: **0 px**. `stash@{0}` desktop suite: **325/325**.
+- Screenshots: `output/playwright/connect-flow/pretest-polish/` (picker, consent A/B, dialog; both sizes).
+
+# Connect flow ready for participant testing · November 9, 2026
+
+Branch `feat/connect-integration`. Desktop Chrome via Playwright at 1440 × 900 and 1280 × 800.
+
+- **Changes:**
+  - The teammate’s timed loader is replaced by a user-controlled handoff dialog (Continue / Cancel / Escape).
+  - The three-round #19 is replaced by one exploratory view-choice task, reached after the reveal or after declining.
+  - In study mode, *Not now* continues with sample data.
+  - Export summary fields and a *Summary CSV* are added.
+- `npm run typecheck`, `npm run build`: passed.
+- `node output/playwright/connect-flow/verify.mjs`: **256 checks passed**, zero page or console errors, zero external requests.
+  - The primary event is stored at the CTA.
+  - `prototype_reveal_shown` is written only after the reveal is in the DOM.
+  - Cancel and Escape return to consent with no reveal; repeats are not conversions.
+  - #19 is reached on all four paths; both views work; the answer is double-click safe; skip works.
+  - Exports pass, and layout, targets and contrast pass for the dialog and #19 at both sizes.
+- Overview, Card decision and Compare: **0 px** against the base commit.
+- `stash@{0}` desktop suite (scratch copy): **325/325**.
+
 # Connect consent and sample-account spacing · November 8, 2026
 
 Desktop Chrome via Playwright at 1440 × 900 and 1280 × 800 only.
