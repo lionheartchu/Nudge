@@ -11,6 +11,8 @@
   --entry-rule: #dcdcd7;
   --entry-panel: color-mix(in srgb, var(--entry-ivory) 24%, var(--color-surface));
   --entry-selection: color-mix(in srgb, var(--entry-lavender) 26%, var(--entry-panel));
+  /* Completed progress: between lavender and violet, so done reads apart from both upcoming (rule) and current. */
+  --entry-violet-muted: color-mix(in srgb, var(--entry-violet) 45%, var(--entry-lavender));
   /* The Connect source-plane mix, reused by the Connect flow's quiet panels. */
   --entry-plane: color-mix(in srgb, var(--entry-neutral), var(--entry-ivory));
   /* The warm apricot of the Connect source plane and the Hero ribbon, as a soft accent. */

@@ -26,16 +26,21 @@ function Definition({ id, anchor, entry, close }: { id: string; anchor: HTMLButt
   </Dialog>, anchor.closest('dialog') ?? document.body);
 }
 
-export function T({ id: termId, children, payment }: { id: TermId; children: ReactNode; payment?: number }) {
+// A dotted term with a given definition. T looks definitions up in learn.ts; Study B passes its own glossary.
+export function Term({ name, entry, children }: { name: string; entry: Entry; children: ReactNode }) {
   const ctx = useContext(LearnContext)!;
   const id = useId();
   const anchor = useRef<HTMLButtonElement>(null);
   const open = ctx.open === id;
-  const entry = term(termId, { bill: ctx.bill, payment: payment ?? ctx.payment, completed: ctx.completed });
   return <>
-    <button type="button" ref={anchor} className={open ? 'tm open' : 'tm'} data-term={termId}
+    <button type="button" ref={anchor} className={open ? 'tm open' : 'tm'} data-term={name}
       aria-haspopup="dialog" aria-expanded={open}
       onClick={event => { event.currentTarget.focus(); ctx.setOpen(open ? null : id); }}>{children}</button>
     {open && anchor.current && <Definition id={id} anchor={anchor.current} entry={entry} close={() => ctx.setOpen(null)} />}
   </>;
+}
+
+export function T({ id, children, payment }: { id: TermId; children: ReactNode; payment?: number }) {
+  const ctx = useContext(LearnContext)!;
+  return <Term name={id} entry={term(id, { bill: ctx.bill, payment: payment ?? ctx.payment, completed: ctx.completed })}>{children}</Term>;
 }

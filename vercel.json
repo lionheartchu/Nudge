@@ -4,6 +4,8 @@
   "outputDirectory": "dist",
   "rewrites": [
     { "source": "/link-test", "destination": "/index.html" },
-    { "source": "/link-test/", "destination": "/index.html" }
+    { "source": "/link-test/", "destination": "/index.html" },
+    { "source": "/study-b", "destination": "/index.html" },
+    { "source": "/study-b/", "destination": "/index.html" }
   ]
 }
