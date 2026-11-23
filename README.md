@@ -127,7 +127,11 @@ node output/playwright/study-b/central.mjs http://127.0.0.1:4177/            # S
 node output/playwright/connect-flow/central.mjs http://127.0.0.1:4177/       # Study A collection
 ```
 
-The scripts also accept `PLAYWRIGHT_PATH=<path to playwright/index.mjs>` if Playwright is installed elsewhere. Results and design notes are recorded in `design-qa.md` and `docs/PROGRESS.md`.
+The scripts also accept `PLAYWRIGHT_PATH=<path to playwright/index.mjs>` if Playwright is installed elsewhere.
+
+- `study-b/verify.mjs` also needs two research-only files that are never committed: the Study B protocol at `docs/Nudge_Experiments_2_3_Protocol_for_Claude.md` and the answer key at `~/.config/nudge-study/study-b-answer-key.json` (ask the Study B lead). Without them, run `study-b/revision/journey.mjs` and `study-b/central.mjs`, which cover the participant journey and submission.
+- `connect-flow/central.mjs` occasionally fails at “Separate views … did not change its state”: Study A ignores selections in a screen’s first moments, and the test sometimes clicks inside that window. Rerun it.
+- Use free ports: `vite preview` fails if its port is taken, and the suites then test whatever else is running there. Results and design notes are recorded in `design-qa.md` and `docs/PROGRESS.md`.
 
 ## More
 
