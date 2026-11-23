@@ -130,6 +130,113 @@ Stage-specific composition:
 
 The calculation/state/learning modules were not changed. See `design-qa.md` for final results and screenshot links. Stop after this batch; no baseline promotion or deployment.
 
+## Homepage · November 22, 2026 (awaiting review)
+
+`/` (outside Study A sessions and `?variant=` previews) is a homepage: `src/views/Landing.tsx` and `src/styles/landing.css`. The demo starts from it; the existing Connect entry is unchanged for Study A and its previews, and the source list now appears only during the demo's setup step.
+
+- **Hero (refined Nov 22).**
+  - **Layout:** a split product-site composition at 1280–1440. On the left, the proposition in three lines ("Understand / your money / while you decide"), Instrument Sans 450, up to 78 px (about 25% smaller than the first pass), then the lede, the "Try the interactive demo" and "See how it works" actions, and the sample-data line.
+  - **The visual:** one glass decision panel on the right — the $485 bill due Oct 23, cash left before payday for each payment (−$5 / $200, with bars), and "After the $60 phone bill on Oct 22". The ribbon (WebP) sits behind the panel as its frame.
+  - **Motion:** the panel and the ribbon each arrive once.
+  - **Below 960 px:** a single column, plus a short note that the interactive demo is designed for a laptop or desktop.
+- **Story.**
+  - **Compare** ("One decision, different outcomes") is the showcase: a centred heading with one sentence above a 1000 px Compare window, which carries the date strip.
+  - **Understand** (lavender wash) and **Return** (mint wash) are compact two-column panels, each with one sentence and one product fragment. The copy doesn't repeat figures shown in the fragments.
+- **Close and footer.** A centred close ("See what your next payment leaves you.") with the same primary action. The footer carries the one prototype disclosure.
+- **Shadows and glass.** Shadows are purple-tinted at 12% or less; glass is used only on floating cards. Every figure comes from `model.ts` (`outcome`, `scenarios`). Under reduced motion everything is visible and nothing moves.
+
+## Product journey completion · November 21, 2026 (awaiting review)
+
+The product route (`/`) now runs Connect → Overview → Card decision → Compare → Review → Resolve → My decisions → November check-in → the November decision. Study A and Study B are unchanged.
+- `src/styles/product.css` is loaded only by the product app.
+- Numbers come from `src/data.ts` month snapshots through `model.ts` (`Scenario`, `scenarios.oct` / `.nov`).
+
+- **One surface at every width.** The entry palette and Instrument Sans now apply to Overview, Card decision, Compare, My decisions and the check-in at every width, so phones no longer switch to the older violet and system font mid-flow.
+- **Header.**
+  - Navigation: Overview · Card decision (Demo result after a simulation) · My decisions, with a lavender count pill.
+  - A neutral month pill (October / November) and the sample-data tag.
+  - On phones, the navigation takes its own row; Reset shows only its icon and keeps its name.
+- **Overview.** The situation leads: a "Needs attention" kicker and a 22 px sentence, carrying the signature rule, sit above Accounts, Upcoming activity and Cash outlook. On phones, account and activity rows become two-line rows with amounts on the right.
+- **Cash buffer.**
+  - **Example until set:** the $200 is shown as "a $200 buffer" with an *Example* tag until the person changes it (inline editor, validated on Save, error beside the field) or answers "Enough" in the check-in. After that it is "your $200 buffer", tagged *Set by you*.
+  - **No "suggested":** the word "suggested" is never used, so no option reads as recommended.
+- **Compare.**
+  - Each projected value carries a caption against the buffer.
+  - In November, Option B is tagged *Same as last time* (a comparison, not a default answer).
+  - Amount errors sit directly under the field with `aria-describedby`; screen readers hear them after a 700 ms pause.
+  - Fields have a 3:1 border (`--entry-field-border`) and the standard 3 px focus ring.
+  - The blocked message keeps its exact text and adds the way out beside it ("Option B keeps cash above $0.").
+- **Review → Resolve.** One dialog.
+  - **Review:** the amount, from/to, the two consequences with buffer and carry-over captions, and "The trade-off" line.
+  - **After "Simulate payment":** the record step — optional reason chips (the three MVP tags, none preselected), an optional sentence and "Applies to this decision only" — then the reminder and Done.
+- **Result (Card decision).** "Demo payment of $X completed", then:
+  - the three outcomes;
+  - a warm "Still open" note when part of the statement is unpaid (apricot plane, shortfall-colour rule);
+  - the reminder and the saved reason;
+  - Try next month (primary) and My decisions.
+- **My decisions.** Records divided by fine rules, each with the signature rule. Each shows the month eyebrow, a "Simulated payment" status, the title ("Paid $280 of the $485 statement"), three outcomes, the reason (editable inline) and the check-in follow-up. Delete asks for inline confirmation. Records persist in localStorage (`nudge-decisions-v1`), never in Study A sessions.
+- **November check-in.**
+  - Four optional chip questions, nothing preselected: last month's unpaid part, how the buffer felt, the phone bill, and an optional prediction revealed on a lavender plane with the arithmetic.
+  - "What changed" shows October and November side by side, with changed values in semibold.
+  - The October reason, then "Continue to November".
+- **Navigation.** Each view is a browser-history entry (Back/Forward move between views), and sessionStorage restores the current view after a refresh. Neither applies in Study A sessions. Each view focuses its h1; Continue takes focus when the demo accounts finish connecting.
+
+## Study B route · November 19, 2026 (awaiting review)
+
+`/study-b` (`src/study-b/`, `src/styles/study-b.css`, loaded only on that route) uses the desktop Compare palette and Instrument Sans at every width. It adds no colors, fonts or icon sets.
+
+- **Shell.** A slim header holds "Research study", six neutral progress segments ("Part 2 of 6 · Decision 1") and a quiet Stop. No Nudge wordmark appears outside the Nudge task and its intro.
+- **Spacing and pages (Nov 21 design pass).**
+  - Stage pages (welcome, tool intros, final question, end) are one centred 600 px column, 32 px below the header. Each has an eyebrow, a 32 px title (28 px for the long preference question) and 24 px between blocks.
+  - Quizzes and tasks use the 1120 px workspace.
+- **Welcome.** "About 30–35 minutes", the title and one lede. A three-step outline uses lavender step marks joined by a fine rule. Consent sits below a fine rule, then Begin the study with the study code opposite.
+- **Tool intros.**
+  - The tool's mark: Nudge's fold, or a generic chat icon for ChatGPT, in the same 44 px lavender circle (the xsmall icon-circle size).
+  - "Decision n of 2", then "Explore with <tool>" and the instruction.
+  - The decision preview on the neutral plane (the quiz scenario panel's style).
+  - Three icon lines: up to 6 minutes, where the tool opens, and the four questions that follow.
+  - "Start with <tool>".
+- **Quizzes.**
+  - One question at a time.
+  - The form's scenario sits on a sticky neutral panel to the left on desktop (340 px), above the question when narrow.
+  - "Question n of 4" appears with four small segments: current violet, answered `--entry-violet-muted`, upcoming rule grey (the header's six parts use the same three). The stem is the radio group's legend.
+  - Answers are full-width native radio rows, 44 px minimum. Each letter sits in a 24 px neutral circle that turns violet, with the row, when chosen.
+  - Previous, then Next or Submit, sit on a fine rule.
+  - The eyebrow reads "Set 1 of 2" / "Set 2 of 2" before the tools and "After exploring" after each.
+- **Section labels.** The 13 px uppercase eyebrow is used as a small heading ("Alex’s situation", "Decision 1 of 2"). Numbered plans use violet or lavender step marks.
+- **Tasks.**
+  - The title, with the decision under it in 18 px ink. On the right: the tool (with its mark) and the timer as a neutral pill ("5:42 left"; lavender at time up). The page keeps `--workspace-footer-clearance` as bottom scroll padding, so a focused control never sits under the fixed action bar.
+  - **"<Name>’s situation"** between fine rules: one sentence on who it is and the conditions, then the facts as figures in one row (26 px tabular value, small label, caption note), with fine vertical rules between them; two by two when narrow. It holds facts and the decision only; the trade-offs are left to the tools.
+  - **Nudge** (under "Compare the two options") uses the product's option cards (`.option`, `.rows`, dotted terms) and "Explain option n ›" dialogs (Review-dialog layout: two outcomes plus "The trade-off").
+    - The note under the heading carries the product's dotted-term sample (`.tm.tm-sample`, as on Connect).
+    - A click anywhere on a card chooses it. Hover darkens the border; the chosen card keeps the product's selected state and adds a violet "✓ Your choice". Narrow cards show only the selected border and signature rule.
+    - Pointing at or focusing a row washes the same row on both cards in neutral.
+    - "The difference" band leads with an arrows icon, and its amounts are semibold. The fixed action bar names the choice ("Your choice: Option 2 · Pay $280").
+  - **ChatGPT** shows four numbered steps: 28 px violet step marks joined by a fine rule, filled with a check when done. The prompt sits on a panel with a violet left rule as a two-line preview, followed by Copy prompt (secondary), View full prompt (quiet), Open ChatGPT (primary) and equal recommendation cards.
+- **End pages.**
+  - **Submitted** (deployed site): a 44 px lavender circle with a violet check, "Your answers have been submitted." (18 px semibold) over "You can close this tab.", then the code and receipt, then a quiet "Download a copy". While submitting, the circle shows a spinning `CircleNotch` (static under reduced motion).
+  - **Otherwise:** the numbered handoff. Download the record (the page confirms the saved file name), then send it to the researcher. The study code and receipt are shown.
+- **Choices.** The recommendation and the final preference are two equal, left-aligned native-radio cards: 72/88 px tall, unselected at the start, violet on selection with "✓ Your choice".
+
+## Compare simplification addendum (November 13, 2026; awaiting review)
+
+Supersedes the Compare and learning bullets of the Batch 2 addendum below. Layout, palette, typography, `outcome()` and every number are unchanged; the Study B route reuses the same card, explanation and term components.
+
+- Order of use: select an option → its consequences and the summary update → optionally explain it → optionally edit Option B's amount → review.
+- Options are named by their amounts: “Pay $485” and “Pay $280”, under the small “Option A/B” label. No option is called suggested, best or in full.
+- Option B's amount is edited in place: a fixed “$” and a quiet bordered field holding only the number, in Option A's amount type, with a subtle violet focus ring. The $35–$485 range appears only while editing or when the amount is invalid. It starts at the $200-buffer amount and follows the phone-bill assumption until the user types. Validation is unchanged; an invalid amount shows its error and “—” values. There is no separate custom-amount mode.
+- Row labels are dotted terms (projected cash, unpaid balance) that open the shared definition dialog with that option's numbers.
+- Compare's head is one metadata line (“Chase credit card · $485 due Oct 23 · Payday Oct 25”) and the phone-bill choice: “Include the $60 phone bill due Oct 22?” beside two native-radio chips, Include bill / Exclude bill (`PhoneBill` `compact`). The chips reuse the design system's `.chip` pattern: the selected chip is violet on lavender. A predicted bill shows as included until answered. Card decision and Overview keep their fuller wording.
+- A card note appears only for an unpaid balance (possible interest). The below-zero rule shows only in the action bar once that option is selected, so both options stay equally explorable.
+- The summary under the cards is one sentence that follows the selection. Before a selection it states the trade-off; it never repeats the card's amounts or interest note.
+- “Explain option A/B” opens one dialog in the Review dialog's system:
+  - its width and spacing;
+  - a title with the amount (“Option A: Pay $485”);
+  - the two `.outcomes`, with semantic colors and a caption naming the bill assumption or due date;
+  - “The trade-off” in one or two sentences with dotted terms.
+
+  It follows an edited Option B amount, and opening it never selects a payment. The calculation box, “Why this matters” and the Explore a financial term select are removed.
+
 ## Desktop web MVP — Batch 2 addendum (October 25, 2026)
 
 Current scope: the approved Interactive Learning & User Control batch, extending Batch 1 without replacing its two-column Compare layout, palette, typography, or financial formulas. The active source map in the Batch 1 entry below still applies; `src/model.ts` is the calculation source for this desktop checkout. Older phone-only architecture below is historical.

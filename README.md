@@ -1,44 +1,65 @@
 # Nudge
 
-An interactive concept prototype of the Nudge v0.2 spec (`docs/Nudge_App_MVP_Plan.md`). It spots the money conflict hiding behind a balance, compares two payment options in the user’s own numbers, simulates the payment, and remembers why the user chose, so the next month’s decision starts from that reason. Built with Vite, React, TypeScript, CSS custom properties and Phosphor icons.
+An interactive, desktop-first prototype of Nudge (spec v0.2, `docs/Nudge_App_MVP_Plan.md`). It notices that a card bill and a phone bill both land before payday, compares two payments in Alex’s numbers, explains each figure in place, simulates the payment, remembers why the user chose, and starts next month’s decision from that. Built with Vite, React 19, TypeScript, CSS custom properties and Phosphor icons.
 
-Everything is sample data for a fictional person. There is no bank connection, no real payment, no AI and no background monitoring.
+Everything is sample data for a fictional person, Alex. There is no real bank connection, no real payment, no AI and no background monitoring.
 
-## Connect flow skeleton (study prototype)
+## Branches
 
-The desktop entry offers **Connect your accounts**, a nonfunctional linking flow for research, or **Explore with demo data**. No bank is contacted and no credentials are requested. Start a study session with `?experiment=linking` (or `&variant=A` / `B`); export results with `?researcher=1`. See `docs/connect-flow-handoff.md`; checks are in `output/playwright/connect-flow/verify.mjs`.
+| Branch | What it is |
+| --- | --- |
+| **`develop`** | **The shared development baseline.** Start every feature branch here and open pull requests back into it. |
+| `main` | An older snapshot. Nothing is merged into it until the team decides to. |
+| `feat/connect-integration` | Production branch of the Vercel project `nudge-study` (Study A, live at nudge-study.vercel.app). Don’t push to it. |
+| `review/study-b-rc` | Study B team-review Preview (its share link is in use). Don’t push to it. |
+| `release/study-a`, `feat/central-collection` | Study A with central collection. Kept for reference; Study A now runs on a separate Google Apps Script deployment. |
+
+Start a feature:
+
+```sh
+git switch develop && git pull
+git switch -c feat/<short-name>
+# … commit …
+git push -u origin feat/<short-name>   # then open a pull request into develop
+```
 
 ## Run locally
 
-Requires Node.js 20.19+ or 22.12+ and npm.
+Requires Node.js 22 (see `engines` in `package.json`) and npm.
 
 ```sh
-cd Nudge
+git clone https://github.com/lionheartchu/Nudge.git && cd Nudge
+git switch develop
 npm ci
-npm run dev
+npm run dev        # http://127.0.0.1:4173/
 ```
 
-Open **http://127.0.0.1:4173/**. Open the server URL rather than double-clicking `index.html`; Vite serves and compiles the TypeScript application. On a desktop browser the app sits in a presentation phone frame; at phone width (or in DevTools device mode) it fills the screen without the frame.
+`npm run typecheck`, `npm run build` and `npm run preview` (production build) also work. No environment variables are needed to run the product or the studies locally.
 
-```sh
-npm run typecheck
-npm run build
-npm run preview
-```
+## Routes
 
-## Try the flow
+| URL | What opens |
+| --- | --- |
+| `/` | Homepage, then **Try the interactive demo** (one click into Alex’s demo) |
+| `/link-test?p=NN` | Study A participant link (research, see below) |
+| `/study-b?p=CODE` | Study B (research, see below) |
+| `?researcher=1` | Researcher panel for data stored in this browser |
 
-1. **Home (Notice).** “If you pay in full: $5 short, projected before payday.” This is a projection, not the balance. Below it, the evidence shows where each figure comes from. Tap **Not this month** on the inferred phone bill and the alert becomes “$55 left, $145 below your $200 goal”; **Undo** brings it back. **Edit** the goal (the only place it can be edited) or open **How this is calculated**.
-2. **Compare my options.** $485 (your usual) against $280 (at your goal), with aligned rows and one shared payment date. Tap a row label for its definition. **Change** swaps in $340 or $35, or lets you type an amount; $340 vs $280 shows “Pay $60 more. Keep $60 less.” $485 is comparable but marked “Not enough before payday”. **Choose** $280.
-3. **Review $280 payment**, then **Simulate payment**. Back or **Back to compare** records nothing.
-4. **Demo payment completed.** Pick a reason (none is preselected), choose the scope, keep the “Review after payday” to-do, and **Save to my decisions**. Home shows the $205 still unpaid and the memory, which you can edit, mark as no longer applying or delete.
-5. **Try next month.** Confirm last month’s $205, say how the $200 goal felt, reuse the phone bill in one tap, try the optional prediction, then compare November’s numbers. Last time’s amount is recalculated, not reused.
+## The demo journey
 
-Your progress is saved in this browser only (`localStorage`). **Reset demo** on Home clears it.
+1. **Homepage → Try the interactive demo.** The four demo sources “connect”, then **Continue**.
+2. **Overview:** balances, what’s coming before payday, and the card decision Nudge noticed.
+3. **Card decision:** paying the $485 statement in full leaves −$5 before payday; the inferred $60 phone bill can be confirmed or removed.
+4. **Compare:** two options side by side with shared dates. Option B starts at the amount that keeps a $200 cash buffer, an example until the user sets their own. Dotted terms open explanations in the user’s numbers.
+5. **Review → Simulate payment → result:** what was paid, what’s left unpaid, and an optional reason.
+6. **My decisions:** saved simulations with their reasons (add, edit, delete), kept in this browser.
+7. **Try next month:** the November check-in (last month’s unpaid part, how the buffer felt, the phone bill, an optional prediction), then the November decision. Last month’s amount is a comparison, never the answer.
+
+**Reset demo** starts the scenario over; saved decisions are cleared only from My decisions.
 
 ## Demo numbers (spec §3, §6.2)
 
-October 20 snapshot: checking $540, statement $485 due Oct 23, minimum $35, phone bill about $60 on Oct 22 (inferred), payment Oct 21, payday Oct 25, cash goal $200.
+October 20 snapshot: checking $540, statement $485 due Oct 23, minimum $35, phone bill about $60 on Oct 22 (inferred), payment Oct 21, payday Oct 25, cash buffer $200.
 
 | Payment | Balance right after | Projected before payday | Bill left unpaid |
 | --- | --- | --- | --- |
@@ -47,35 +68,71 @@ October 20 snapshot: checking $540, statement $485 due Oct 23, minimum $35, phon
 | $280 | $260 | $200 | $205 |
 | $35 | $505 | $445 | $450 |
 
-November 20 snapshot: checking $760, statement $500, minimum $40, same day pattern. Paying in full leaves $200, exactly the goal.
+November 20 snapshot: checking $760, statement $500, minimum $40, same day pattern. Paying in full leaves $200, exactly the buffer.
 
-Interest is always described conditionally; no interest or fee amounts are calculated.
+These dates are fixed on purpose: the studies and the October → November story depend on them. Interest is always described conditionally; no interest or fee amounts are calculated.
 
 ## Project map
 
 | Path | Responsibility |
 | --- | --- |
-| `docs/Nudge_App_MVP_Plan.md`, `docs/Nudge_Product_Direction.md` | v0.2 product spec and direction |
-| `docs/DESIGN_SYSTEM.md` | Color, type, spacing, components, patterns, content rules |
-| `docs/PROGRESS.md` | What changed, decisions, open items, next step |
-| `src/data.ts` | Demo snapshots and the one shared calculation source |
-| `src/state.ts` | Demo state, reducer and local persistence |
-| `src/components/ui.tsx` | Shared components |
-| `src/screens/` | Home, Compare, Review, Record and Recheck |
-| `src/styles/tokens.css`, `src/styles/app.css` | Design tokens and styles |
-| `AGENTS.md` | Rules for future changes |
-| `design-qa.md` | Verification results and known limitations |
-| `output/playwright/` | Behavior checks, capture scripts and screenshots |
+| `src/data.ts` | The October and November snapshots |
+| `src/model.ts` | `Scenario` and every calculation and explanation (one shared source) |
+| `src/flow.ts`, `src/persist.ts` | The product state machine; saved decisions (`localStorage`) and session (`sessionStorage`) |
+| `src/App.tsx`, `src/main.tsx` | App shell, browser history, routes |
+| `src/views/` | Landing (homepage), Connect (demo entry), Overview, Dashboard (card decision and result), Workspace (Compare), Review, Decisions, Revisit, Learn, Header |
+| `src/components/` | Shared components: Tip/Term explanations, Dialog, PhoneBill, BufferSetting |
+| `src/learn.ts` | Explanation content |
+| `src/styles/tokens.css` | Design tokens (see `docs/DESIGN_SYSTEM.md`) |
+| `src/connect/`, `api/study*.js` | **Study A** (research) |
+| `src/study-b/`, `api/study-b*.js`, `scripts/study-b-*` | **Study B** (research) |
+| `docs/` | Spec, design system, progress, study handoffs, Plaid integration plan |
+| `output/playwright/` | Test suites and capture scripts (screenshots stay local) |
 
-## Screenshots and verification
+## Research code: leave it alone unless you’re working on a study
 
-Current screenshots are in `output/playwright/v0.2/` (390 × 844, 360 × 780 and the desktop frame). Earlier rounds are kept in `output/playwright/` for history.
+Study A (`/link-test`, `src/connect/`) and Study B (`/study-b`, `src/study-b/`) are research instruments: don’t change their questions, conditions, routes, scoring or data collection in product work.
 
-`output/playwright/verify.js` holds the behavior checks. With the dev server running:
+They also read shared product code, so these changes can alter a study without touching its folder:
+
+- `src/model.ts` and `src/data.ts`: Study A’s #19 and #10 questions and Study B’s Nudge task use the October figures and calculations.
+- `src/components/Tip.tsx`, `src/components/Dialog.tsx`, `src/learn.ts`: explanations and dialogs used by both studies.
+- `src/styles/web.css` (Compare `.option` styles), `src/styles/tokens.css`, `src/styles/connect.css`: Study B’s Nudge condition reuses the product Compare styles.
+- `src/views/Connect.tsx`, `src/views/Header.tsx`, `src/flow.ts`: Study A’s entry and flow.
+
+If you change any of these, run the Study A and Study B suites below. The Study B protocol with its answer key is never committed.
+
+## Tests
+
+The suites use the Playwright library with your installed Chrome. Install it once without changing `package.json`:
 
 ```sh
-npx --yes --package @playwright/cli playwright-cli -s=nudge open http://127.0.0.1:4173/ --browser chrome
-npx --yes --package @playwright/cli playwright-cli -s=nudge run-code --filename=output/playwright/verify.js
+npm i --no-save playwright
 ```
 
-To retake screenshots: `npm i --no-save playwright pngjs pixelmatch@5`, then `node output/playwright/capture.mjs <outDir>`.
+With `npm run dev` running:
+
+```sh
+node output/playwright/product/verify.mjs        # the demo journey, homepage to November
+node output/playwright/compare/verify.mjs        # Compare and the cash buffer
+node output/playwright/connect-flow/verify.mjs   # Study A
+node output/playwright/study-b/verify.mjs        # Study B
+```
+
+With a production build (`npm run build && npx vite preview --port 4177 --strictPort`):
+
+```sh
+node output/playwright/study-b/revision/journey.mjs http://127.0.0.1:4177/   # Study B, all four sequences
+node output/playwright/study-b/central.mjs http://127.0.0.1:4177/            # Study B submission
+node output/playwright/connect-flow/central.mjs http://127.0.0.1:4177/       # Study A collection
+```
+
+The scripts also accept `PLAYWRIGHT_PATH=<path to playwright/index.mjs>` if Playwright is installed elsewhere. Results and design notes are recorded in `design-qa.md` and `docs/PROGRESS.md`.
+
+## More
+
+- `docs/DESIGN_SYSTEM.md`: colors, type, spacing, components and content rules
+- `docs/PROGRESS.md`: what changed, decisions and open items
+- `docs/plaid-integration.md`: how to bring the Plaid Sandbox work onto `develop`
+- `docs/connect-flow-handoff.md` (Study A), `docs/study-b-handoff.md` (Study B)
+- `AGENTS.md`: rules for changes (read before editing UI)

@@ -1,5 +1,210 @@
 # Nudge progress and handoff
 
+## Shared development baseline · November 23, 2026 (branch `develop`)
+
+- **What `develop` holds:**
+  - the complete demo journey (homepage, demo entry, Overview, card decision, Compare with the cash buffer, explanations, Review, simulated payment, result, My decisions, November revisit);
+  - Study A (`/link-test`) with its central collection code;
+  - Study B (`/study-b`, the same commit as the review Preview, `review/study-b-rc`);
+  - all test suites.
+- **Not committed:**
+  - the Study B protocol with its answer key;
+  - the local handoff and presentation folders;
+  - screenshot evidence (kept on disk).
+- **Workstreams:**
+  - homepage and visual direction (UI/UX);
+  - Plaid Sandbox as an optional connection, ported from PR #2 per `docs/plaid-integration.md`.
+- **Research:** Study A now runs on a separate Google Apps Script deployment owned by Aarushi. Study B stays on its review Preview.
+- **Setup, routes, tests and what not to touch:** `README.md`.
+
+## Homepage refinement · November 22, 2026 (uncommitted, not deployed, awaiting review)
+
+- **Hero:** a split composition; the headline is about 25% smaller (78 px at 1440, 69 px at 1280); one decision panel with the ribbon behind it replaces the three floating cards and the date strip.
+- **Sections:**
+  - Compare is the large centred showcase;
+  - Understand and Return are compact, with no repeated figures and no defensive line;
+  - the close is smaller.
+- **Small screens:** a simple single column with a "designed for a laptop or desktop" note. The app itself is desktop-only for this phase.
+- **Tests:**
+  - product: 220 (full demo journey from the homepage);
+  - Compare: 88;
+  - Study A: 401;
+  - Study B: 1033.
+- **Evidence:** `output/playwright/homepage/refine/` (before, after and pairs, hero and full page at 1440 and 1280, plus 390 and 360).
+
+## Homepage redesign · November 22, 2026 (uncommitted, not deployed, awaiting review)
+
+- **Built:**
+  - a homepage at `/` with an editorial hero: the ribbon carrying the $485 bill, what each payment leaves before payday, and the dates;
+  - three story panels (Compare, Understand, Return), a closing call to action and a footer disclosure;
+  - "Try the interactive demo" starts the existing demo.
+- **Hero choice:** two directions were compared (`output/playwright/homepage/direction-*`). The ribbon direction was chosen; the editorial-type-over-a-product-window direction was dropped.
+- **Unchanged:**
+  - **Study A:** sessions and the `?variant=` previews keep the existing Connect entry.
+  - **The product app:** all 84 journey screens are unchanged except the entry. The tiny differences elsewhere are the blinking text cursor in a focused field.
+- **Tests:**
+  - product suite: 220 (homepage checks added);
+  - Compare: 88;
+  - Study A: 401 (its product-homepage checks updated);
+  - Study B: 1033 (one `/` route check updated);
+  - Study B journey: 132;
+  - submission: 46;
+  - Study A central: 52;
+  - scorer: 7.
+
+## Product journey completion · November 21, 2026 (uncommitted, not deployed, awaiting review)
+
+- **Built:**
+  - Review with the trade-off.
+  - Resolve with an optional reason (recorded only after a simulated payment).
+  - A resolution page: what's still open, then next steps.
+  - My decisions: saved on this device; reasons can be edited and records deleted.
+  - Try next month: the November check-in and the November decision, using the existing `data.ts` snapshot.
+  - Browser Back/Forward and refresh restore.
+- **Fixed:**
+  - phone overflow (every screen after Connect);
+  - Overview hierarchy (the situation leads);
+  - the $200 buffer as an example until set;
+  - amount and buffer validation beside the field;
+  - focus after Connect and on every view;
+  - one palette at every width;
+  - "Statement left unpaid" everywhere;
+  - the contradictory Overview payment row.
+- **Unchanged:** Study A (its suite passes untouched; Study A sessions keep no product memory) and Study B (50 screens 0 px apart from per-session receipts).
+- **Tests:**
+  - new `output/playwright/product/verify.mjs`: 187;
+  - Compare: 88 (updated for wording and session storage);
+  - Study A: 402;
+  - Study B: 1033;
+  - Study B journey: 132;
+  - submission: 46;
+  - Study A central: 52;
+  - scorer: 7.
+- **Evidence:** `output/playwright/product/before|after|pairs|new/` at 1440, 1280, 390 and 360.
+
+## Study B audit revision · November 21, 2026 (uncommitted, not deployed, awaiting review)
+
+- **Changes:**
+  - Keyboard focus is never hidden behind the action bar (scroll padding on the task page).
+  - "Up to 6 minutes".
+  - Completed progress segments use `--entry-violet-muted` (new token).
+  - Narrow chosen cards show a single selection signal.
+  - Accurate Stop copy.
+  - Sam's situation says the match is fully vested.
+- **Unchanged:** branding (kept by decision), timing (no minimum), quizzes, assignment and scoring. Study A and the product untouched (16 captures, 0 px).
+- **Evidence:** pairs in `output/playwright/study-b/revision/pairs/`.
+- **Tests:**
+  - Study B: 1033;
+  - four-sequence production journey: 132;
+  - submission: 46;
+  - scorer: 7;
+  - Study A: 402;
+  - Compare: 88;
+  - Study A central: 52.
+
+## Study B design pass · November 21, 2026 (uncommitted, not deployed, awaiting review)
+
+- **Scope:** one end-to-end UX and visual pass on `/study-b`.
+  - Welcome, tool intros, final question and end are centred stage pages with stage labels.
+  - The task shows the decision under the title and the facts as figures; the shared scenario no longer explains trade-offs.
+  - The Nudge cards are selectable anywhere, with rows linked across cards and a "Your choice" mark.
+  - The ChatGPT steps are connected, the timer is a pill, and the action bar names the choice.
+- **Unchanged:** quizzes, scoring, data and assignment. Study A and the product are untouched (product captures 0 px).
+- **Evidence:** the full flow at 1440, 1280 and 390, with before/after pairs, is in `output/playwright/study-b/journey/`.
+- **Tests:**
+  - Study B: 1022;
+  - submission: 46;
+  - scorer: 7;
+  - Study A: 402;
+  - Compare: 88;
+  - Study A central: 52.
+
+## Study B, Milestone 5 revision · November 21, 2026 (uncommitted, not deployed, awaiting review)
+
+- **Remote submission:**
+  - Records are submitted automatically on the deployed site (`src/study-b/submit.ts` → `POST /api/study-b`), keeping the furthest-along copy per session.
+  - Researchers retrieve them with `scripts/study-b-export.mjs` (token-protected `GET /api/study-b-export`), and the scorer reads that export directly.
+  - The JSON download stays as the fallback: no collector, a refused record, or a submission still unfinished after 8 s.
+  - Not configured or deployed; the setup steps (the same Upstash and `EXPORT_TOKEN` as Study A) are in `docs/study-b-handoff.md`.
+- **Discoverability:**
+  - One “<Name>’s situation” section per topic replaces the task, fact sheet and assumptions. It is identical in both conditions.
+  - The Nudge comparison's note shows the product's dotted-term sample.
+- **Journey fixes:**
+  - "Set 1 of 2" / "Set 2 of 2" on the baselines.
+  - Open ChatGPT also copies the prompt.
+  - Two tabs on the same link stay in sync.
+  - The end page says when answers are submitted.
+- **Timing:** pilot and QA records carry whole seconds per stage (no clock times). The scorer reports minutes per pilot session. Main participants aren't timed.
+- **Shared rules:** `src/study-b/record-core.js` (assignments, canonical JSON, progress, the allowlist) is used by the browser, server and tests.
+- **Research decisions added:** central submission vs the brief and protocol, pilot timing vs “no timestamps”, and remote unmoderated sessions (handoff items 7–9).
+- **Tests:**
+  - Study B `verify.mjs`: 968;
+  - Study B `central.mjs`: 46;
+  - scorer self-test: 7;
+  - Study A: 402;
+  - Compare: 88;
+  - Study A central: 52;
+  - product captures: 0 px.
+
+## Study B, Experiments 2 & 3 · November 19, 2026 (uncommitted, awaiting review)
+
+- **Built:**
+  - `/study-b` is a separate, self-guided study: welcome and eligibility, two counterbalanced baselines, Nudge or ChatGPT on topic A or B, post-tests, then a Nudge-or-ChatGPT preference.
+  - Assignments are fixed per code: M01–M20 main, P01–P05 pilot, QA1–QA4 QA.
+  - Records are browser-local with JSON/CSV export. Scoring runs offline, and the key never ships.
+  - The earlier `/study-b` Card-decision preview is retired.
+- **Shared code:** `Tip.tsx` exposes `Term`, which `T` uses with unchanged output. `main.tsx` lazy-loads the study on its route. Nothing else in the product or Study A changed.
+- **UX refinement (Nov 20):**
+  - one question at a time with a sticky scenario;
+  - scannable welcome and tool intro;
+  - task and situation side by side;
+  - clarified financial labels;
+  - a Nudge-only difference line;
+  - ChatGPT as numbered steps;
+  - an explicit download-and-send handoff.
+
+  Experiment content, assignment, timing, data and scoring are unchanged. Pairs are in `output/playwright/study-b/refine/pairs/`.
+- **Density pass (Nov 20):** condensed welcome, intro and quiz instructions; assumptions and the full ChatGPT prompt behind disclosures. Pairs are in `output/playwright/study-b/density/pairs/`.
+- **Copy cleanup (Nov 20):**
+  - the welcome is one description plus consent; eligibility is screened by the researcher;
+  - tool intros are the task and Start;
+  - the answer-on-your-own rule appears once per assessment stage;
+  - repeated grading, score and fictional-data lines are gone.
+
+  Pairs are in `output/playwright/study-b/cleanup/pairs/`.
+- **Pending research decisions:** #20 denominator (UNLOCKED), the #20 construct, Topic B's new numbers, the preference wording and its stored values, welcome copy. See `docs/study-b-handoff.md`.
+- **Tests:**
+  - `study-b/verify.mjs`: 904 assertions;
+  - scorer self-test: 7;
+  - Study A: 402;
+  - Compare: 88;
+  - central collection: 52.
+
+## Compare simplification · November 13, 2026 (uncommitted, awaiting review)
+
+- **Compare:**
+  - Options are named “Pay $485” and “Pay $280”.
+  - Option B's amount is editable in place (the separate amount mode is removed).
+  - Row labels are dotted terms.
+  - Each card has one quiet note.
+  - The summary follows the selection.
+- **Explanations:** “Explain option A/B” opens one short dialog (cash, unpaid balance, interest) with optional terms. The nested learning dialog, its calculation box and concept dropdown are removed.
+- **Unchanged:** `outcome()` and all numbers, Review, Card decision (0 px), Study A and its instrumentation.
+- **Tests:**
+  - `compare/verify.mjs`: 88 checks (moved from the retired `/study-b` preview to the product route).
+  - `connect-flow/verify.mjs`: 402 checks, the same list as before.
+  - `central.mjs`: 52 checks.
+- **Evidence:** before/after pairs in `output/playwright/compare-simplify/pairs/`.
+- **Polish pass:**
+  - A plain amount field with a fixed $; the range shows only while editing or when invalid.
+  - One metadata line and a Yes / No phone-bill question.
+  - The simulation note moved to the action bar; the summary is one sentence.
+  - Pairs are in `compare-simplify/polish/pairs/`. Card decision and the Review dialog are 0 px.
+- **Refinement pass:**
+  - The explanation dialog uses the Review dialog's layout: a title with the amount, two outcomes and “The trade-off”.
+  - The phone-bill choice is Include bill / Exclude bill chips beside the question.
+  - Pairs are in `compare-simplify/refine/pairs/`. Card decision and the Review dialog are 0 px.
+
 ## Central study collection · November 10, 2026 (branch `feat/central-collection`, awaiting configuration)
 
 - **What's built:** anonymous automatic upload of study events to Upstash (Vercel Functions), a token-protected export, and the local log kept as backup.

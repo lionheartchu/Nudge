@@ -1,3 +1,112 @@
+# Homepage redesign · November 22, 2026 (uncommitted, not deployed)
+
+- **Results:**
+  - `npm run build`: passed.
+  - `product/verify.mjs`: **220**.
+  - `compare/verify.mjs`: **88**.
+  - `connect-flow/verify.mjs`: **401**.
+  - `study-b/verify.mjs`: **1033**.
+  - `study-b/revision/journey.mjs`: **132**.
+  - `study-b/central.mjs`: **46**.
+  - `connect-flow/central.mjs`: **52**.
+  - Scorer: **7/7**.
+- **Homepage checks:**
+  - real figures;
+  - no source inventory;
+  - "See how it works" goes to the story;
+  - the disclosures are in place;
+  - the WebP ribbon loads;
+  - everything is visible under reduced motion;
+  - no overflow at 1440, 1280, 390 or 360;
+  - `?variant=B` keeps the old entry.
+- **Evidence** (`output/playwright/homepage/`):
+  - `before/` and `after/`: first viewport and full page at 1440, 1280, 390 and 360;
+  - `pairs/`: before/after;
+  - `direction-ribbon/` and `direction-editorial/`: the two hero directions at 1440 and 390;
+  - `references/`: Mollie, Copilot and Origin captures.
+- **Not verified:** Safari (`backdrop-filter` with the `-webkit-` prefix is included), Firefox and a real screen reader.
+
+# Product journey completion · November 21, 2026 (uncommitted, not deployed)
+
+- **Results:**
+  - `npm run build`: passed.
+  - `output/playwright/product/verify.mjs`: **187** passed at 1440, 1280, 390 and 360. It covers:
+    - navigation, and Back/Forward and refresh;
+    - October and November figures;
+    - the buffer editor and its errors;
+    - amount errors beside the field;
+    - focus on every view;
+    - saving, editing and deleting decisions, and Reset keeping them;
+    - the check-in;
+    - no overflow, and no focus under the fixed bar;
+    - no product memory in Study A sessions.
+  - `compare/verify.mjs`: **88**.
+  - `connect-flow/verify.mjs` (Study A): **402**.
+  - `study-b/verify.mjs`: **1033**.
+  - `study-b/revision/journey.mjs`: **132**.
+  - `study-b/central.mjs`: **46**.
+  - `connect-flow/central.mjs`: **52**.
+  - Scorer: **7/7**.
+- **Study B pixels:** 50 screens against `study-b/revision/after` are 0 px apart from the two end pages' per-session receipts.
+- **Evidence:** `output/playwright/product/`:
+  - `after/` holds the full journey, 21 screens per width; `after/sheets/` has one sheet per width;
+  - `pairs/` holds 52 before/after pairs;
+  - `new/` holds 32 screens that didn't exist before.
+- **Before:** 114–194 px of horizontal overflow on every screen after Connect at 390 and 360. **After:** none.
+- **Not verified:** Safari, Firefox, a real screen reader. `output/playwright/verify.js` is the stale v0.2 checker (it targets a `device-screen` element the app no longer renders) and was not run; `product/verify.mjs` replaces it for this flow.
+
+# Study B audit revision · November 21, 2026 (uncommitted, not deployed)
+
+- **Keyboard walk** (`output/playwright/study-b/revision/focus.mjs`, both tools at 1440, 1280, 390 and 360):
+  - **Before:** a focused control was hidden behind the action bar at 1440 ChatGPT, 1280 Nudge and ChatGPT, 390 Nudge and ChatGPT, and 360 ChatGPT. See `before-focus/focus-walk.json`.
+  - **After:** 0 hidden.
+- **Results:**
+  - `study-b/verify.mjs`: **1033**.
+  - `study-b/revision/journey.mjs`: **132**, on the production build: all four sequences, ChatGPT tab and return, submitted records.
+  - `study-b/central.mjs`: **46**.
+  - Scorer: **7/7**.
+  - `connect-flow/verify.mjs`: **402**.
+  - `compare/verify.mjs`: **88**.
+  - `connect-flow/central.mjs`: **52**.
+  - Product captures: **0 px** (16).
+- **Pairs:** `output/playwright/study-b/revision/pairs/`. That's 90 changed journey screens and 6 keyboard-focus pairs. The Stop dialog and stopped page are at 1440 and 390.
+- **Not verified:** Safari, Firefox, a real screen reader, and opening the real chatgpt.com (stubbed in the journey).
+
+# Study B design pass · November 21, 2026 (uncommitted, not deployed)
+
+- **Results:**
+  - `npm run build`: passed.
+  - `study-b/verify.mjs`: **1022 passed**.
+  - `study-b/central.mjs`: **46 passed**.
+  - Scorer self-test: **7/7**.
+  - `connect-flow/verify.mjs`: **402**.
+  - `compare/verify.mjs`: **88**.
+  - `connect-flow/central.mjs`: **52**.
+  - Product captures against `compare-simplify/refine/after`: **0 px** (16 captures).
+- **Evidence:**
+  - Every screen and state, in order: `output/playwright/study-b/journey/after/`. That is 25 per code at 1440 and 1280 for QA1 and QA2, plus QA1 at 390.
+  - Contact sheets: `after/sheets/`. Before/after pairs: `journey/pairs/` (125).
+  - The capture uses the production build with the collector stubbed, so the end page shows the submitted state; no page errors.
+- **Not verified:** Safari, Firefox and screen readers.
+
+# Study B, Milestone 5 revision · November 21, 2026 (uncommitted, not deployed)
+
+- **Results:**
+  - `npm run build`: passed.
+  - `output/playwright/study-b/verify.mjs`: **968 passed** (dev server).
+  - `output/playwright/study-b/central.mjs`: **46 passed** (API on an in-memory Upstash emulator; production build at 127.0.0.1:4177 with `/api/*` routed to the real handlers).
+  - `scripts/study-b-score.mjs --self-test`: **7/7**.
+  - Study A `connect-flow/verify.mjs`: **402**.
+  - `compare/verify.mjs`: **88**.
+  - `connect-flow/central.mjs`: **52**.
+- **Pixels:**
+  - **Product:** the 16 product captures are **0 px** against `compare-simplify/refine/after`.
+  - **Study B, unchanged screens:** welcome, tool intro, post-tests and preference are 0 px. The dev end page differs only in the per-session receipt and file name.
+  - **Study B, scenario presentation:** the situation section replaces the task, fact sheet and assumptions. Pairs are in `output/playwright/study-b/situation/pairs/`, at 1440, 390 and 360 for both topics and tools. After that change: Study B 968, submission 46, scorer 7, Study A 402, Compare 88.
+  - **Study B, intentional changes:** baseline set label, term hint and researcher note, at 1440, 390 and 360. Pairs are in `output/playwright/study-b/milestone5/pairs/` and pixel counts in `milestone5/pixel-diff.json`.
+  - **New end-page states:** `output/playwright/study-b/central/` (submitted, submitting, retrying, no collector, 390, researcher).
+- **Not verified:** a live deployment and Upstash, a real tab-close beacon, Safari, Firefox and screen readers.
+
 # Central study collection · November 10, 2026 (branch `feat/central-collection`)
 
 - **What it does:**
