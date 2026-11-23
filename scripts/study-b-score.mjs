@@ -230,10 +230,10 @@ function selfTest() {
     tool1_completed: true, tool2_completed: true, a_pre_answers: [null, null, null, null], b_pre_answers: [null, null, null, null], a_post_answers: [null, null, null, null], b_post_answers: [null, null, null, null] };
   const done = (extra) => ({ ...base, stage: 'done', completed: true, final_choice: 'nudge', baseline_topic_order: 'AB', preference_display_order: 'nudge_first', ...extra });
 
-  const perfectA = scoreRecord(done({ sequence: 'A1', a_post_answers: ['B', 'C', 'B', 'D'] }), keys);
-  check(perfectA.scores.a_post === 4, 'Perfect A-post B,C,B,D scores 4/4');
-  const perfectB = scoreRecord(done({ sequence: 'A1', b_post_answers: ['B', 'C', 'C', 'A'] }), keys);
-  check(perfectB.scores.b_post === 4, 'Perfect B-post B,C,C,A scores 4/4');
+  const perfectA = scoreRecord(done({ sequence: 'A1', a_post_answers: [...keys.a_post] }), keys);
+  check(perfectA.scores.a_post === 4, 'Perfect A-post answers score 4/4');
+  const perfectB = scoreRecord(done({ sequence: 'A1', b_post_answers: [...keys.b_post] }), keys);
+  check(perfectB.scores.b_post === 4, 'Perfect B-post answers score 4/4');
   const gain = scoreRecord(done({ sequence: 'A1', a_pre_answers: answers('a_pre', 1), a_post_answers: answers('a_post', 3) }), keys);
   check(gain.scores.a_pre === 1 && gain.scores.a_post === 3 && gain.nudge_gain === 2 && gain.nudge_first && gain.nudge_topic === 'A', 'A1: A-pre 1 → A-post 3 after Nudge(A) is gain +2, Nudge-first');
   const chatgptA = scoreRecord(done({ sequence: 'A2', a_pre_answers: answers('a_pre', 1), a_post_answers: answers('a_post', 3), b_pre_answers: answers('b_pre', 2), b_post_answers: answers('b_post', 2) }), keys);
