@@ -70,7 +70,7 @@
 .outlook-row { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); align-items: center; border-bottom: 1px solid var(--entry-rule); padding: var(--space-3) 0; }
 .outlook-row:first-child { padding-top: 0; }
 .outlook-row dd { display: grid; grid-template-columns: minmax(0, 1fr) 4.5rem; gap: var(--space-4); align-items: center; text-align: right; font-size: var(--font-title); font-weight: 500; }
-.balance-track { position: relative; height: .45rem; background: var(--entry-neutral); }
+.balance-track { position: relative; height: .45rem; background: var(--entry-neutral); overflow: hidden; }
 .balance-bar { position: absolute; inset-block: 0; background: var(--entry-muted); }
 .outlook-row:last-child .balance-bar { background: var(--entry-violet); }
 .balance-track:has(+ .bad) .balance-bar { background: var(--color-deadline-text); }

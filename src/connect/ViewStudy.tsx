@@ -5,6 +5,7 @@ import { demoAccounts } from './fixtures';
 import { FlowCard } from './parts';
 import { record, recordViewChoice, secondaryViewOrder } from './study';
 import '../styles/views-study.css';
+import { shortDate, today } from '../dates';
 
 // SECONDARY #19: does a unified view help people answer a cross-account question better than separate
 // account screens? Both views show the same facts from the shared model (no new numbers). Order is
@@ -116,7 +117,7 @@ export function ViewStudy({ onBack, onSkip, onDone }: { onBack: () => void; onSk
     </>}>
     <p className="link-phase">Quick study · {round === 3 ? 3 : round + 1} of 3 · {viewName(view)}</p>
     <h1 className="link-title">{task.question}</h1>
-    <p className="fine">Today is Oct 20. Alex’s fictional sample accounts are below.</p>
+    <p className="fine">Today is {shortDate(today())}. Alex’s fictional sample accounts are below.</p>
     {view === 'separate' ? <SeparateView /> : <UnifiedView />}
     <fieldset className="vs-answers">
       <legend className="sr-only">Your answer</legend>

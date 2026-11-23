@@ -8,6 +8,24 @@ Everything is sample data for a fictional person. There is no bank connection, n
 
 The desktop entry offers **Connect your accounts**, a nonfunctional linking flow for research, or **Explore with demo data**. No bank is contacted and no credentials are requested. Start a study session with `?experiment=linking` (or `&variant=A` / `B`); export results with `?researcher=1`. See `docs/connect-flow-handoff.md`; checks are in `output/playwright/connect-flow/verify.mjs`.
 
+## Plaid sandbox (real linking, test data)
+
+Outside study sessions, **Connect your accounts → Choose your bank** opens Plaid Link in Plaid's **sandbox**. Linked accounts appear on a "Your accounts are connected" screen. The Overview still uses Alex's sample scenario.
+
+1. Get free sandbox keys at https://dashboard.plaid.com/developers/keys.
+2. Copy `.env.example` to `.env` and fill in `PLAID_CLIENT_ID` and `PLAID_SECRET` (`.env` is git-ignored).
+3. Restart `npm run dev`. In Plaid Link, pick any test bank (for example First Platypus Bank) and sign in with `user_good` / `pass_good`.
+
+### Alex's scenario as a Plaid custom user
+
+`docs/plaid-custom-user-alex.json` recreates Alex's situation in Plaid: $540 checking, a $485 card statement with a $35 minimum, and a $60 Verizon bill in past transactions. After linking, Nudge uses Plaid's checking balance, card statement (Liabilities), minimum and phone bill on every screen; dates and the $200 goal stay as in the demo (Sandbox custom users can't set card due dates). **Reset demo** restores Alex's sample figures.
+
+1. In the Plaid Dashboard, open **Sandbox → Sandbox Studio → Users** and create a custom user named `user_nudge`.
+2. Paste the JSON from `docs/plaid-custom-user-alex.json` as its configuration and save.
+3. In Plaid Link pick **First Platypus Bank** and sign in with `user_nudge` and any non-empty password.
+
+The secret and access token stay on the Vite dev server (`server/plaidDevApi.ts`); the browser only receives a link token and account summaries. Study sessions (`?experiment=linking`) keep the mock flow, so the #18 measure is unchanged. Sandbox only: never enter real bank credentials.
+
 ## Run locally
 
 Requires Node.js 20.19+ or 22.12+ and npm.

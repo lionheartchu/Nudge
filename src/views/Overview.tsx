@@ -1,5 +1,5 @@
 import { ArrowDownLeft, ArrowRight, ArrowsClockwise, Bank, CalendarBlank, CreditCard, WarningCircle } from '@phosphor-icons/react';
-import { demo, explain, insight, money, outcome, signed } from '../model';
+import { accountsLabel, demo, explain, insight, money, outcome, signed } from '../model';
 import { paymentFor, type Action, type State } from '../flow';
 import { T } from '../components/Tip';
 import { PhoneBill } from '../components/PhoneBill';
@@ -13,20 +13,24 @@ export function Overview({ state, dispatch }: { state: State; dispatch: (action:
   const outlook = result ?? (draft === null ? full : outcome(draft, bill));
   const outlookTitle = result ? 'After your demo payment' : draft !== null ? 'With your draft payment' : 'If you pay in full';
   // A shared dollar scale keeps the zero and cash-goal markers aligned across rows.
-  const chartWidth = demo.checking + demo.phoneBill;
-  const zero = demo.phoneBill / chartWidth * 100;
-  const goal = zero + demo.goal / chartWidth * 100;
   const balances = [
     { label: 'Starting balance', value: demo.checking },
     { label: 'After card payment', value: outlook.afterPayment },
     { label: 'Before payday', value: outlook.projected },
   ];
+  // The scale fits whatever the numbers are (Alex's sample or a Plaid account): the widest positive value,
+  // the goal, and any shortfall below zero all fit inside the track.
+  const most = Math.max(demo.goal, ...balances.map(b => b.value), 1);
+  const least = Math.max(0, ...balances.map(b => -b.value));
+  const chartWidth = most + least;
+  const zero = least / chartWidth * 100;
+  const goal = zero + demo.goal / chartWidth * 100;
   const openDecision = () => dispatch({ type: 'show-discovery' });
 
   return <section className="overview" aria-labelledby="overview-title">
     <div className="overview-heading">
       <h1 id="overview-title">Your money at a glance</h1>
-      <p className="fine">{result ? `After demo payment · ${demo.paymentDate}` : demo.snapshot} · {demo.person}’s demo accounts</p>
+      <p className="fine">{result ? `After demo payment · ${demo.paymentDate}` : demo.snapshot} · {accountsLabel()}</p>
     </div>
 
     <section className="overview-accounts" aria-labelledby="accounts-title">
@@ -35,12 +39,12 @@ export function Overview({ state, dispatch }: { state: State; dispatch: (action:
         <thead className="sr-only"><tr><th scope="col">Account</th><th scope="col">Balance or obligation</th><th scope="col">Amount</th></tr></thead>
         <tbody>
           <tr>
-            <th scope="row"><div className="overview-identity"><Bank className="overview-icon" aria-hidden /><div><strong>{demo.checkingName}</strong><span>{result ? 'After simulated payment' : 'From Chase checking'}</span></div></div></th>
+            <th scope="row"><div className="overview-identity"><Bank className="overview-icon" aria-hidden /><div><strong>{demo.checkingName}</strong><span>{result ? 'After simulated payment' : demo.checkingSource}</span></div></div></th>
             <td className="account-context"><T id="checking">Checking balance</T><span>{result ? 'After demo payment' : 'Current balance'}</span></td>
             <td className="account-amount"><span className="num">{money(result ? result.afterPayment : demo.checking)}</span></td>
           </tr>
           <tr>
-            <th scope="row"><div className="overview-identity"><CreditCard className="overview-icon" aria-hidden /><div><strong>{demo.cardName}</strong><span>{result ? `Original statement: ${money(demo.statement)}` : 'From Chase card statement'}</span></div></div></th>
+            <th scope="row"><div className="overview-identity"><CreditCard className="overview-icon" aria-hidden /><div><strong>{demo.cardName}</strong><span>{result ? `Original statement: ${money(demo.statement)}` : demo.cardSource}</span></div></div></th>
             <td className="account-context">{result ? <T id="unpaid">Statement left unpaid</T> : <T id="statement">Statement amount due</T>}<span>{result?.remaining === 0 ? 'Cleared in this demo' : `Due ${demo.dueDate}`}</span></td>
             <td className="account-amount"><span className="num">{money(result ? result.remaining : demo.statement)}</span></td>
           </tr>

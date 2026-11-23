@@ -1,5 +1,5 @@
 import { ArrowRight, CalendarCheck, CheckCircle, Warning } from '@phosphor-icons/react';
-import { demo, insight, money, outcome, signed } from '../model';
+import { accountsLabel, demo, insight, money, outcome, signed } from '../model';
 import type { Action, State } from '../flow';
 import { LearnScope, T } from '../components/Tip';
 import type { TermId } from '../learn';
@@ -23,7 +23,7 @@ export function Dashboard({ state, dispatch }: { state: State; dispatch: (a: Act
   const after = paid !== null ? outcome(paid, bill) : null;
 
   return <section className={after ? 'dash' : 'dash dash-discovery'}>
-    <p className="snapshot fine">{demo.snapshot} · {demo.person}’s demo accounts</p>
+    <p className="snapshot fine">{demo.snapshot} · {accountsLabel()}</p>
     <div className="dash-main">
       {after ? <article className="hero hero-done" aria-live="polite">
         <h1 className="h-large"><CheckCircle size={28} weight="fill" className="done-mark" aria-hidden /> Demo payment of {money(after.payment)} completed</h1>
@@ -62,8 +62,8 @@ export function Dashboard({ state, dispatch }: { state: State; dispatch: (a: Act
         <LearnScope value={{ completed: false, payment: demo.statement }}>
           <p className="fine">{demo.snapshot} · before the simulated payment</p>
           <ul>
-            <li><p><T id="checking">Checking</T>: {money(demo.checking)}</p><SourceTag tone="chase">From Chase checking</SourceTag></li>
-            <li><p><T id="statement">Statement</T>: {money(demo.statement)} · due {demo.dueDate}</p><SourceTag tone="chase">From the card statement</SourceTag></li>
+            <li><p><T id="checking">Checking</T>: {money(demo.checking)}</p><SourceTag tone="chase">{demo.checkingSource}</SourceTag></li>
+            <li><p><T id="statement">Statement</T>: {money(demo.statement)} · due {demo.dueDate}</p><SourceTag tone="chase">{demo.cardSource}</SourceTag></li>
             <li><p>{bill === 'rejected' ? 'No phone bill included.' : `Phone bill: about ${money(demo.phoneBill)} on ${demo.phoneDate}.`}</p><SourceTag tone={bill === 'predicted' ? 'predicted' : 'confirmed'}>{bill === 'predicted' ? 'Predicted from past transactions' : bill === 'confirmed' ? 'Confirmed by you' : 'Removed by you'}</SourceTag></li>
             <li><p>Payday: {demo.payday}</p><SourceTag tone="chase">From payroll deposits</SourceTag></li>
           </ul>
@@ -72,15 +72,15 @@ export function Dashboard({ state, dispatch }: { state: State; dispatch: (a: Act
     </aside> : <aside className="evidence" aria-label="What Nudge noticed and where it came from">
       <h2 className="h-small">Your starting point</h2>
       <dl className="starting-values">
-        <div><dt><T id="checking">Checking</T> today<SourceTag tone="chase">Chase checking · demo</SourceTag></dt><dd className="num">{money(demo.checking)}</dd></div>
-        <div><dt><T id="statement">Statement</T> due {demo.dueDate}<SourceTag tone="chase">Chase card statement · demo</SourceTag></dt><dd className="num">{money(demo.statement)}</dd></div>
+        <div><dt><T id="checking">Checking</T> today<SourceTag tone="chase">{demo.checkingSource}</SourceTag></dt><dd className="num">{money(demo.checking)}</dd></div>
+        <div><dt><T id="statement">Statement</T> due {demo.dueDate}<SourceTag tone="chase">{demo.cardSource}</SourceTag></dt><dd className="num">{money(demo.statement)}</dd></div>
       </dl>
       <PhoneBill bill={bill} onChange={next => dispatch({ type: 'bill', bill: next })} />
       <details className="disclosure calculation-context">
         <summary>Sources &amp; calculation</summary>
         <ul>
-          <li><p>Your usual <T id="infull">full payment</T> is inferred from demo card history.</p><SourceTag tone="chase">Chase credit card history</SourceTag></li>
-          <li><p><T id="minimum">Minimum payment</T>: {money(demo.minimum)} · <T id="due">due</T> {demo.dueDate}.</p><SourceTag tone="chase">Chase card statement</SourceTag></li>
+          <li><p>Your usual <T id="infull">full payment</T> is inferred from demo card history.</p><SourceTag tone="chase">{demo.cardSource}</SourceTag></li>
+          <li><p><T id="minimum">Minimum payment</T>: {money(demo.minimum)} · <T id="due">due</T> {demo.dueDate}.</p><SourceTag tone="chase">{demo.cardSource}</SourceTag></li>
           <li><p><T id="payday">Payday</T>: {demo.payday}.</p><SourceTag tone="chase">Payroll deposits</SourceTag></li>
           <li><p><T id="projected">Projected cash before payday</T> if you pay in full:</p><p className="calc num">{money(demo.checking)} − {money(demo.statement)}{bill === 'rejected' ? '' : ` − ${money(demo.phoneBill)}`} = {signed(full.projected)}</p><SourceTag tone="derived">Calculated from the figures above</SourceTag></li>
         </ul>

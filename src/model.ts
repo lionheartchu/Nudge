@@ -1,21 +1,38 @@
 // Nudge web MVP: demo data and the one shared calculation source.
+import { scenarioDates } from './dates';
 // Every number and every explanation on screen comes from here. All data is fictional sample data.
 
-export const demo = {
+export interface DemoData {
+  person: string; snapshot: string; checking: number; statement: number; minimum: number;
+  paymentDate: string; phoneBill: number; phoneDate: string; dueDate: string; payday: string; goal: number;
+  checkingName: string; cardName: string;
+  checkingSource: string; cardSource: string; // where each figure comes from, shown under the account name
+  source: 'demo' | 'plaid';
+}
+
+const alexFigures = {
   person: 'Alex',
-  snapshot: 'October 20, 2026',
   checking: 540,
   statement: 485,
   minimum: 35,
-  paymentDate: 'Oct 21',
   phoneBill: 60,
-  phoneDate: 'Oct 22',
-  dueDate: 'Oct 23',
-  payday: 'Oct 25',
   goal: 200,
   checkingName: 'Chase checking',
   cardName: 'Chase credit card',
-} as const;
+  checkingSource: 'From Chase checking',
+  cardSource: 'From Chase card statement',
+  source: 'demo' as const,
+};
+// Dates are recomputed from today whenever the scenario is (re)built.
+const alex = (): DemoData => ({ ...alexFigures, ...scenarioDates() });
+
+// Mutable on purpose: every screen reads `demo` at render time, so a Plaid sandbox link can swap in
+// real (test) balances without threading new props through the app. Reset demo restores Alex's figures.
+export const demo: DemoData = alex();
+
+export const resetDemoData = () => { Object.assign(demo, alex()); };
+
+export const accountsLabel = () => (demo.source === 'plaid' ? `${demo.person}’s accounts via Plaid sandbox` : `${demo.person}’s demo accounts`);
 
 // The phone bill is predicted from past transactions until the user confirms or rejects it.
 export type Bill = 'predicted' | 'confirmed' | 'rejected';

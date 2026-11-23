@@ -1,0 +1,135 @@
+{
+  "seed": "nudge-alex",
+  "roll_dates_forward": true,
+  "override_accounts": [
+    {
+      "type": "depository",
+      "subtype": "checking",
+      "starting_balance": 540,
+      "meta": {
+        "name": "Everyday Checking",
+        "mask": "4821"
+      },
+      "transactions": [
+        {
+          "date_transacted": "2026-08-25",
+          "date_posted": "2026-08-25",
+          "amount": -1450,
+          "description": "ACME CO PAYROLL",
+          "currency": "USD"
+        },
+        {
+          "date_transacted": "2026-08-22",
+          "date_posted": "2026-08-22",
+          "amount": 60,
+          "description": "VERIZON WIRELESS",
+          "currency": "USD"
+        },
+        {
+          "date_transacted": "2026-09-01",
+          "date_posted": "2026-09-01",
+          "amount": 900,
+          "description": "RENT PAYMENT",
+          "currency": "USD"
+        },
+        {
+          "date_transacted": "2026-09-14",
+          "date_posted": "2026-09-15",
+          "amount": 46.2,
+          "description": "TRADER JOES",
+          "currency": "USD"
+        },
+        {
+          "date_transacted": "2026-09-22",
+          "date_posted": "2026-09-22",
+          "amount": 60,
+          "description": "VERIZON WIRELESS",
+          "currency": "USD"
+        },
+        {
+          "date_transacted": "2026-09-25",
+          "date_posted": "2026-09-25",
+          "amount": -1450,
+          "description": "ACME CO PAYROLL",
+          "currency": "USD"
+        },
+        {
+          "date_transacted": "2026-09-28",
+          "date_posted": "2026-09-28",
+          "amount": 470,
+          "description": "CHASE CARD AUTOPAY",
+          "currency": "USD"
+        },
+        {
+          "date_transacted": "2026-10-01",
+          "date_posted": "2026-10-01",
+          "amount": 900,
+          "description": "RENT PAYMENT",
+          "currency": "USD"
+        },
+        {
+          "date_transacted": "2026-10-09",
+          "date_posted": "2026-10-10",
+          "amount": 38.75,
+          "description": "TRADER JOES",
+          "currency": "USD"
+        }
+      ]
+    },
+    {
+      "type": "credit",
+      "subtype": "credit card",
+      "starting_balance": 485,
+      "meta": {
+        "name": "Student Rewards Card",
+        "mask": "7392",
+        "limit": 2000
+      },
+      "liability": {
+        "type": "credit",
+        "last_statement_balance": 485,
+        "minimum_payment_amount": 35,
+        "last_payment_amount": 470,
+        "purchase_apr": 24.99,
+        "is_overdue": false
+      },
+      "transactions": [
+        {
+          "date_transacted": "2026-09-30",
+          "date_posted": "2026-10-01",
+          "amount": 64.1,
+          "description": "WEGMANS",
+          "currency": "USD"
+        },
+        {
+          "date_transacted": "2026-10-03",
+          "date_posted": "2026-10-04",
+          "amount": 120,
+          "description": "AMTRAK",
+          "currency": "USD"
+        },
+        {
+          "date_transacted": "2026-10-06",
+          "date_posted": "2026-10-07",
+          "amount": 15.99,
+          "description": "SPOTIFY",
+          "currency": "USD"
+        },
+        {
+          "date_transacted": "2026-10-08",
+          "date_posted": "2026-10-09",
+          "amount": 210.41,
+          "description": "CORNELL STORE",
+          "currency": "USD"
+        },
+        {
+          "date_transacted": "2026-10-12",
+          "date_posted": "2026-10-13",
+          "amount": 74.5,
+          "description": "COLLEGETOWN BAGELS",
+          "currency": "USD"
+        }
+      ]
+    }
+  ]
+}

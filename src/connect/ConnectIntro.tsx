@@ -27,10 +27,12 @@ function Together() {
 
 // Shown after "Connect your accounts" and before institution selection. Identical in variants A and B.
 // The secondary action is the alternative to connecting, so no separate "optional" note is needed.
-export function ConnectIntro({ exploreLabel, onBack, onDemo, onStart }: { exploreLabel: string; onBack: () => void; onDemo: () => void; onStart: () => void }) {
-  return <FlowCard wide onBack={onBack} actions={<>
-    <button type="button" className="btn btn-secondary btn-large" onClick={onDemo}>{exploreLabel}</button>
-    <button type="button" className="btn btn-primary btn-large" onClick={onStart}>Choose your bank <ArrowRight size={20} aria-hidden /></button>
+export function ConnectIntro({ exploreLabel, onBack, onDemo, onStart, busy = false, error = null }: {
+  exploreLabel: string | null; onBack: () => void; onDemo: () => void; onStart: () => void; busy?: boolean; error?: string | null;
+}) {
+  return <FlowCard wide onBack={onBack} note={error ?? undefined} actions={<>
+    {exploreLabel && <button type="button" className="btn btn-secondary btn-large" onClick={onDemo} disabled={busy}>{exploreLabel}</button>}
+    <button type="button" className="btn btn-primary btn-large" onClick={onStart} disabled={busy}>{busy ? 'Opening Plaid…' : <>Choose your bank <ArrowRight size={20} aria-hidden /></>}</button>
   </>}>
     <div className="link-intro">
       <div className="link-illustration-stage"><Together /></div>

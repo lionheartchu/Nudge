@@ -56,14 +56,14 @@ export function Connect({ state, dispatch }: { state: State; dispatch: (a: Actio
         <div className="connect-action">
           {!connecting && !done && <div className="connect-choices">
             <button ref={connectButton} type="button" className="btn btn-primary btn-large" onClick={() => { record('connect_option_selected', 'entry'); dispatch({ type: 'link', action: { type: 'start' } }); }}>Connect your accounts <ArrowRight size={20} aria-hidden /></button>
-            {/* The existing demo path, unchanged from here on. */}
-            <button type="button" className="btn btn-secondary btn-large" onClick={() => { record('demo_option_selected', 'entry'); dispatch({ type: 'connect' }); }}>{studying ? 'Explore without connecting' : 'Explore with demo data'}</button>
+            {/* Study sessions keep the alternative to connecting (part of the #18 measure); otherwise Plaid is the only path. */}
+            {studying && <button type="button" className="btn btn-secondary btn-large" onClick={() => { record('demo_option_selected', 'entry'); dispatch({ type: 'connect' }); }}>Explore without connecting</button>}
           </div>}
           {connecting && <button type="button" className="btn btn-primary btn-large" disabled>{studying ? 'Loading sample data' : 'Connecting'} {Math.min(linked + 1, LINKED_TOTAL)} of {LINKED_TOTAL}…</button>}
           {done && <button type="button" className="btn btn-primary btn-large" onClick={() => dispatch({ type: 'continue' })}>Continue <ArrowRight size={20} aria-hidden /></button>}
           {!neutral && <p className="consent">{studying
             ? 'You’re exploring Nudge with fictional sample data for Alex. No bank account is connected.'
-            : 'Demo data uses sample accounts for Alex, a fictional person. No bank login required.'}</p>}
+            : 'Connects through Plaid’s sandbox with test accounts. Never enter a real bank password.'}</p>}
         </div>
       </div>
       <div className="connect-context">

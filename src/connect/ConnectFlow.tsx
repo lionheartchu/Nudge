@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Action } from '../flow';
 import type { LinkAction, LinkState } from './state';
 import { handoffTransition, record, recordAuthorizationContinue, study } from './study';
@@ -8,6 +8,9 @@ import { Consent } from './Consent';
 import { MockAuthorizationHandoff } from './MockAuthorizationHandoff';
 import { DemoAccounts, DemoReview } from './DemoSetup';
 import { ViewStudy } from './ViewStudy';
+import { PlaidAccounts } from './PlaidAccounts';
+import { connectWithPlaid } from './plaid';
+import { applyPlaidSnapshot } from './plaidScenario';
 import '../styles/connect.css';
 import '../styles/link.css';
 
@@ -26,6 +29,21 @@ export function ConnectFlow({ link, dispatch }: { link: LinkState; dispatch: (ac
   const counts = () => ({ providerCount: link.providers.length });
   // The proposed transition plays only when the handoff is entered from the consent CTA, never on Back.
   const transitionNext = useRef(false);
+  // Outside study sessions, "Choose your bank" opens Plaid Link (sandbox) instead of the mock picker.
+  const [plaidBusy, setPlaidBusy] = useState(false);
+  const [plaidError, setPlaidError] = useState<string | null>(null);
+  const startPlaid = async () => {
+    setPlaidBusy(true);
+    setPlaidError(null);
+    const result = await connectWithPlaid();
+    setPlaidBusy(false);
+    if (result.status === 'linked') {
+      // Plaid figures replace Alex's sample balances everywhere after this point.
+      applyPlaidSnapshot(result.institution, result.snapshot);
+      go({ type: 'plaid-linked', institution: result.institution, accounts: result.snapshot.accounts });
+    }
+    else if (result.status === 'error') setPlaidError(result.message);
+  };
 
   useEffect(() => {
     shownAt.current = performance.now();
@@ -38,10 +56,16 @@ export function ConnectFlow({ link, dispatch }: { link: LinkState; dispatch: (ac
   let screen: ReactNode = null;
   switch (link.step) {
     case 'intro':
-      screen = <ConnectIntro exploreLabel={active ? 'Explore without connecting' : 'Explore with demo data'}
+      screen = <ConnectIntro exploreLabel={active ? 'Explore without connecting' : null}
         onBack={guard(() => { record('step_back', 'intro', { to: 'entry' }); go({ type: 'exit' }); })}
         onDemo={guard(() => { record('demo_option_selected', 'intro'); go({ type: 'exit' }); dispatch({ type: 'connect' }); })}
-        onStart={guard(() => { record('intro_continued', 'intro'); go({ type: 'go', step: 'providers' }); })} />;
+        busy={plaidBusy} error={plaidError}
+        onStart={guard(() => {
+          record('intro_continued', 'intro');
+          // Study sessions (?experiment=linking) keep the mock flow, so the #18 measure is unchanged.
+          if (active) go({ type: 'go', step: 'providers' });
+          else if (!plaidBusy) void startPlaid();
+        })} />;
       break;
     case 'providers':
       screen = <ProviderSelect selected={link.providers[0] ?? null}
@@ -96,6 +120,11 @@ export function ConnectFlow({ link, dispatch }: { link: LinkState; dispatch: (ac
           if (active) go({ type: 'go', step: 'views' });
           else dispatch({ type: 'link-finish' });
         })} />;
+      break;
+    case 'connected':
+      screen = link.plaid && <PlaidAccounts institution={link.plaid.institution} accounts={link.plaid.accounts}
+        onBack={guard(() => go({ type: 'go', step: 'intro' }))}
+        onContinue={guard(() => dispatch({ type: 'link-finish' }))} />;
       break;
     case 'views':
       // SECONDARY #19: after the reveal and demo setup, so it can't influence the #18 decision.

@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef } from 'react';
 import { initial, reducer } from './flow';
-import { demo } from './model';
+import { demo, resetDemoData } from './model';
 import { LearnProvider } from './components/Tip';
 import { Connect } from './views/Connect';
 import { Dashboard } from './views/Dashboard';
@@ -23,7 +23,7 @@ export function App() {
   }, [state.stage]);
   return <LearnProvider value={{ bill: state.bill, payment: state.paid ?? demo.statement, completed: state.paid !== null }}>
     <div className="app">
-      <div inert={state.workspace}><Header onReset={() => dispatch({ type: 'reset' })} showReset={onOverview || onDashboard || state.stage === 'connected'}
+      <div inert={state.workspace}><Header onReset={() => { resetDemoData(); dispatch({ type: 'reset' }); }} showReset={onOverview || onDashboard || state.stage === 'connected'}
         page={onOverview ? 'overview' : onDashboard ? 'decision' : undefined}
         completed={state.paid !== null} onOverview={() => dispatch({ type: 'show-overview' })} onDecision={() => dispatch({ type: 'show-discovery' })} /></div>
       <main ref={main} className="main" inert={state.workspace}>
