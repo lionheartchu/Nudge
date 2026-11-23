@@ -1,13 +1,15 @@
 // Nudge web MVP: the contextual learning content. Every definition is plain English and uses Alex's
 // current numbers from the shared model, so it changes when the phone bill or the option in focus changes.
-import { demo, money, outcome, signed, type Bill, type Topic } from './model';
+import { demo as october, money, outcome, signed, type Bill, type Scenario, type Topic } from './model';
 
 export type TermId =
   | 'checking' | 'statement' | 'minimum' | 'due' | 'payday' | 'projected' | 'buffer' | 'shortfall'
   | 'overdraft' | 'interest' | 'apr' | 'grace' | 'unpaid' | 'predicted' | 'payroll' | 'history'
   | 'infull' | 'afterPayment' | 'creditCard' | 'demoData';
 
-export interface LearnCtx { bill: Bill; payment: number; completed?: boolean }
+// The product passes the month in view and whether the buffer is the user's own; other callers (Study B) get
+// October and the definitions exactly as before.
+export interface LearnCtx { bill: Bill; payment: number; completed?: boolean; scenario?: Scenario; goalSet?: boolean }
 
 export interface Entry {
   kind: 'term' | 'action';
@@ -17,8 +19,9 @@ export interface Entry {
   topic?: Topic; // a deeper explanation topic exists
 }
 
-export function term(id: TermId, { bill, payment, completed = false }: LearnCtx): Entry {
-  const o = outcome(payment, bill);
+export function term(id: TermId, { bill, payment, completed = false, scenario, goalSet = false }: LearnCtx): Entry {
+  const demo = scenario ?? october;
+  const o = outcome(payment, bill, demo);
   const billPart = bill === 'rejected' ? '' : ` − ${money(demo.phoneBill)} phone bill`;
   switch (id) {
     case 'checking': return { kind: 'term', title: 'Checking balance',
@@ -44,7 +47,9 @@ export function term(id: TermId, { bill, payment, completed = false }: LearnCtx)
         : `Projected checking before payday on ${demo.payday}, ${completed ? 'after the simulated' : 'assuming a'} ${money(payment)} payment. This projection includes only the payment and bills shown here.`,
       math: `${money(demo.checking)} − ${money(payment)}${billPart} = ${signed(o.projected)}` };
     case 'buffer': return { kind: 'term', title: 'Cash buffer',
-      body: `A cushion Alex chose to keep in checking for surprises: ${money(demo.goal)}. It isn’t a bank rule; it’s his own goal, so nothing breaks if he goes under it.` };
+      body: goalSet
+        ? `The cushion you chose to keep in checking until payday: ${money(demo.goal)}. It isn’t a bank rule, so nothing breaks if you go under it.`
+        : `An example cushion to keep in checking until payday: ${money(demo.goal)}. Change it to your own amount; it isn’t a bank rule.` };
     case 'shortfall': return { kind: 'term', title: 'Shortfall',
       body: `When more money is set to leave than is in the account. Paying the full ${money(demo.statement)}${bill === 'rejected' ? '' : ' plus the phone bill'} would need ${money(demo.statement + (bill === 'rejected' ? 0 : demo.phoneBill))}, but checking has ${money(demo.checking)}.` };
     case 'overdraft': return { kind: 'term', title: 'Overdraft',
@@ -61,13 +66,13 @@ export function term(id: TermId, { bill, payment, completed = false }: LearnCtx)
         : `What’s left of the ${money(demo.statement)} statement after paying ${money(payment)}. It carries over to next month and may collect interest.`,
       math: `${money(demo.statement)} − ${money(payment)} = ${money(o.remaining)}` };
     case 'predicted': return { kind: 'term', title: 'Predicted bill',
-      body: `A phone bill of about ${money(demo.phoneBill)} around the 22nd was inferred from past transactions. ${bill === 'confirmed' ? 'You confirmed it for this demo.' : bill === 'rejected' ? 'You removed it from this estimate.' : 'It remains unconfirmed.'}` };
+      body: `A phone bill of about ${money(demo.phoneBill)} around ${demo.phoneDate} was inferred from past transactions. ${bill === 'confirmed' ? 'You confirmed it for this demo.' : bill === 'rejected' ? 'You removed it from this estimate.' : 'It remains unconfirmed.'}` };
     case 'payroll': return { kind: 'term', title: 'Payroll deposits',
       body: `Paychecks an employer puts into checking. Nudge uses their pattern to know when payday lands (${demo.payday}).` };
     case 'history': return { kind: 'term', title: 'Transaction history',
       body: `Past money in and out of your accounts. Nudge looks for bills that repeat, like a monthly phone bill.` };
     case 'infull': return { kind: 'term', title: 'Paying in full',
-      body: `Paying the whole statement balance (${money(demo.statement)}) by the due date. It usually avoids interest on purchases, depending on the card’s terms and grace period. ${bill === 'rejected' ? `With no phone bill included, it leaves ${money(outcome(demo.statement, bill).projected)} before payday.` : 'With the phone bill included, it would leave checking below zero.'}` };
+      body: `Paying the whole statement balance (${money(demo.statement)}) by the due date. It usually avoids interest on purchases, depending on the card’s terms and grace period. ${outcome(demo.statement, bill, demo).shortfall ? 'With the phone bill included, it would leave checking below zero.' : `It leaves ${money(outcome(demo.statement, bill, demo).projected)} before payday.`}` };
     case 'demoData': return { kind: 'term', title: 'Demo data',
       body: `This demo uses Alex’s sample accounts and preset findings. Amounts update as you explore. Bank connections and payments are simulated.` };
   }

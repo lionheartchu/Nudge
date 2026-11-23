@@ -1,9 +1,9 @@
 import { useId, useRef, useState } from 'react';
 import { ArrowsClockwise } from '@phosphor-icons/react';
-import { demo, money, type Bill } from '../model';
+import { demo as october, money, type Bill, type Scenario } from '../model';
 
-// One controller, with an aligned activity-row presentation for Overview.
-export function PhoneBill({ bill, onChange, presentation = 'inline' }: { bill: Bill; onChange: (bill: Bill) => void; presentation?: 'inline' | 'activity' }) {
+// One controller, with an aligned activity-row presentation for Overview and a compact choice for Compare.
+export function PhoneBill({ bill, onChange, presentation = 'inline', scenario: demo = october }: { bill: Bill; onChange: (bill: Bill) => void; presentation?: 'inline' | 'activity' | 'compact'; scenario?: Scenario }) {
   const [editing, setEditing] = useState(false);
   const id = useId();
   const change = useRef<HTMLButtonElement>(null);
@@ -18,6 +18,19 @@ export function PhoneBill({ bill, onChange, presentation = 'inline' }: { bill: B
     <button ref={yes} type="button" className="btn btn-secondary btn-small" onClick={() => answer('confirmed')}>Yes, include it</button>
     <button type="button" className="btn btn-quiet btn-small" onClick={() => answer('rejected')}>Not this month</button>
   </div> : <button ref={change} type="button" className="btn btn-quiet btn-small" onClick={() => { setEditing(true); requestAnimationFrame(() => yes.current?.focus()); }}>Change</button>;
+  // Compare: the question with two choice chips beside it. A predicted bill counts as included until answered.
+  if (presentation === 'compact') return <div className="billbar bill-choice" role="radiogroup" aria-labelledby={id}>
+    <p id={id}>Include the {money(demo.phoneBill)} phone bill due {demo.phoneDate}?</p>
+    <div className="chip-row">
+      {(['confirmed', 'rejected'] as const).map(answer => {
+        const on = answer === 'rejected' ? bill === 'rejected' : bill !== 'rejected';
+        return <label key={answer} className={`chip${on ? ' is-on' : ''}`}>
+          <input type="radio" name={id} checked={on} readOnly onClick={() => { if (bill !== answer) onChange(answer); }} />
+          {answer === 'confirmed' ? 'Include bill' : 'Exclude bill'}
+        </label>;
+      })}
+    </div>
+  </div>;
   return <div className={`billbar${expanded ? '' : ' bill-confirmed'}${presentation === 'activity' ? ' billbar-activity' : ''}`} role="group" aria-label="Phone bill before payday">
     {presentation === 'activity' ? <>
       <div className="overview-identity"><ArrowsClockwise className="overview-icon" aria-hidden /><div>

@@ -4,7 +4,13 @@ import { LINKED_TOTAL, type Action, type State } from '../flow';
 import { T } from '../components/Tip';
 import { ConnectFlow, nextJourneyStep } from '../connect/ConnectFlow';
 import { record, study } from '../connect/study';
+import { Landing } from './Landing';
 import '../styles/connect.css';
+
+// The public homepage replaces the entry for the product (/). Study A sessions and the consent-variant previews
+// (?variant=A|B) keep the existing Connect entry, unchanged.
+export const showLanding = (state: Pick<State, 'stage' | 'link'>) =>
+  state.stage === 'welcome' && !state.link.step && !study().active && !new URLSearchParams(location.search).has('variant');
 
 const sources: { icon: typeof Bank; name: string; term?: 'history'; note: ReactNode }[] = [
   { icon: Bank, name: 'Chase checking', note: <><T id="checking">Checking balance</T> and recent activity</> },
@@ -24,6 +30,10 @@ const studySources: { icon: typeof Bank; name: string; note: string }[] = [
 export function Connect({ state, dispatch }: { state: State; dispatch: (a: Action) => void }) {
   const { stage, linked, link } = state;
   const connectButton = useRef<HTMLButtonElement>(null);
+  const continueButton = useRef<HTMLButtonElement>(null);
+  // Product demo: when the demo accounts finish connecting, focus moves to Continue (the button that started it is
+  // gone). Study A sessions keep their existing behaviour.
+  useEffect(() => { if (stage === 'connected' && !study().active) continueButton.current?.focus({ preventScroll: true }); }, [stage]);
   const previousStep = useRef(link.step);
   // Simulated connection: each source "links" in turn. Nothing leaves the browser.
   useEffect(() => {
@@ -42,6 +52,7 @@ export function Connect({ state, dispatch }: { state: State; dispatch: (a: Actio
   }, [link.step]);
 
   if (stage === 'analyzing') return null;
+  if (showLanding(state)) return <Landing onStart={() => { record('demo_option_selected', 'entry'); dispatch({ type: 'connect' }); }} />;
   if (stage === 'welcome' && link.step) return <ConnectFlow link={link} dispatch={dispatch} />;
   const connecting = stage === 'connecting';
   const done = stage === 'connected';
@@ -73,14 +84,14 @@ export function Connect({ state, dispatch }: { state: State; dispatch: (a: Actio
             <button type="button" className="btn btn-secondary btn-large" onClick={() => { record('demo_option_selected', 'entry'); dispatch({ type: 'connect' }); }}>{studying ? 'Explore without connecting' : 'Explore with demo data'}</button>
           </div>}
           {connecting && <button type="button" className="btn btn-primary btn-large" disabled>{studying ? 'Loading sample data' : 'Connecting'} {Math.min(linked + 1, LINKED_TOTAL)} of {LINKED_TOTAL}…</button>}
-          {done && <button type="button" className="btn btn-primary btn-large" onClick={() => dispatch({ type: 'continue' })}>Continue <ArrowRight size={20} aria-hidden /></button>}
+          {done && <button ref={continueButton} type="button" className="btn btn-primary btn-large" onClick={() => dispatch({ type: 'continue' })}>Continue <ArrowRight size={20} aria-hidden /></button>}
           {!neutral && <p className="consent">{studying
             ? 'You’re exploring Nudge with fictional sample data for Alex. No bank account is connected.'
             : 'Demo data uses sample accounts for Alex, a fictional person. No bank login required.'}</p>}
         </div>
       </div>
       <div className="connect-context">
-        <img className="connect-art" src="/assets/nudge-hero-b.png" width="1448" height="1086" alt="" aria-hidden="true" />
+        <img className="connect-art" src="/assets/nudge-hero-b.png" width="1448" height="1086" alt="" aria-hidden="true" loading={study().active ? undefined : 'lazy'} />
         {neutral && <div className="connect-sources">
           <h2 className="h-small" id="works-with">What Nudge works with</h2>
           <ul className="source-list" aria-labelledby="works-with">

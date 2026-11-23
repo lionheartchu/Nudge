@@ -42,5 +42,5 @@ export function Term({ name, entry, children }: { name: string; entry: Entry; ch
 
 export function T({ id, children, payment }: { id: TermId; children: ReactNode; payment?: number }) {
   const ctx = useContext(LearnContext)!;
-  return <Term name={id} entry={term(id, { bill: ctx.bill, payment: payment ?? ctx.payment, completed: ctx.completed })}>{children}</Term>;
+  return <Term name={id} entry={term(id, { bill: ctx.bill, payment: payment ?? ctx.payment, completed: ctx.completed, scenario: ctx.scenario, goalSet: ctx.goalSet })}>{children}</Term>;
 }
