@@ -5,3 +5,11 @@ dist/
 .playwright-cli/
 output/playwright/connect-flow/central-results.json
 study-exports/
+# Local secrets (for example Plaid sandbox keys); only .env.example is shared
+.env
+.env.*
+!.env.example
+# Generated test results
+output/playwright/**/results.json
+output/playwright/**/pixel-diff.json
+output/playwright/**/focus-walk.json
