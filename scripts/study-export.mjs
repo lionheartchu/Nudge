@@ -1,6 +1,6 @@
 // Downloads the central study records (JSON, Summary CSV, Events CSV) from the protected export endpoint.
 //
-//   node scripts/study-export.mjs [https://nudge-study.vercel.app] [--scope=study|all] [--out=study-exports]
+//   node scripts/study-export.mjs [https://nudge-study-a.vercel.app] [--scope=study|all] [--out=study-exports]
 //
 // The export token comes from the EXPORT_TOKEN environment variable or from ~/.config/nudge-study/export-token
 // (one line, readable only by you). It is sent in the Authorization header only and is never printed or saved.
@@ -12,7 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 const args = process.argv.slice(2);
-const base = (args.find(a => !a.startsWith('--')) ?? 'https://nudge-study.vercel.app').replace(/\/+$/, '');
+const base = (args.find(a => !a.startsWith('--')) ?? 'https://nudge-study-a.vercel.app').replace(/\/+$/, '');
 const option = name => args.find(a => a.startsWith(`--${name}=`))?.split('=')[1];
 const scope = option('scope') ?? 'study';
 const out = option('out') ?? 'study-exports';

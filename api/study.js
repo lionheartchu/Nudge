@@ -8,6 +8,9 @@ import { key, redis, redisConfigured } from './_lib/redis.js';
 import { LIMITS, validateUpload } from './_lib/validate.js';
 
 const MAX_SESSIONS = 5000; // a ceiling on stored sessions, far above the study's needs
+// The collection round a session belongs to, so its records stay distinguishable from earlier rounds' files.
+// Write-once like the identity fields; set STUDY_WAVE (a short label) to start a new round.
+const WAVE = /^[A-Za-z0-9_-]{1,40}$/.test(process.env.STUDY_WAVE ?? '') ? process.env.STUDY_WAVE : '2026-11-23';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return send(res, 405, { error: 'method not allowed' }); }
@@ -35,6 +38,7 @@ export default async function handler(req, res) {
       ['HSETNX', meta, 'variant', session.variant],
       ['HSETNX', meta, 'assignment', session.assignment],
       ['HSETNX', meta, 'startedAt', session.startedAt],
+      ['HSETNX', meta, 'collectionWave', WAVE],
       ['HSET', meta, 'syncedAt', new Date().toISOString()],
       ['SADD', key('sessions'), session.sessionId],
       ['SADD', key('participant', session.participantId), session.sessionId],

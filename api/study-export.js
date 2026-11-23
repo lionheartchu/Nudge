@@ -20,6 +20,7 @@ export async function loadRecords() {
       const session = { sessionId, participantId: meta.participantId, variant: meta.variant, assignment: meta.assignment, startedAt: meta.startedAt };
       if (meta.closedAt) Object.assign(session, { closedAt: meta.closedAt, closedReason: meta.closedReason });
       if (meta.syncedAt) session.syncedAt = meta.syncedAt;
+      if (meta.collectionWave) session.collectionWave = meta.collectionWave;
       const events = Object.values(pairs(results[2 * j + 1])).map(json => JSON.parse(json)).sort((a, b) => a.seq - b.seq)
         .map(e => ({ sessionId, variant: session.variant, ...e }));
       records.push({ session, events });

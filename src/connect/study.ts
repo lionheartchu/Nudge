@@ -38,6 +38,7 @@ export interface StudySession {
   participantId?: string; // pseudonymous study code from the link (`p`), never a name
   closedAt?: string; closedReason?: 'restarted' | 'variant_changed'; // set when a researcher replaces the session
   syncedAt?: string; // central records only: when the server last stored an upload for this session
+  collectionWave?: string; // central records only: the collection round the server stored this session in
 }
 export interface StudyRecord { session: StudySession; events: StudyEvent[] }
 
@@ -236,6 +237,7 @@ export interface Summary {
   lastEvent: StudyEventName | null; lastEventAt: string | null;
   // Central records: events missing from the upload (a gap in sequence numbers) and the last upload time.
   missingEvents: number; syncedAt: string | null;
+  collectionWave: string | null; // central records only: the collection round (null in this device's local log)
 }
 
 // Researcher restart: closes this tab's session (its events stay in the log and exports) and forgets it, so

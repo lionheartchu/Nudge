@@ -9,7 +9,7 @@ import path from 'node:path';
 
 const args = process.argv.slice(2);
 const BASE = (args.find(a => !a.startsWith('--')) ?? '').replace(/\/+$/, '') + '/';
-const PRODUCTION = new URL(BASE).hostname === 'nudge-study.vercel.app';
+const PRODUCTION = ['nudge-study.vercel.app', 'nudge-study-a.vercel.app'].includes(new URL(BASE).hostname);
 const second = args.find(a => a.startsWith('--second='))?.split('=')[1] ?? '999';
 if (PRODUCTION && second !== '999') throw new Error('Only QA code 999 may be used on production.');
 const secret = (envName, file) => process.env[envName]?.trim() || (fs.existsSync(path.join(os.homedir(), '.config/nudge-study', file)) ? fs.readFileSync(path.join(os.homedir(), '.config/nudge-study', file), 'utf8').trim() : '');

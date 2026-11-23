@@ -78,6 +78,7 @@ export function summarize({ session, events }) {
     lastEventAt: events.at(-1)?.timestamp ?? null,
     missingEvents: seqs.length === events.length && seqs.length ? Math.max(...seqs) - seqs.length : 0,
     syncedAt: session.syncedAt ?? null,
+    collectionWave: session.collectionWave ?? null,
   };
 }
 
