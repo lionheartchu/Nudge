@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { download } from '../connect/ResearchPanel';
 import { assignments } from './allocation';
-import { deleteAllRecords, exportCSV, exportJSON, listRecords, restartCode, type StudyBRecord } from './session';
+import { deleteAllRecords, exportCSV, exportJSON, listRecords, recordStatus, restartCode, type StudyBRecord } from './session';
 import { onUploadChange, uploadStatus, type UploadStatus } from './submit';
 
 const stamp = () => new Date().toISOString().slice(0, 10);
@@ -44,6 +44,14 @@ export function Researcher() {
         </tr>;
       })}</tbody>
     </table></div>
+    {records.some(r => r.entry === 'public') && <div className="sb-table-wrap"><table className="sb-table">
+      <caption className="sr-only">Public-link records saved in this browser</caption>
+      <thead><tr><th scope="col">Public ID</th><th scope="col">Slot</th><th scope="col">Sequence</th><th scope="col">Attempt</th><th scope="col">Status</th></tr></thead>
+      <tbody>{records.filter(r => r.entry === 'public').map(r => <tr key={r.session_id}>
+        <th scope="row">{r.participant_id}</th><td>{r.slot}</td><td>{r.sequence}</td><td>{r.attempt}{r.restart_reason ? ` (${r.restart_reason.replace('_', ' ')})` : ''}</td>
+        <td>{recordStatus(r)}: {status(r)}{uploadLabel[uploads[r.session_id] ?? 'off']}</td>
+      </tr>)}</tbody>
+    </table></div>}
     <div className="sb-research-tools">
       <form className="sb-research-row" onSubmit={event => { event.preventDefault(); if (restart) { restartCode(restart); setRecords(listRecords()); setRestart(''); } }}>
         <label htmlFor="sb-restart">Start a new session for</label>

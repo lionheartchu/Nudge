@@ -1,11 +1,11 @@
 // Downloads the centrally collected Study B records from the protected export endpoint, ready for scoring.
 //
-//   node scripts/study-b-export.mjs [https://nudge-study.vercel.app] [--scope=study|all] [--out=study-exports]
+//   node scripts/study-b-export.mjs https://<study site> [--scope=study|qa|all] [--out=study-exports]
 //   node scripts/study-b-score.mjs study-exports/nudge-study-b-central-study-<time>.json [participant files …]
 //
 // The export token comes from the EXPORT_TOKEN environment variable or from ~/.config/nudge-study/export-token
 // (one line, readable only by you). It is sent in the Authorization header only and is never printed or saved.
-// --scope=study (default) is pilot and main codes; --scope=all also includes QA codes. For a protected Vercel
+// --scope=study (default) is main (public link) and pilot records with the allocated slots; qa is QA codes only; all is both. For a protected Vercel
 // preview, a Protection Bypass for Automation secret can be given the same way (VERCEL_BYPASS or
 // ~/.config/nudge-study/preview-bypass).
 import fs from 'node:fs';
@@ -13,7 +13,9 @@ import os from 'node:os';
 import path from 'node:path';
 
 const args = process.argv.slice(2);
-const base = (args.find(a => !a.startsWith('--')) ?? 'https://nudge-study.vercel.app').replace(/\/+$/, '');
+const site = args.find(a => !a.startsWith('--'));
+if (!site) { console.error('Give the study site, e.g. node scripts/study-b-export.mjs https://nudge-study-b.vercel.app'); process.exit(1); }
+const base = site.replace(/\/+$/, '');
 const option = name => args.find(a => a.startsWith(`--${name}=`))?.split('=')[1];
 const scope = option('scope') ?? 'study';
 const out = option('out') ?? 'study-exports';
@@ -28,9 +30,8 @@ const text = await response.text();
 fs.mkdirSync(out, { recursive: true });
 const file = path.join(out, `nudge-study-b-central-${scope}-${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}.json`);
 fs.writeFileSync(file, text);
-const { records } = JSON.parse(text);
-const current = records.filter(r => !r.replaced);
-const done = current.filter(r => r.completed).map(r => r.participant_id).sort();
-const open = current.filter(r => !r.completed).map(r => `${r.participant_id} (${r.stopped ? 'stopped' : 'at'} ${r.stage})`).sort();
+const { records, allocations = [], slot_cap: cap } = JSON.parse(text);
+const count = status => records.filter(r => r.status === status).length;
 console.log(`saved ${file}`);
-console.log(`${records.length} records · completed: ${done.join(', ') || 'none'} · not completed: ${open.join(', ') || 'none'}`);
+console.log(`${records.length} records · completed ${count('completed')} · incomplete ${count('incomplete')} · withdrawn ${count('withdrawn')} · superseded ${count('superseded')} · QA ${count('qa')}`);
+if (scope !== 'qa') console.log(`public link: ${allocations.length} of ${cap} slots allocated · by sequence ${['A1', 'A2', 'B1', 'B2'].map(q => `${q} ${allocations.filter(a => a.sequence === q).length}`).join(', ')}`);

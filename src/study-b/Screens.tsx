@@ -7,9 +7,13 @@ import { scenarios } from './scenarios';
 import { onUploadChange, uploadStatus, type UploadStatus } from './submit';
 import { TOOL_MINUTES, ToolMark, toolName } from './Task';
 
-// ── Shell: a slim study header with neutral progress (no tool names) and a way to stop ──
+// ── Shell: a slim study header with neutral progress (no tool names), recovery actions and a way to stop ──
+// Recovery: "Start over" before either tool, "Having trouble?" (retry or resume) after a tool period has started,
+// "Restart (QA)" for QA codes only.
 const parts = ['Questions', 'Decision 1', 'Questions', 'Decision 2', 'Questions', 'Final question'];
-export function Shell({ part, onStop, onRestart, children }: { part?: number; onStop?: () => void; onRestart?: () => void; children: ReactNode }) {
+export function Shell({ part, onStop, onRestart, onStartOver, onTrouble, children }: {
+  part?: number; onStop?: () => void; onRestart?: () => void; onStartOver?: () => void; onTrouble?: () => void; children: ReactNode;
+}) {
   return <div className="study-b">
     <header className="sb-header">
       <p className="sb-brand">Research study</p>
@@ -18,6 +22,8 @@ export function Shell({ part, onStop, onRestart, children }: { part?: number; on
         <ol aria-hidden="true">{parts.map((label, i) => <li key={i} className={i < part ? 'is-done' : i === part ? 'is-current' : undefined} title={label} />)}</ol>
       </div>}
       <div className="sb-header-actions">
+        {onTrouble && <button type="button" className="btn btn-quiet sb-stop sb-quiet-action" onClick={onTrouble}>Having trouble?</button>}
+        {onStartOver && <button type="button" className="btn btn-quiet sb-stop sb-quiet-action" onClick={onStartOver}>Start over</button>}
         {onRestart && <button type="button" className="btn btn-quiet sb-stop sb-qa-restart" onClick={onRestart}>Restart (QA)</button>}
         {onStop && <button type="button" className="btn btn-quiet sb-stop" onClick={onStop}>Stop study</button>}
       </div>
@@ -63,6 +69,66 @@ export function Welcome({ code, onBegin }: { code: string; onBegin: () => void }
       <button type="button" className="btn btn-primary btn-large" disabled={!consent} onClick={onBegin}>Begin the study <ArrowRight size={20} aria-hidden /></button>
       <p className="sb-code">Study code {code}</p>
     </div>
+  </section>;
+}
+
+// ── Public link: the same introduction, then (on a laptop or desktop) three eligibility questions and consent ──
+// Protocol §2: adults 21–30 who manage at least one of their own accounts, bills or retirement decisions, are
+// familiar with ChatGPT or similar, and use a desktop or laptop. Answers aren't stored: only eligible visitors get a
+// slot, and their record notes eligible = true. Phones and tablets can read this page but are asked to switch.
+const eligibility: [string, string][] = [
+  ['age', 'Are you 21 to 30 years old?'],
+  ['manage', 'Do you manage at least one of your own bank accounts, credit cards, regular bills or retirement decisions?'],
+  ['genai', 'Have you used ChatGPT or another generative AI tool?'],
+];
+export type BeginResult = 'ok' | 'full' | 'failed';
+export function PublicWelcome({ desktop, onBegin }: { desktop: boolean; onBegin: () => Promise<BeginResult> }) {
+  const [answers, setAnswers] = useState<Record<string, boolean>>({});
+  const [consent, setConsent] = useState(false);
+  const [state, setState] = useState<'idle' | 'starting' | 'failed'>('idle');
+  const answered = eligibility.every(([id]) => answers[id] !== undefined);
+  const eligible = eligibility.every(([id]) => answers[id] === true);
+  const begin = async () => { setState('starting'); const result = await onBegin(); if (result === 'failed') setState('failed'); };
+  return <section className="sb-page sb-stage" aria-labelledby="sb-title">
+    <div className="sb-stage-head">
+      <p className="sb-eyebrow">About 30–35 minutes</p>
+      <h1 id="sb-title" className="sb-title" tabIndex={-1}>Financial decisions study</h1>
+      <p className="sb-lede">You’ll explore two fictional money decisions, one with Nudge and one with ChatGPT, and answer short questions along the way.</p>
+    </div>
+    <ol className="sb-steps sb-outline">{outline.map(([title, text], i) => <li key={title}>
+      <span className="sb-step-mark" aria-hidden="true">{i + 1}</span>
+      <div className="sb-step-body"><p className="sb-step-title">{title}</p><p className="sb-note">{text}</p></div>
+    </li>)}</ol>
+    {!desktop ? <div className="sb-callout sb-device" data-device="handheld">
+      <p><strong>Please continue on a laptop or desktop computer.</strong> The study opens ChatGPT in a second tab and needs a larger screen.</p>
+      <p>Open this page there: <span className="sb-url">{location.origin}{location.pathname}</span></p>
+    </div> : <>
+      <fieldset className="sb-eligibility">
+        <legend className="sb-subtitle">Before you begin</legend>
+        {eligibility.map(([id, question]) => <div key={id} className="sb-yesno" role="radiogroup" aria-labelledby={`sb-q-${id}`}>
+          <p id={`sb-q-${id}`}>{question}</p>
+          <div>{[true, false].map(value => <label key={String(value)} className={`sb-check${answers[id] === value ? ' is-on' : ''}`}>
+            <input type="radio" name={`sb-${id}`} checked={answers[id] === value} onChange={() => setAnswers(a => ({ ...a, [id]: value }))} />
+            <span>{value ? 'Yes' : 'No'}</span>
+          </label>)}</div>
+        </div>)}
+      </fieldset>
+      {answered && !eligible ? <p className="sb-callout" role="status" data-ineligible>Thank you for your interest. This study is for people who answer yes to all three questions, so we won’t need anything else from you. Nothing you chose here was recorded, and you can close this page.</p> : <>
+        <div className="sb-consent-block">
+          <p className="sb-note">Your answers are recorded anonymously for research. Please don’t enter real personal or financial information. You can stop at any time.</p>
+          <label className="sb-check sb-consent">
+            <input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} />
+            <span>I agree to take part.</span>
+          </label>
+        </div>
+        <div className="sb-actions sb-stage-actions">
+          <button type="button" className="btn btn-primary btn-large" disabled={!eligible || !consent || state === 'starting'} onClick={begin}>
+            {state === 'starting' ? 'Starting…' : <>Begin the study <ArrowRight size={20} aria-hidden /></>}
+          </button>
+          <p className="sb-status" role="status">{state === 'failed' ? 'The study couldn’t start just now. Please check your connection and try again.' : ''}</p>
+        </div>
+      </>}
+    </>}
   </section>;
 }
 

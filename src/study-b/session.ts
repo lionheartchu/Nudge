@@ -1,14 +1,16 @@
-// Study B records: one anonymous record per participant session, saved in this browser after every answer and
-// stage, and uploaded to the study's collector on the deployed site (submit.ts). Fields follow protocol §7; this
+// Study B records: one anonymous record per participant session (attempt), saved in this browser after every answer
+// and stage, and uploaded to the study's collector on the deployed site (submit.ts). Fields follow protocol §7; this
 // file adds only what keeps records intact: schema, session_id (duplicates), stage and stopped (where an
-// incomplete session ended) and replaced (a researcher restart), plus `durations` for pilot and QA sessions (whole
-// seconds per stage, to check the planned 30–35 minutes; never collected for main participants). No timestamps,
-// clickstream, recommendations or chat content are kept. Scores are not stored: the answer key stays offline.
-import type { Assignment, BaselineOrder, PreferenceOrder, RunType, Sequence } from './allocation';
+// incomplete session ended), replaced (a later attempt superseded it), how the participant came in (entry, slot) and
+// the attempt history (attempt, restart_reason, prior_baseline_seen, prior_exposure), plus `durations` for pilot and
+// QA sessions (whole seconds per stage; never collected for main participants). No timestamps, clickstream,
+// recommendations or chat content are kept. Scores are not stored: the answer key stays offline.
+import type { Assignment, BaselineOrder, PreferenceOrder, PublicAllocation, RunType, Sequence } from './allocation';
 import type { FormId, Letter } from './questions';
-import { SCHEMA as CORE_SCHEMA, TIMED_STAGES, canonical } from './record-core.js';
+import { SCHEMA as CORE_SCHEMA, STAGES, TIMED_STAGES, canonical, exposureOf, statusOf } from './record-core.js';
 
-export const SCHEMA = CORE_SCHEMA as 'nudge-study-b/1';
+export const SCHEMA = CORE_SCHEMA as 'nudge-study-b/2';
+export type RestartReason = 'before_exposure' | 'qa' | 'researcher';
 const STORE_KEY = 'nudge-study-b-v1';
 
 export type Stage = 'welcome' | 'baseline_1' | 'baseline_2' | 'tool1_intro' | 'tool1' | 'post1' | 'tool2_intro' | 'tool2' | 'post2' | 'preference' | 'done';
@@ -20,6 +22,12 @@ export interface StudyBRecord {
   schema: typeof SCHEMA;
   participant_id: string;
   session_id: string;
+  entry: 'code' | 'public';
+  slot: number | null;
+  attempt: number;
+  restart_reason: RestartReason | null;
+  prior_baseline_seen: boolean; // an earlier attempt showed the baseline questions
+  prior_exposure: string[]; // tool periods started in earlier attempts ("nudge:A" …); empty unless a QA or researcher restart
   run_type: RunType;
   sequence: Sequence;
   baseline_topic_order: BaselineOrder;
@@ -43,7 +51,9 @@ export const answersKey = (form: FormId) => `${form}_answers` as const;
 // Local only and never exported: the tool timer's start (a refresh doesn't restart the six minutes) and when the
 // current stage began (for the pilot's stage durations).
 type Timers = Record<string, { tool1?: number; tool2?: number; stage?: { name: Stage; at: number } }>;
-interface Store { records: Record<string, StudyBRecord>; active: Record<string, string>; timers: Timers }
+// `public` is the public link's allocation in this browser: once given, the same ID and assignment come back on every
+// visit. It can't stop the same person from taking part again on another device or browser.
+interface Store { records: Record<string, StudyBRecord>; active: Record<string, string>; timers: Timers; public?: PublicAllocation }
 
 function readStore(): Store {
   try {
@@ -51,6 +61,15 @@ function readStore(): Store {
     if (parsed?.records && parsed.active) return { ...parsed, timers: parsed.timers ?? {} };
   } catch { /* unreadable or blocked: start empty */ }
   return { records: {}, active: {}, timers: {} };
+}
+
+export const publicAllocation = () => readStore().public ?? null;
+export function savePublicAllocation(allocation: PublicAllocation) {
+  const store = readStore();
+  if (store.public) return store.public; // the first allocation in this browser stays
+  store.public = allocation;
+  writeStore(store);
+  return allocation;
 }
 function writeStore(store: Store) {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); return true; } catch { return false; }
@@ -66,42 +85,68 @@ const newId = () => (typeof crypto.randomUUID === 'function'
   ? crypto.randomUUID()
   : [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''));
 
-// A participant link resumes this code's open session on this device; a first visit starts one. Only a
-// researcher restart (below) starts a new session for a code, so an ordinary reload never reassigns anyone.
-export function openSession(assignment: Assignment): StudyBRecord {
+// A participant link resumes this participant's open session on this device; a first visit starts one. Only a
+// restart (below) starts a new session, so an ordinary reload never reassigns anyone. A session opened after a
+// researcher restart is the participant's next attempt.
+export function openSession(assignment: Assignment, first?: Partial<Pick<StudyBRecord, 'stage' | 'eligible'>>): StudyBRecord {
   const store = readStore();
   const existing = store.records[store.active[assignment.code]];
   if (existing && !existing.replaced) return existing;
-  const record = startSession(store, assignment);
+  const record = startSession(store, assignment, 'researcher', first);
   writeStore(store);
   return record;
 }
 
 // QA only (QA1–QA4): set this code's session aside (kept, marked replaced, like a researcher restart) and start a
 // new one with a new session ID and the code's same assignment, in one write, so another open tab follows to the
-// new session instead of starting its own. Pilot and main codes never restart from the participant pages.
+// new session instead of starting its own. Pilot and main participants have "Start over" (below) instead.
 export function restartQa(assignment: Assignment): StudyBRecord | null {
   if (assignment.runType !== 'qa') return null;
   const store = readStore();
   const current = store.records[store.active[assignment.code]];
   if (current) current.replaced = true;
-  const record = startSession(store, assignment);
+  const record = startSession(store, assignment, 'qa');
   writeStore(store);
   return record;
 }
 
-function startSession(store: Store, assignment: Assignment): StudyBRecord {
+// Start over, before either tool has been used: the participant goes back to the first baseline questions in a new
+// attempt with the same allocation; the earlier attempt is kept (replaced) and the new one records that the baseline
+// questions were already seen. Not available once a tool period has started (the attempt would no longer be unexposed).
+export const canStartOver = (record: StudyBRecord) => record.run_type !== 'qa' && !record.stopped && !record.completed
+  && STAGES.indexOf(record.stage) >= STAGES.indexOf('baseline_1') && STAGES.indexOf(record.stage) < STAGES.indexOf('tool1');
+export function startOver(assignment: Assignment): StudyBRecord | null {
+  const store = readStore();
+  const current = store.records[store.active[assignment.code]];
+  if (!current || !canStartOver(current)) return null;
+  current.replaced = true;
+  const record = startSession(store, assignment, 'before_exposure', { stage: 'baseline_1', eligible: current.eligible });
+  writeStore(store);
+  return record;
+}
+
+// A new attempt carries what earlier attempts of this participant on this device showed: the baseline questions, and
+// any tool period started (exposure), so a restarted participant is never mistaken for a fresh, unexposed one.
+function startSession(store: Store, assignment: Assignment, reason: RestartReason, first?: Partial<Pick<StudyBRecord, 'stage' | 'eligible'>>): StudyBRecord {
+  const earlier = Object.values(store.records).filter(r => r.participant_id === assignment.code);
+  const exposure = new Set(earlier.flatMap(r => [...(r.prior_exposure ?? []), ...exposureOf(r)]));
+  const attempt = earlier.length + 1;
+  const stage = first?.stage ?? 'welcome';
   const record: StudyBRecord = {
-    schema: SCHEMA, participant_id: assignment.code, session_id: newId(), run_type: assignment.runType,
+    schema: SCHEMA, participant_id: assignment.code, session_id: newId(), entry: assignment.entry, slot: assignment.slot,
+    attempt, restart_reason: attempt === 1 ? null : reason,
+    prior_baseline_seen: attempt > 1 && earlier.some(r => r.prior_baseline_seen || STAGES.indexOf(r.stage) >= STAGES.indexOf('baseline_1')),
+    prior_exposure: attempt === 1 ? [] : [...exposure].sort(),
+    run_type: assignment.runType,
     sequence: assignment.sequence, baseline_topic_order: assignment.baselineOrder, preference_display_order: assignment.preferenceOrder,
-    eligible: null, stage: 'welcome', stopped: false, completed: false, replaced: false,
+    eligible: first?.eligible ?? null, stage, stopped: false, completed: false, replaced: false,
     a_pre_answers: blank(), b_pre_answers: blank(), a_post_answers: blank(), b_post_answers: blank(),
     tool1_completed: false, tool2_completed: false, final_choice: null,
     durations: assignment.runType === 'main' ? null : {},
   };
   store.records[record.session_id] = record;
   store.active[assignment.code] = record.session_id;
-  store.timers[record.session_id] = { stage: { name: 'welcome', at: Date.now() } };
+  store.timers[record.session_id] = { stage: { name: stage, at: Date.now() } };
   return record;
 }
 
@@ -190,10 +235,13 @@ const csvCell = (value: unknown) => {
   const text = value === null || value === undefined ? '' : String(value);
   return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 };
+export const recordStatus = (record: StudyBRecord) => statusOf(record) as 'qa' | 'superseded' | 'withdrawn' | 'completed' | 'incomplete';
 export async function exportCSV(records: StudyBRecord[]) {
-  const header = ['participant_id', 'session_id', 'run_type', 'sequence', 'baseline_topic_order', 'preference_display_order', 'eligible', 'stage', 'stopped', 'completed', 'replaced',
+  const header = ['participant_id', 'session_id', 'entry', 'slot', 'attempt', 'restart_reason', 'prior_baseline_seen', 'prior_exposure', 'status',
+    'run_type', 'sequence', 'baseline_topic_order', 'preference_display_order', 'eligible', 'stage', 'stopped', 'completed', 'replaced',
     ...formIds.flatMap(form => [1, 2, 3, 4].map(q => `${form}_q${q}`)), 'tool1_completed', 'tool2_completed', 'final_choice', ...timed.map(stage => `seconds_${stage}`), 'checksum'];
-  const rows = await Promise.all(records.map(async r => [r.participant_id, r.session_id, r.run_type, r.sequence, r.baseline_topic_order, r.preference_display_order,
+  const rows = await Promise.all(records.map(async r => [r.participant_id, r.session_id, r.entry, r.slot, r.attempt, r.restart_reason, r.prior_baseline_seen, r.prior_exposure.join(' '), recordStatus(r),
+    r.run_type, r.sequence, r.baseline_topic_order, r.preference_display_order,
     r.eligible, r.stage, r.stopped, r.completed, r.replaced, ...formIds.flatMap(form => r[answersKey(form)]), r.tool1_completed, r.tool2_completed, r.final_choice,
     ...timed.map(stage => r.durations?.[stage] ?? null), await checksum(r)]));
   return [header, ...rows].map(row => row.map(csvCell).join(',')).join('\n') + '\n';

@@ -3,7 +3,9 @@
 // visit, and as a best-effort beacon when the page closes. Only the record's allowlisted fields are sent: no
 // timers, names or chat content. The dev server never uploads. Without a collector (404, or 503 "not
 // configured") or when a record is refused, the end page falls back to the JSON download.
-import { checksum, listRecords, type StudyBRecord } from './session';
+import { checksum, listRecords, publicAllocation, type StudyBRecord } from './session';
+import type { PublicAllocation } from './allocation';
+import { PUBLIC_ID, allocationFor } from './record-core.js';
 
 const ENDPOINT = '/api/study-b';
 const STATE_KEY = 'nudge-study-b-sync-v1'; // localStorage: { [session_id]: { sent?: checksum, rejected?: status } }
@@ -20,7 +22,9 @@ export const onUploadChange = (listener: () => void) => { listeners.add(listener
 
 const readState = (): Record<string, Entry> => { try { return JSON.parse(localStorage.getItem(STATE_KEY) ?? '{}'); } catch { return {}; } };
 const writeState = (state: Record<string, Entry>) => { try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch { /* storage unavailable */ } };
-const body = (record: StudyBRecord) => JSON.stringify({ v: 1, record: { ...record, durations: record.durations ?? null } });
+// Public records carry the allocation's signature, so the collector accepts only slots it handed out.
+const token = (record: StudyBRecord) => { const mine = publicAllocation(); return record.entry === 'public' && mine?.participant_id === record.participant_id ? mine.token : null; };
+const body = (record: StudyBRecord) => JSON.stringify({ v: 2, record: { ...record, durations: record.durations ?? null }, token: token(record) });
 
 async function pending() {
   const state = readState();
@@ -82,6 +86,22 @@ export function startUploads() {
   window.addEventListener('pagehide', beacon);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') beacon(); else schedule(0); });
   schedule(0);
+}
+
+/** The public link's allocation: the server's next balanced slot, signed. Checked against the shared table here too. */
+export async function allocate(): Promise<PublicAllocation | 'full' | 'failed'> {
+  const controller = new AbortController();
+  const abort = window.setTimeout(() => controller.abort(), 15_000);
+  try {
+    const response = await fetch('/api/study-b-allocate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ v: 2, eligible: true }), signal: controller.signal, cache: 'no-store' });
+    if (response.status === 409) return 'full';
+    if (!response.ok) return 'failed';
+    const a = await response.json() as PublicAllocation;
+    const slot = allocationFor(a.slot);
+    if (!slot || !PUBLIC_ID.test(String(a.participant_id)) || typeof a.token !== 'string' || a.sequence !== slot.sequence
+      || a.baseline_topic_order !== slot.baseline_topic_order || a.preference_display_order !== slot.preference_display_order) return 'failed';
+    return { participant_id: a.participant_id, slot: a.slot, sequence: a.sequence, baseline_topic_order: a.baseline_topic_order, preference_display_order: a.preference_display_order, token: a.token };
+  } catch { return 'failed'; } finally { window.clearTimeout(abort); }
 }
 
 /** Call after a record is saved. */

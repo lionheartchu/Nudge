@@ -15,7 +15,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const SCHEMA = 'nudge-study-b/1';
+// Schema 2 (the public release) adds entry, slot and attempt history; schema 1 files from earlier runs are still read,
+// as single first attempts from a code link.
+const SCHEMAS = ['nudge-study-b/2', 'nudge-study-b/1'];
+const V1_DEFAULTS = { entry: 'code', slot: null, attempt: 1, restart_reason: null, prior_baseline_seen: false, prior_exposure: [] };
+const statusOf = r => r.run_type === 'qa' ? 'qa' : r.replaced ? 'superseded' : r.stopped ? 'withdrawn' : r.completed ? 'completed' : 'incomplete';
 const FORMS = ['a_pre', 'b_pre', 'a_post', 'b_post'];
 const LETTERS = ['A', 'B', 'C', 'D'];
 const STAGES = ['welcome', 'baseline_1', 'baseline_2', 'tool1_intro', 'tool1', 'post1', 'tool2_intro', 'tool2', 'post2', 'preference', 'done'];
@@ -96,16 +100,19 @@ const progress = r => [r.replaced, r.completed, r.stopped].reduce((n, on) => n *
   + STAGES.indexOf(r.stage) * 20 + FORMS.reduce((n, form) => n + r[`${form}_answers`].filter(Boolean).length, 0);
 
 function readRecords(files) {
-  const bySession = new Map(), issues = [];
+  const bySession = new Map(), issues = [], allocations = new Map();
   for (const file of files) {
     let data;
     try { data = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { issues.push(`${file}: not readable JSON`); continue; }
-    const records = Array.isArray(data?.records) ? data.records : data?.schema === SCHEMA && data.session_id ? [data] : null;
+    const records = Array.isArray(data?.records) ? data.records : SCHEMAS.includes(data?.schema) && data.session_id ? [data] : null;
     if (!records) { issues.push(`${file}: not a Study B export`); continue; }
+    // The central export also lists the public link's allocations (assigned slots, started or not).
+    for (const a of Array.isArray(data?.allocations) ? data.allocations : []) allocations.set(a.slot, a);
     for (const raw of records) {
-      if (raw.schema !== SCHEMA) { issues.push(`${file}: a record with schema ${raw.schema}`); continue; }
-      const { checksum, ...record } = raw;
-      const checksum_ok = checksum === sha256(record);
+      if (!SCHEMAS.includes(raw.schema)) { issues.push(`${file}: a record with schema ${raw.schema}`); continue; }
+      const { checksum, status: _status, ...stored } = raw;
+      const checksum_ok = checksum === sha256(stored);
+      const record = { ...V1_DEFAULTS, ...stored };
       const copy = { record, checksum_ok, file: path.basename(file) };
       const seen = bySession.get(record.session_id);
       // The same session in several files: identical copies merge; otherwise keep the later state and say so.
@@ -116,7 +123,7 @@ function readRecords(files) {
       }
     }
   }
-  return { entries: [...bySession.values()], issues };
+  return { entries: [...bySession.values()], issues, allocations: [...allocations.values()].sort((a, b) => a.slot - b.slot) };
 }
 
 // ── Report ──
@@ -170,14 +177,15 @@ function timing(rows) {
 function score(files) {
   if (!files.length) fail('give one or more Study B JSON exports (or --self-test / --init-key).');
   const keys = loadKey();
-  const { entries, issues } = readRecords(files);
+  const { entries, issues, allocations } = readRecords(files);
   const counts = new Map();
   for (const { record } of entries) if (!record.replaced && record.run_type !== 'qa') counts.set(record.participant_id, (counts.get(record.participant_id) ?? 0) + 1);
   const rows = entries.map(({ record: r, checksum_ok }) => {
     const s = scoreRecord(r, keys);
     const duplicate = !r.replaced && r.run_type !== 'qa' && counts.get(r.participant_id) > 1;
     return {
-      participant_id: r.participant_id, session_id: r.session_id, run_type: r.run_type, sequence: r.sequence,
+      participant_id: r.participant_id, session_id: r.session_id, entry: r.entry, slot: r.slot, attempt: r.attempt, restart_reason: r.restart_reason,
+      prior_baseline_seen: r.prior_baseline_seen, prior_exposure: r.prior_exposure.join(' '), status: statusOf(r), run_type: r.run_type, sequence: r.sequence,
       baseline_topic_order: r.baseline_topic_order, preference_display_order: r.preference_display_order,
       eligible: r.eligible, stage: r.stage, stopped: r.stopped, completed: r.completed, replaced: r.replaced, checksum_ok, duplicate,
       included: r.eligible === true && !r.replaced && !duplicate && checksum_ok && r.run_type !== 'qa',
@@ -207,8 +215,11 @@ function score(files) {
       : '**PRIMARY #20 ANALYSIS: UNLOCKED.** Card 2.2 uses all 20 Nudge exposures (≥8/20); protocol v2.1 recommends the 10 Nudge-first participants (≥4/10). Record the decision before viewing main results. Both are shown below as candidates.',
     '', 'No result here is labelled “holds” or “breaks”: thresholds are applied only after the research owner freezes the denominator.',
     '', '## Data quality',
-    `Checksum mismatches: ${rows.filter(r => !r.checksum_ok).length} · replaced by a researcher restart: ${rows.filter(r => r.replaced).length} · duplicate codes: ${[...new Set(rows.filter(r => r.duplicate).map(r => r.participant_id))].join(', ') || 'none'} · not eligible: ${rows.filter(r => r.eligible === false).length} · QA sessions (excluded): ${rows.filter(r => r.run_type === 'qa').length}`,
+    `Checksum mismatches: ${rows.filter(r => !r.checksum_ok).length} · superseded by a later attempt: ${rows.filter(r => r.replaced).length} · duplicate codes: ${[...new Set(rows.filter(r => r.duplicate).map(r => r.participant_id))].join(', ') || 'none'} · not eligible: ${rows.filter(r => r.eligible === false).length} · QA sessions (excluded): ${rows.filter(r => r.run_type === 'qa').length}`,
     `Incomplete sessions: ${rows.filter(r => !r.completed && r.eligible !== false && !r.replaced).map(r => `${r.participant_id} at ${r.stage}${r.stopped ? ' (stopped)' : ''}`).join(', ') || 'none'}`,
+    `Later attempts counted (the baseline questions were already seen once; check in a sensitivity analysis): ${rows.filter(r => r.included && r.prior_baseline_seen).map(r => `${r.participant_id} attempt ${r.attempt}`).join(', ') || 'none'}`,
+    `Attempts after a tool was used (never fresh; decide their treatment before analysis): ${rows.filter(r => r.run_type !== 'qa' && r.prior_exposure).map(r => `${r.participant_id} attempt ${r.attempt} (${r.prior_exposure})`).join(', ') || 'none'}`,
+    ...(allocations.length ? [`Public link: ${allocations.length} slot(s) allocated · by sequence ${['A1', 'A2', 'B1', 'B2'].map(q => `${q} ${allocations.filter(a => a.sequence === q).length}`).join(', ')} · completed (counted) by sequence ${['A1', 'A2', 'B1', 'B2'].map(q => `${q} ${rows.filter(r => r.included && r.completed && r.entry === 'public' && r.sequence === q).length}`).join(', ')} · allocated but never submitted: ${allocations.filter(a => !rows.some(r => r.participant_id === a.participant_id)).length}`] : []),
     ...issues.map(i => `- ${i}`),
     '', '## Main run', ...analyse(rows, 'main'),
     '', '## Pilot run (separate; never part of the primary analysis)', ...analyse(rows, 'pilot'),
@@ -226,14 +237,14 @@ function selfTest() {
   const check = (ok, label) => { results.push(label); console.log(`${ok ? 'PASS' : 'FAIL'}  ${label}`); if (!ok) process.exitCode = 1; };
   const wrong = letter => LETTERS.find(l => l !== letter);
   const answers = (form, correct) => keys[form].map((letter, i) => (i < correct ? letter : wrong(letter)));
-  const base = { schema: SCHEMA, session_id: 'self-test', participant_id: 'QA1', run_type: 'qa', eligible: true, stopped: false, replaced: false,
+  const base = { schema: SCHEMAS[0], ...V1_DEFAULTS, session_id: 'self-test', participant_id: 'QA1', run_type: 'qa', eligible: true, stopped: false, replaced: false,
     tool1_completed: true, tool2_completed: true, a_pre_answers: [null, null, null, null], b_pre_answers: [null, null, null, null], a_post_answers: [null, null, null, null], b_post_answers: [null, null, null, null] };
   const done = (extra) => ({ ...base, stage: 'done', completed: true, final_choice: 'nudge', baseline_topic_order: 'AB', preference_display_order: 'nudge_first', ...extra });
 
-  const perfectA = scoreRecord(done({ sequence: 'A1', a_post_answers: ['B', 'C', 'B', 'D'] }), keys);
-  check(perfectA.scores.a_post === 4, 'Perfect A-post B,C,B,D scores 4/4');
-  const perfectB = scoreRecord(done({ sequence: 'A1', b_post_answers: ['B', 'C', 'C', 'A'] }), keys);
-  check(perfectB.scores.b_post === 4, 'Perfect B-post B,C,C,A scores 4/4');
+  const perfectA = scoreRecord(done({ sequence: 'A1', a_post_answers: [...keys.a_post] }), keys);
+  check(perfectA.scores.a_post === 4, 'Perfect A-post answers score 4/4');
+  const perfectB = scoreRecord(done({ sequence: 'A1', b_post_answers: [...keys.b_post] }), keys);
+  check(perfectB.scores.b_post === 4, 'Perfect B-post answers score 4/4');
   const gain = scoreRecord(done({ sequence: 'A1', a_pre_answers: answers('a_pre', 1), a_post_answers: answers('a_post', 3) }), keys);
   check(gain.scores.a_pre === 1 && gain.scores.a_post === 3 && gain.nudge_gain === 2 && gain.nudge_first && gain.nudge_topic === 'A', 'A1: A-pre 1 → A-post 3 after Nudge(A) is gain +2, Nudge-first');
   const chatgptA = scoreRecord(done({ sequence: 'A2', a_pre_answers: answers('a_pre', 1), a_post_answers: answers('a_post', 3), b_pre_answers: answers('b_pre', 2), b_post_answers: answers('b_post', 2) }), keys);

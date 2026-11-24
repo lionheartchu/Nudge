@@ -1,13 +1,16 @@
 // GET /api/study-b-export: every centrally stored Study B record, for researchers only.
 //   Authorization: Bearer <EXPORT_TOKEN>   (required on every request; never accepted in the URL)
-//   ?scope=study (default; pilot and main codes) | all (QA codes included)
-// Returns the same JSON as the in-app export, with each record's SHA-256 checksum, so scripts/study-b-score.mjs
-// reads it directly. Responses are never cached.
+//   ?scope=study (default; main and pilot) | qa (QA codes only) | all
+// Returns the same JSON as the in-app export, with each record's SHA-256 checksum and derived status (completed,
+// incomplete, withdrawn, superseded, qa), so scripts/study-b-score.mjs reads it directly. The study and all scopes
+// also list the public link's allocations (slot, anonymous ID, assignment), so assigned-but-never-started slots are
+// counted too. Responses are never cached.
 import { createHash } from 'node:crypto';
 import { countFailure, failures, sameSecret, send } from './_lib/http.js';
 import { redis, redisConfigured } from './_lib/redis.js';
-import { SCHEMA, canonical } from '../src/study-b/record-core.js';
+import { SCHEMA, canonical, statusOf } from '../src/study-b/record-core.js';
 import { recordsKey } from './study-b.js';
+import { allocationsKey, cap } from './study-b-allocate.js';
 
 export async function loadStudyB() {
   const flat = (await redis([['HGETALL', recordsKey()]]))[0] ?? [];
@@ -31,16 +34,20 @@ export default async function handler(req, res) {
       return send(res, 401, { error: 'unauthorized' });
     }
     const scope = url.searchParams.get('scope') ?? 'study';
-    if (!['study', 'all'].includes(scope)) return send(res, 400, { error: 'unknown scope' });
-    const records = (await loadStudyB()).filter(r => scope === 'all' || r.run_type !== 'qa')
-      .map(r => ({ ...r, checksum: createHash('sha256').update(canonical(r)).digest('hex') }));
+    if (!['study', 'qa', 'all'].includes(scope)) return send(res, 400, { error: 'unknown scope' });
+    const records = (await loadStudyB()).filter(r => scope === 'all' || (scope === 'qa') === (r.run_type === 'qa'))
+      .map(r => ({ ...r, checksum: createHash('sha256').update(canonical(r)).digest('hex'), status: statusOf(r) }));
+    const flat = scope === 'qa' ? [] : (await redis([['HGETALL', allocationsKey()]]))[0] ?? [];
+    const allocations = [];
+    for (let i = 0; i < flat.length; i += 2) allocations.push(JSON.parse(flat[i + 1]));
+    allocations.sort((a, b) => a.slot - b.slot);
     const stamp = new Date().toISOString().slice(0, 10);
     res.setHeader('Cache-Control', 'no-store, max-age=0');
     res.setHeader('X-Robots-Tag', 'noindex');
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="nudge-study-b-central-${scope}-${stamp}.json"`);
     res.statusCode = 200;
-    return res.end(JSON.stringify({ schema: SCHEMA, exported_at: new Date().toISOString(), source: 'central', scope, records }, null, 2));
+    return res.end(JSON.stringify({ schema: SCHEMA, exported_at: new Date().toISOString(), source: 'central', scope, slot_cap: cap(), allocations, records }, null, 2));
   } catch {
     return send(res, 503, { error: 'storage unavailable' });
   }
