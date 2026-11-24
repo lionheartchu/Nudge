@@ -4,7 +4,7 @@ import { Dialog } from '../components/Dialog';
 import { demo } from '../model';
 import { assignmentFor, periods, type Assignment } from './allocation';
 import { formFor, forms, type Letter } from './questions';
-import { answersKey, discardQaCode, onOtherTab, openSession, saveRecord, storageWorks, timedStep, toolStart, type StudyBRecord } from './session';
+import { answersKey, discardQaCode, onOtherTab, openSession, restartQa, saveRecord, storageWorks, timedStep, toolStart, type StudyBRecord } from './session';
 import { queueUpload, startUploads } from './submit';
 import { scenarios } from './scenarios';
 import { QuizScreen } from './Quiz';
@@ -54,7 +54,16 @@ const partOf: Partial<Record<StudyBRecord['stage'], number>> = {
 function Participant({ assignment }: { assignment: Assignment }) {
   const [record, setRecord] = useState(() => openSession(assignment));
   const [stopping, setStopping] = useState(false);
+  const [restarting, setRestarting] = useState(false);
   const main = useRef<HTMLDivElement>(null);
+  // QA codes (QA1–QA4) can start over from the welcome page: a new session, the same assignment. Participants can't.
+  const qa = assignment.runType === 'qa';
+  const restart = () => {
+    const next = restartQa(assignment);
+    setRestarting(false);
+    setStopping(false);
+    if (next) { setRecord(next); queueUpload(); }
+  };
   // Every change is saved at once, timed (pilot and QA), and queued for submission.
   const update = (patch: Partial<StudyBRecord>) => {
     const next = timedStep(record, patch);
@@ -84,7 +93,7 @@ function Participant({ assignment }: { assignment: Assignment }) {
       note={tool === 'chatgpt' ? 'Please close the ChatGPT tab now and don’t use it while you answer.' : undefined} />;
 
   let screen;
-  if (record.stopped) screen = <Stopped record={record} />;
+  if (record.stopped) screen = <Stopped record={record} onRestart={qa ? restart : undefined} />;
   else switch (record.stage) {
     case 'welcome':
       // The researcher screens eligibility before giving a code, so starting the study records it as eligible.
@@ -107,11 +116,12 @@ function Participant({ assignment }: { assignment: Assignment }) {
       break;
     case 'post2': screen = quiz(formFor(second.topic, 'post'), 'post', second.tool, 'preference'); break;
     case 'preference': screen = <Preference order={record.preference_display_order} onSubmit={choice => update({ final_choice: choice, stage: 'done', completed: true })} />; break;
-    case 'done': screen = <Done record={record} />; break;
+    case 'done': screen = <Done record={record} onRestart={qa ? restart : undefined} />; break;
   }
   const active = !record.stopped && partOf[record.stage] !== undefined;
 
-  return <Shell part={active ? partOf[record.stage] : undefined} onStop={active ? () => setStopping(true) : undefined}>
+  return <Shell part={active ? partOf[record.stage] : undefined} onStop={active ? () => setStopping(true) : undefined}
+    onRestart={active && qa ? () => setRestarting(true) : undefined}>
     <div ref={main} data-stage={record.stopped ? 'stopped' : record.stage} data-sequence={record.sequence}>{screen}</div>
     {stopping && <Dialog className="dialog sb-confirm" labelledBy="sb-stop-title" onClose={() => setStopping(false)}>
       <h2 id="sb-stop-title">Stop the study?</h2>
@@ -119,6 +129,14 @@ function Participant({ assignment }: { assignment: Assignment }) {
       <div className="dialog-actions">
         <button type="button" className="btn btn-quiet" onClick={() => setStopping(false)}>Keep going</button>
         <button type="button" className="btn btn-primary" onClick={() => { setStopping(false); update({ stopped: true }); }}>Stop the study</button>
+      </div>
+    </Dialog>}
+    {restarting && <Dialog className="dialog sb-confirm" labelledBy="sb-restart-title" onClose={() => setRestarting(false)}>
+      <h2 id="sb-restart-title">Restart this QA session?</h2>
+      <p>{record.participant_id} starts again from the welcome page with a new session and the same sequence ({record.sequence}). This session stays in this browser’s records, marked replaced.</p>
+      <div className="dialog-actions">
+        <button type="button" className="btn btn-quiet" onClick={() => setRestarting(false)}>Keep going</button>
+        <button type="button" className="btn btn-primary" onClick={restart}>Restart study</button>
       </div>
     </Dialog>}
   </Shell>;

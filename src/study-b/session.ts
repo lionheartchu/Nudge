@@ -72,6 +72,25 @@ export function openSession(assignment: Assignment): StudyBRecord {
   const store = readStore();
   const existing = store.records[store.active[assignment.code]];
   if (existing && !existing.replaced) return existing;
+  const record = startSession(store, assignment);
+  writeStore(store);
+  return record;
+}
+
+// QA only (QA1–QA4): set this code's session aside (kept, marked replaced, like a researcher restart) and start a
+// new one with a new session ID and the code's same assignment, in one write, so another open tab follows to the
+// new session instead of starting its own. Pilot and main codes never restart from the participant pages.
+export function restartQa(assignment: Assignment): StudyBRecord | null {
+  if (assignment.runType !== 'qa') return null;
+  const store = readStore();
+  const current = store.records[store.active[assignment.code]];
+  if (current) current.replaced = true;
+  const record = startSession(store, assignment);
+  writeStore(store);
+  return record;
+}
+
+function startSession(store: Store, assignment: Assignment): StudyBRecord {
   const record: StudyBRecord = {
     schema: SCHEMA, participant_id: assignment.code, session_id: newId(), run_type: assignment.runType,
     sequence: assignment.sequence, baseline_topic_order: assignment.baselineOrder, preference_display_order: assignment.preferenceOrder,
@@ -83,7 +102,6 @@ export function openSession(assignment: Assignment): StudyBRecord {
   store.records[record.session_id] = record;
   store.active[assignment.code] = record.session_id;
   store.timers[record.session_id] = { stage: { name: 'welcome', at: Date.now() } };
-  writeStore(store);
   return record;
 }
 

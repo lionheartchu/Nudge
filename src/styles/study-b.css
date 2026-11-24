@@ -28,7 +28,9 @@ body:has(.study-b) { background: var(--entry-ivory); }
 .sb-progress li { width: 32px; height: 4px; border-radius: var(--radius-pill); background: var(--entry-rule); }
 .sb-progress li.is-done { background: var(--entry-violet-muted); }
 .sb-progress li.is-current { background: var(--entry-violet); }
-.sb-stop { justify-self: end; font-size: var(--font-small); }
+.sb-header-actions { justify-self: end; display: flex; align-items: center; gap: var(--space-1); }
+.sb-stop { font-size: var(--font-small); }
+.sb-qa-restart { color: var(--color-text-secondary); }
 .sb-main { max-width: var(--workspace-width); margin: 0 auto; padding: var(--space-8) var(--space-8) var(--space-16); }
 
 /* Pages and type */
@@ -162,6 +164,7 @@ html:has(.sb-task) { scroll-padding-bottom: var(--workspace-footer-clearance); }
 .sb-steps > li.is-done .sb-step-mark { background: var(--entry-violet); color: var(--color-surface); }
 .sb-step-body { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; padding-top: 3px; }
 .sb-step-title { font-weight: var(--weight-semibold); }
+.sb-qa { gap: var(--space-3); margin-top: var(--space-2); padding: var(--space-4) var(--space-5); border: 1px dashed var(--entry-rule); border-radius: var(--radius-small); }
 .sb-handoff { gap: var(--space-4); margin-top: var(--space-2); padding-top: var(--space-5); border-top: 1px solid var(--entry-rule); }
 .sb-submitted { display: flex; align-items: center; gap: var(--space-4); }
 .sb-submitted > div { display: flex; flex-direction: column; gap: 2px; }

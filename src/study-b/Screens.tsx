@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowRight, ArrowSquareOut, Check, CircleNotch, Clock, DownloadSimple, ListChecks, SquaresFour } from '@phosphor-icons/react';
+import { ArrowCounterClockwise, ArrowRight, ArrowSquareOut, Check, CircleNotch, Clock, DownloadSimple, ListChecks, SquaresFour } from '@phosphor-icons/react';
 import { download } from '../connect/ResearchPanel';
 import type { Tool, Topic } from './allocation';
 import { checksum, exportJSON, type Choice, type StudyBRecord } from './session';
@@ -9,7 +9,7 @@ import { TOOL_MINUTES, ToolMark, toolName } from './Task';
 
 // ── Shell: a slim study header with neutral progress (no tool names) and a way to stop ──
 const parts = ['Questions', 'Decision 1', 'Questions', 'Decision 2', 'Questions', 'Final question'];
-export function Shell({ part, onStop, children }: { part?: number; onStop?: () => void; children: ReactNode }) {
+export function Shell({ part, onStop, onRestart, children }: { part?: number; onStop?: () => void; onRestart?: () => void; children: ReactNode }) {
   return <div className="study-b">
     <header className="sb-header">
       <p className="sb-brand">Research study</p>
@@ -17,7 +17,10 @@ export function Shell({ part, onStop, children }: { part?: number; onStop?: () =
         <p>Part {part + 1} of {parts.length} · {parts[part]}</p>
         <ol aria-hidden="true">{parts.map((label, i) => <li key={i} className={i < part ? 'is-done' : i === part ? 'is-current' : undefined} title={label} />)}</ol>
       </div>}
-      {onStop ? <button type="button" className="btn btn-quiet sb-stop" onClick={onStop}>Stop study</button> : <span />}
+      <div className="sb-header-actions">
+        {onRestart && <button type="button" className="btn btn-quiet sb-stop sb-qa-restart" onClick={onRestart}>Restart (QA)</button>}
+        {onStop && <button type="button" className="btn btn-quiet sb-stop" onClick={onStop}>Stop study</button>}
+      </div>
     </header>
     <main className="sb-main">{children}</main>
   </div>;
@@ -174,15 +177,26 @@ function Handoff({ record }: { record: StudyBRecord }) {
   </section>;
 }
 
-export function Done({ record }: { record: StudyBRecord }) {
+export function Done({ record, onRestart }: { record: StudyBRecord; onRestart?: () => void }) {
   return <Notice title="Thank you for participating.">
     <Handoff record={record} />
+    {onRestart && <QaRestart record={record} onRestart={onRestart} />}
   </Notice>;
 }
 
-export function Stopped({ record }: { record: StudyBRecord }) {
+export function Stopped({ record, onRestart }: { record: StudyBRecord; onRestart?: () => void }) {
   return <Notice title="You’ve stopped the study">
     <p className="sb-lede">Thank you for your time. Your answers so far are kept as an incomplete record.</p>
     <Handoff record={record} />
+    {onRestart && <QaRestart record={record} onRestart={onRestart} />}
   </Notice>;
+}
+
+// QA codes only: start the same sequence again from the welcome page, with a new session.
+function QaRestart({ record, onRestart }: { record: StudyBRecord; onRestart: () => void }) {
+  return <section className="sb-section sb-qa" aria-labelledby="sb-qa-title">
+    <h2 id="sb-qa-title" className="sb-subtitle">QA session</h2>
+    <p className="sb-note">Run {record.participant_id} again from the beginning with a new session and the same sequence ({record.sequence}). This session stays in this browser’s records, marked replaced.</p>
+    <div><button type="button" className="btn btn-secondary" onClick={onRestart}><ArrowCounterClockwise size={18} aria-hidden /> Restart study</button></div>
+  </section>;
 }
