@@ -69,11 +69,11 @@ const sha = record => createHash('sha256').update(canonical(record)).digest('hex
 const uuid = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const blank = () => [null, null, null, null];
 const rec = (more = {}) => ({
-  schema: 'nudge-study-b/1', participant_id: 'QA1', session_id: uuid(1), run_type: 'qa', sequence: 'A1', baseline_topic_order: 'AB', preference_display_order: 'nudge_first',
+  schema: 'nudge-study-b/2', participant_id: 'QA1', session_id: uuid(1), entry: 'code', slot: null, attempt: 1, restart_reason: null, prior_baseline_seen: false, prior_exposure: [], run_type: 'qa', sequence: 'A1', baseline_topic_order: 'AB', preference_display_order: 'nudge_first',
   eligible: true, stage: 'baseline_1', stopped: false, completed: false, replaced: false, a_pre_answers: ['A', null, null, null], b_pre_answers: blank(), a_post_answers: blank(), b_post_answers: blank(),
   tool1_completed: false, tool2_completed: false, final_choice: null, durations: { welcome: 12 }, ...more,
 });
-const post = (record, ip = '10.0.0.1') => call(ingest, { body: { v: 1, record }, ip });
+const post = (record, ip = '10.0.0.1') => call(ingest, { body: { v: 2, record }, ip });
 
 // ---- Part 1: API ----
 {
@@ -86,8 +86,8 @@ const post = (record, ip = '10.0.0.1') => call(ingest, { body: { v: 1, record },
   const kept = (await exported())[0];
   assert(r.status === 200 && r.json().kept === 'stored' && kept.stage === 'tool1' && kept.b_pre_answers.join() === 'A,B,C,D', 'API: a late, older copy never rolls a session back (the furthest-along copy is kept)');
   assert((await post(rec({ participant_id: 'QA2', sequence: 'A2', baseline_topic_order: 'BA', preference_display_order: 'chatgpt_first' }))).status === 409, 'API: a session cannot be claimed by another code (409, never merged)');
-  const stopped = rec({ session_id: uuid(2), participant_id: 'M01', run_type: 'main', durations: null, stopped: true });
-  assert((await post(stopped)).status === 200 && (await exported('study')).some(x => x.participant_id === 'M01' && x.stopped && x.durations === null), 'API: a stopped main record is stored, without durations');
+  const stopped = rec({ session_id: uuid(2), participant_id: 'P02', run_type: 'pilot', sequence: 'B1', baseline_topic_order: 'BA', preference_display_order: 'nudge_first', durations: null, stopped: true });
+  assert((await post(stopped)).status === 200 && (await exported('study')).some(x => x.participant_id === 'P02' && x.stopped && x.status === 'withdrawn'), 'API: a stopped record is stored and exported as withdrawn');
 
   const { durations: _drop, ...withoutDurations } = rec({ session_id: uuid(3) });
   assert((await post(withoutDurations)).status === 200 && (await exported()).find(x => x.session_id === uuid(3)).durations === null, 'API: a record saved before durations existed is stored with durations null');
@@ -95,7 +95,7 @@ const post = (record, ip = '10.0.0.1') => call(ingest, { body: { v: 1, record },
   const bad = [
     ['extra field', rec({ session_id: uuid(9), institution: 'chase' })],
     ['missing field', (({ final_choice, ...x }) => x)(rec({ session_id: uuid(9) }))],
-    ['schema', rec({ session_id: uuid(9), schema: 'nudge-study-b/2' })],
+    ['schema', rec({ session_id: uuid(9), schema: 'nudge-study-b/1' })],
     ['unknown code', rec({ session_id: uuid(9), participant_id: 'M21' })],
     ['a name as code', rec({ session_id: uuid(9), participant_id: 'alice' })],
     ['forged sequence', rec({ session_id: uuid(9), sequence: 'B2' })],
@@ -117,11 +117,11 @@ const post = (record, ip = '10.0.0.1') => call(ingest, { body: { v: 1, record },
   ];
   const results = [];
   for (const [label, record] of bad) results.push([label, (await post(record, '10.0.1.1')).status]);
-  results.push(['top-level field', (await call(ingest, { body: { v: 1, record: rec({ session_id: uuid(9) }), localStorage: {} }, ip: '10.0.1.1' })).status]);
-  results.push(['version', (await call(ingest, { body: { v: 2, record: rec({ session_id: uuid(9) }) }, ip: '10.0.1.1' })).status]);
+  results.push(['top-level field', (await call(ingest, { body: { v: 2, record: rec({ session_id: uuid(9) }), localStorage: {} }, ip: '10.0.1.1' })).status]);
+  results.push(['version', (await call(ingest, { body: { v: 1, record: rec({ session_id: uuid(9) }) }, ip: '10.0.1.1' })).status]);
   assert(results.every(([, s]) => s === 422) && !(await exported()).some(x => x.session_id === uuid(9) || x.session_id === 'not-a-session'), `API: invalid records refused and nothing stored (${results.map(([l, s]) => `${l} ${s}`).join(', ')})`);
   assert((await call(ingest, { body: '{"v":1,', ip: '10.0.1.2' })).status === 400, 'API: malformed JSON → 400');
-  assert((await call(ingest, { body: { v: 1, record: rec() }, headers: { 'content-length': '9000' }, ip: '10.0.1.3' })).status === 413, 'API: oversized request → 413');
+  assert((await call(ingest, { body: { v: 2, record: rec() }, headers: { 'content-length': '9000' }, ip: '10.0.1.3' })).status === 413, 'API: oversized request → 413');
   assert((await call(ingest, { method: 'GET', ip: '10.0.1.4' })).status === 405, 'API: only POST is accepted on /api/study-b');
   let limited = 0;
   for (let i = 0; i < 125; i++) if ((await post(rec(), '10.0.2.1')).status === 429) limited++;
@@ -147,9 +147,9 @@ const post = (record, ip = '10.0.0.1') => call(ingest, { body: { v: 1, record },
   assert((await exportAs('', EXPORT_TOKEN, '10.9.2.1')).status === 429, 'Export: 10 failed attempts lock the client out (429), even with the right token');
   r = await exportAs('?scope=study');
   const body = r.json();
-  assert(r.status === 200 && r.headers['cache-control'].includes('no-store') && r.headers['content-disposition'].startsWith('attachment; filename="nudge-study-b-central-study-') && body.schema === 'nudge-study-b/1' && body.source === 'central', 'Export: JSON attachment, never cached');
+  assert(r.status === 200 && r.headers['cache-control'].includes('no-store') && r.headers['content-disposition'].startsWith('attachment; filename="nudge-study-b-central-study-') && body.schema === 'nudge-study-b/2' && body.source === 'central', 'Export: JSON attachment, never cached');
   assert(body.records.every(x => x.run_type !== 'qa') && (await exported('all')).some(x => x.run_type === 'qa'), 'Export: scope=study (default) leaves out QA codes; scope=all includes them');
-  assert(body.records.every(({ checksum, ...x }) => checksum === sha(x)), 'Export: every record carries its SHA-256 checksum over the canonical record');
+  assert(body.records.every(({ checksum, status, ...x }) => checksum === sha(x) && status), 'Export: every record carries its SHA-256 checksum over the canonical record, and its derived status');
   assert((await exportAs('?scope=everything')).status === 400, 'Export: an unknown scope → 400');
   store.clear();
 }
@@ -198,7 +198,7 @@ async function walk(page, { until: stop = 'done', onStage } = {}) {
     if (s === 'welcome') { await page.getByRole('checkbox').check(); await page.getByRole('button', { name: /Begin the study/ }).click(); }
     else if (/baseline|post/.test(s)) {
       for (let q = 0; q < 4; q++) { await page.locator('.sb-question input[value="A"]').check(); await (q < 3 ? button(page, 'Next question') : button(page, 'Submit answers')).click(); }
-    } else if (s.endsWith('_intro')) await page.getByRole('button', { name: /^Start/ }).click();
+    } else if (s.endsWith('_intro')) await page.getByRole('button', { name: /^Start with/ }).click();
     else if (s === 'tool1' || s === 'tool2') {
       if (await page.locator('.sb-task').getAttribute('data-tool') === 'nudge') await page.locator('.option').first().getByRole('radio').check(); else await page.locator('.sb-choice').first().click();
       await page.getByRole('button', { name: /Finish topic/ }).first().click();
@@ -221,12 +221,13 @@ async function walk(page, { until: stop = 'done', onStage } = {}) {
   await shot(page, '1440-done-submitted');
   const mine = await local(page, 'P01');
   const [stored] = await central('P01');
-  const { checksum, ...storedRecord } = stored;
+  const { checksum, status: _status, ...storedRecord } = stored;
   assert(canonical(storedRecord) === canonical(mine) && stored.completed && stored.final_choice && checksum.startsWith(await page.locator('[data-receipt]').innerText()), 'P01: the researcher export holds exactly the browser record, completed, and its checksum matches the on-screen receipt');
   assert(Object.keys(stored.durations).length === 10 && stored.durations.tool1 >= 300 && stored.durations.baseline_1 >= 120 && Object.values(stored.durations).every(Number.isInteger), `P01: stage durations measure time spent (tool 1 ${stored.durations.tool1}s after 5 minutes, baseline 1 ${stored.durations.baseline_1}s after 2)`);
   const keys = new Set(posted.flatMap(b => Object.keys(b)));
   const recordKeys = new Set(posted.flatMap(b => Object.keys(b.record)));
-  assert([...keys].join() === 'v,record' && !recordKeys.has('timers') && !recordKeys.has('checksum') && recordKeys.size === 20, 'Uploads carry only { v, record } with the 20 record fields (no timers, clock times or chat)');
+  assert([...keys].join() === 'v,record,token' && posted.every(b => b.v === 2 && b.token === null) && !recordKeys.has('timers') && !recordKeys.has('checksum') && recordKeys.size === 26,
+    'Uploads carry only { v: 2, record, token } (no token for a code link) with the 26 schema-2 record fields (no timers, clock times or chat)');
   assert(posted.length < 60, `Uploads are coalesced (${posted.length} requests for a whole session)`);
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /Download a copy/ }).click()]);
   const copyFile = path.join(TMP, 'P01-copy.json'); await download.saveAs(copyFile);
@@ -238,17 +239,18 @@ async function walk(page, { until: stop = 'done', onStage } = {}) {
   await context.close();
 }
 
-// B. Main M02, stopped mid-study: submitted as stopped, without durations.
+// B. Pilot P04, stopped mid-study: submitted as stopped. (Main codes are retired on the public release; public-link
+// participants, who never have durations, are covered by release.mjs.)
 {
   const { context, page } = await newPage();
-  await go(page, '?p=M02');
+  await go(page, '?p=P04');
   await walk(page, { until: 'tool1' });
   await button(page, 'Stop study').click();
   await page.locator('.sb-confirm').getByRole('button', { name: 'Stop the study' }).click();
-  await until(async () => await page.locator('.sb-handoff').getAttribute('data-upload') === 'sent', 'M02 submitted');
-  const [m02] = await central('M02');
-  assert(m02.stopped && !m02.completed && m02.stage === 'tool1' && m02.durations === null && m02.a_pre_answers.join() === 'A,A,A,A', 'M02: a stopped main session is submitted with its answers, stage and no durations');
-  assert(norm(await page.locator('h1').first().innerText()) === 'You’ve stopped the study' && norm(await page.locator('.sb-handoff').innerText()).startsWith('Your answers have been submitted.'), 'M02: the stopped page confirms submission too');
+  await until(async () => await page.locator('.sb-handoff').getAttribute('data-upload') === 'sent', 'P04 submitted');
+  const [m02] = await central('P04');
+  assert(m02.stopped && !m02.completed && m02.stage === 'tool1' && Number.isInteger(m02.durations?.baseline_1) && m02.a_pre_answers.join() === 'A,A,A,A', 'P04: a stopped pilot session is submitted with its answers, stage and stage durations');
+  assert(norm(await page.locator('h1').first().innerText()) === 'You’ve stopped the study' && norm(await page.locator('.sb-handoff').innerText()).startsWith('Your answers have been submitted.'), 'P04: the stopped page confirms submission too');
   await context.close();
 }
 
@@ -256,15 +258,15 @@ async function walk(page, { until: stop = 'done', onStage } = {}) {
 {
   const { context, page } = await newPage();
   mode = 'network';
-  await go(page, '?p=M03');
+  await go(page, '?p=P05');
   await walk(page, { until: 'tool1_intro' });
-  assert(!(await central('M03')).length, 'M03: offline, nothing reaches the collector');
+  assert(!(await central('P05')).length, 'P05: offline, nothing reaches the collector');
   mode = 'ok';
   await page.goto('about:blank');
-  await go(page, '?p=M03');
-  await until(async () => (await central('M03'))[0]?.stage === 'tool1_intro', 'M03 resent');
-  const [m03] = await central('M03');
-  assert(m03.b_pre_answers.join() === 'A,A,A,A' && m03.a_pre_answers.join() === 'A,A,A,A', 'M03: reopening the link sends the progress made offline');
+  await go(page, '?p=P05');
+  await until(async () => (await central('P05'))[0]?.stage === 'tool1_intro', 'P05 resent');
+  const [m03] = await central('P05');
+  assert(m03.b_pre_answers.join() === 'A,A,A,A' && m03.a_pre_answers.join() === 'A,A,A,A', 'P05: reopening the link sends the progress made offline');
   await context.close();
 }
 

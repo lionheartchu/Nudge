@@ -1,6 +1,6 @@
 // QA restart (QA1–QA4 only) on the production build: after stopping, after completing and during a session (with
 // a confirmation); a new session ID with the code's same assignment; refresh recovery and &fresh=1 unchanged; no
-// restart for pilot or main codes; nothing else in localStorage touched. Desktop, then an iPhone-sized viewport.
+// QA restart for pilot codes (main participants use the public link, see release.mjs); nothing else in localStorage touched. Desktop, then an iPhone-sized viewport.
 //   npm run build && npx vite preview --port 4177 --strictPort
 //   PLAYWRIGHT_PATH=… node output/playwright/study-b/revision/qa-restart.mjs [http://127.0.0.1:4177/] [screenshot dir]
 const { chromium, devices } = await import(process.env.PLAYWRIGHT_PATH ?? 'playwright');
@@ -68,21 +68,23 @@ const restartedWell = async (page, code, before, label) => {
   const old = s.records[before.session_id];
   assert(old && old.replaced && old.stage === before.stage && old.stopped === before.stopped && old.completed === before.completed,
     `${label}: the previous session is kept, marked replaced, otherwise unchanged`);
+  assert(after.attempt === before.attempt + 1 && after.restart_reason === 'qa' && after.prior_baseline_seen === (before.stage !== 'welcome' || before.prior_baseline_seen),
+    `${label}: recorded as attempt ${after.attempt} (QA restart${after.prior_exposure.length ? `, earlier exposure ${after.prior_exposure.join(', ')}` : ''})`);
   assert(await page.evaluate(() => document.activeElement?.tagName === 'H1' && scrollY === 0), `${label}: the welcome heading has focus, at the top`);
 };
 
 // ── Desktop ─────────────────────────────────────────────────────────────────────────────────────────────────────
 {
   const { context, page, errors } = await setup({ viewport: { width: 1280, height: 800 } });
-  await open(page, 'M01');
+  await open(page, 'P03');
   await page.evaluate(keys => { for (const [k, v] of Object.entries(keys)) localStorage.setItem(k, v); }, unrelated);
-  await advance(page, 'M01', 'baseline_2');
-  const m01 = await current(page, 'M01');
+  await advance(page, 'P03', 'baseline_2');
+  const m01 = await current(page, 'P03');
 
   // Participants (main, pilot): no restart anywhere.
-  assert(await page.getByRole('button', { name: 'Stop study' }).isVisible() && await page.getByRole('button', { name: /Restart/ }).count() === 0, 'M01 (main) during the study: Stop only, no restart');
+  assert(await page.getByRole('button', { name: 'Stop study' }).isVisible() && await page.getByRole('button', { name: /Restart/ }).count() === 0, 'P03 (pilot) during the study: no QA restart');
   await page.reload({ waitUntil: 'networkidle' });
-  assert(await stage(page) === 'baseline_2' && (await current(page, 'M01')).session_id === m01.session_id, 'M01: a refresh resumes the same session at the same step');
+  assert(await stage(page) === 'baseline_2' && (await current(page, 'P03')).session_id === m01.session_id, 'P03: a refresh resumes the same session at the same step');
   await open(page, 'P01'); await advance(page, 'P01', 'baseline_2'); await stop(page);
   assert(await page.getByRole('button', { name: /Restart/ }).count() === 0 && await page.getByText('QA session').count() === 0, 'P01 (pilot) stopped page: no restart');
   await open(page, 'P02'); await advance(page, 'P02', 'done');
@@ -143,8 +145,8 @@ const restartedWell = async (page, code, before, label) => {
   // Nothing else was touched.
   const left = await page.evaluate(keys => Object.fromEntries(Object.keys(keys).map(k => [k, localStorage.getItem(k)])), unrelated);
   const m01After = (await store(page)).records[m01.session_id];
-  assert(JSON.stringify(left) === JSON.stringify(unrelated) && JSON.stringify(m01After) === JSON.stringify(m01) && (await store(page)).active.M01 === m01.session_id,
-    'Other localStorage keys (product decisions, Study A) and the M01 participant record are unchanged');
+  assert(JSON.stringify(left) === JSON.stringify(unrelated) && JSON.stringify(m01After) === JSON.stringify(m01) && (await store(page)).active.P03 === m01.session_id,
+    'Other localStorage keys (product decisions, Study A) and the P03 participant record are unchanged');
   assert(errors.length === 0, `Desktop: no page errors${errors.length ? `: ${errors.join(' | ')}` : ''}`);
   await context.close();
 }
@@ -189,8 +191,8 @@ const restartedWell = async (page, code, before, label) => {
   await advance(page, 'QA1', 'baseline_2'); await stop(page);
   assert(await page.getByRole('button', { name: 'Restart study' }).isVisible() && await fits(page), 'iPhone viewport: the stopped page shows the QA restart');
   if (shots) await page.screenshot({ path: `${shots}/mobile-stopped-qa.png`, fullPage: true });
-  await open(page, 'M02'); await advance(page, 'M02', 'baseline_1');
-  assert(await page.getByRole('button', { name: /Restart/ }).count() === 0, 'iPhone viewport: M02 (main) has no restart');
+  await open(page, 'P04'); await advance(page, 'P04', 'baseline_1');
+  assert(await page.getByRole('button', { name: /Restart/ }).count() === 0, 'iPhone viewport: P04 (pilot) has no QA restart');
   assert(errors.length === 0, `iPhone viewport: no page errors${errors.length ? `: ${errors.join(' | ')}` : ''}`);
   await context.close();
 }

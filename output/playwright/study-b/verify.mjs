@@ -29,7 +29,8 @@ const plain = text => norm(text.replace(/\\\$/g, '$').replace(/\*\*/g, ''));
 const browser = await chromium.launch({ channel: 'chrome' });
 
 // ── 1. The protocol is the source: copy, questions, prompts and keys ──
-const protocol = fs.readFileSync(path.join(ROOT, 'docs/Nudge_Experiments_2_3_Protocol_for_Claude.md'), 'utf8');
+// The protocol is private (it holds the answer key) and never committed: docs/ locally, or STUDY_B_PROTOCOL=<path>.
+const protocol = fs.readFileSync(process.env.STUDY_B_PROTOCOL ?? path.join(ROOT, 'docs/Nudge_Experiments_2_3_Protocol_for_Claude.md'), 'utf8');
 const quoted = label => { const m = protocol.match(new RegExp(`\\*\\*${label}\\*\\* “([^”]+)”`)); if (!m) throw new Error(`protocol: no ${label}`); return plain(m[1]); };
 const protocolForms = {};
 for (const [id, label] of [['a_pre', 'A-PRE'], ['a_post', 'A-POST'], ['b_pre', 'B-PRE'], ['b_post', 'B-POST']]) {
@@ -127,7 +128,7 @@ const shown = {
 const noDisclaimers = async (page, label) => assert(!/graded|scores|fictional|not you/i.test(norm(await page.locator('main').innerText()).replace(/in this fictional example/g, '')), `${label}: no repeated grading, score or fictional-data statements`);
 
 // Answer patterns per form (deterministic), so the scorer can be checked against expected scores.
-const patterns = { a_pre: ['B', 'A', 'D', 'C'], b_pre: ['C', 'C', 'B', 'A'], a_post: ['B', 'C', 'B', 'D'], b_post: ['A', 'C', 'C', 'B'] };
+const patterns = { a_pre: ['B', 'A', 'D', 'C'], b_pre: ['C', 'C', 'B', 'A'], a_post: ['C', 'D', 'C', 'A'], b_post: ['A', 'C', 'C', 'B'] };
 const expectedScore = form => patterns[form].filter((l, i) => l === key[form][i]).length;
 const sequences = { QA1: ['A1', 'AB', 'nudge_first', [['nudge', 'A'], ['chatgpt', 'B']]], QA2: ['A2', 'BA', 'chatgpt_first', [['nudge', 'B'], ['chatgpt', 'A']]],
   QA3: ['B1', 'AB', 'chatgpt_first', [['chatgpt', 'A'], ['nudge', 'B']]], QA4: ['B2', 'BA', 'nudge_first', [['chatgpt', 'B'], ['nudge', 'A']]] };
@@ -346,9 +347,10 @@ for (const [code, [sequence, baselineOrder, prefOrder, [p1, p2]]] of Object.entr
     await download.saveAs(file);
     const exported = JSON.parse(fs.readFileSync(file, 'utf8'));
     const r = exported.records[0];
-    const allowed = ['schema', 'participant_id', 'session_id', 'run_type', 'sequence', 'baseline_topic_order', 'preference_display_order', 'eligible', 'stage', 'stopped', 'completed', 'replaced',
+    const allowed = ['schema', 'participant_id', 'session_id', 'entry', 'slot', 'attempt', 'restart_reason', 'prior_baseline_seen', 'prior_exposure', 'run_type', 'sequence', 'baseline_topic_order', 'preference_display_order', 'eligible', 'stage', 'stopped', 'completed', 'replaced',
       'a_pre_answers', 'b_pre_answers', 'a_post_answers', 'b_post_answers', 'tool1_completed', 'tool2_completed', 'final_choice', 'durations', 'checksum'];
     assert(exported.records.length === 1 && Object.keys(r).sort().join() === [...allowed].sort().join(), `${code}: the export holds exactly the protocol §7 fields plus integrity fields and pilot/QA stage durations (no timestamps, clicks or chat)`);
+    assert(r.schema === 'nudge-study-b/2' && r.entry === 'code' && r.slot === null && r.attempt === 1 && r.restart_reason === null && !r.prior_baseline_seen && r.prior_exposure.length === 0, `${code}: a first attempt from a code link (schema 2: entry code, attempt 1, no earlier exposure)`);
     const stagesTimed = ['welcome', 'baseline_1', 'baseline_2', 'tool1_intro', 'tool1', 'post1', 'tool2_intro', 'tool2', 'post2', 'preference'];
     assert(Object.keys(r.durations).join() === stagesTimed.join() && Object.values(r.durations).every(v => Number.isInteger(v) && v >= 0 && v < 3600), `${code}: a QA record has whole-second durations for each of the 10 stages, and no clock times`);
     assert(['a_pre', 'b_pre', 'a_post', 'b_post'].every(f => r[`${f}_answers`].join() === patterns[f].join()) && r.tool1_completed && r.tool2_completed && r.completed && r.stage === 'done' && r.final_choice === pick.toLowerCase() && r.sequence === sequence, `${code}: answers, completion flags and the final choice are exported as given`);
@@ -364,28 +366,30 @@ assert(['A', 'B'].every(t => factSheets[`${t}-nudge`] && factSheets[`${t}-nudge`
 // ── Stop, ineligible and bad links ──
 {
   const { context, page } = await newPage();
-  await go(page, '?p=M01');
+  await go(page, '?p=P01');
   for (const box of await page.getByRole('checkbox').all()) await box.check();
   await page.getByRole('button', { name: /Begin the study/ }).click();
   await page.locator('.sb-question').first().locator('input[value="B"]').check();
   await button(page, 'Stop study').click();
   assert(norm(await page.locator('.sb-confirm p').innerText()) === 'Your answers so far are kept as an incomplete record. You can’t continue afterwards.', 'Stop: the dialog is accurate whether the record is submitted or downloaded (no "stays in this browser")');
   await page.locator('.sb-confirm').getByRole('button', { name: 'Stop the study' }).click();
-  const r = await current(page, 'M01');
-  assert(r.stopped && !r.completed && r.stage === 'baseline_1' && r[r.baseline_topic_order === 'AB' ? 'a_pre_answers' : 'b_pre_answers'].join() === 'B,,,' && r.final_choice === null && r.run_type === 'main', 'Stop: kept as stopped at baseline 1 with its one answer, and no invented preference');
-  assert(r.durations === null, 'Main participants: no durations are collected');
+  const r = await current(page, 'P01');
+  assert(r.stopped && !r.completed && r.stage === 'baseline_1' && r[r.baseline_topic_order === 'AB' ? 'a_pre_answers' : 'b_pre_answers'].join() === 'B,,,' && r.final_choice === null && r.run_type === 'pilot', 'Stop: kept as stopped at baseline 1 with its one answer, and no invented preference');
+  assert(r.durations && typeof r.durations === 'object', 'Pilot participants: stage durations are collected (main participants never; see release.mjs)');
   await page.reload({ waitUntil: 'networkidle' }); await page.locator('h1').first().waitFor();
   assert(await h1(page) === 'You’ve stopped the study' && await page.getByRole('button', { name: /Download study record/ }).isVisible(), 'Stop: a refresh shows the stopped page with the record download');
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /Download study record/ }).click()]);
-  const file = path.join(TMP, 'M01-stopped.json'); await download.saveAs(file); exports.push({ file, code: 'M01' });
+  const file = path.join(TMP, 'P01-stopped.json'); await download.saveAs(file); exports.push({ file, code: 'P01' });
   await go(page, '?p=P05');
   const p = await current(page, 'P05');
   assert(p.stage === 'welcome' && p.eligible === null && p.run_type === 'pilot', 'A pilot code opens its welcome as a pilot record; eligibility is recorded only once the participant begins');
   await go(page, '');
-  assert(await h1(page) === 'This study link can’t be used' && (await page.locator('main').innerText()).includes('missing a participant code'), 'A link without a code starts nothing');
+  assert(await h1(page) === 'Financial decisions study' && await page.getByText('Before you begin').isVisible() && !(await stored(page)).public, 'A link without a code opens the public welcome; nothing is allocated before Begin');
+  await go(page, '?p=M01');
+  assert(await h1(page) === 'This link is no longer used' && await page.getByRole('link', { name: 'Open the study' }).getAttribute('href') === '/', 'A retired main code (M01) points to the public link and starts nothing');
   await go(page, '?p=Z99');
   assert(await h1(page) === 'This study link can’t be used' && (await page.locator('main').innerText()).includes('isn’t recognised'), 'An unknown code starts nothing');
-  assert(Object.keys((await stored(page)).records).length === 2, 'Bad links create no records');
+  assert(Object.keys((await stored(page)).records).length === 2 && !(await stored(page)).public, 'Bad and retired links create no records or allocation');
   // Researcher view: this browser's records, exports, an explicit restart
   await go(page, '?researcher=1');
   const table = norm(await page.locator('.sb-table').innerText());
@@ -393,12 +397,14 @@ assert(['A', 'B'].every(t => factSheets[`${t}-nudge`] && factSheets[`${t}-nudge`
   assert(norm(await page.locator('main').innerText()).includes('Before giving a code, confirm the participant is 21–30, manages at least one bank account, credit card, regular bill or retirement decision, has used ChatGPT or a similar AI tool, and is on a desktop or laptop.'), 'The eligibility criteria live in the researcher view, for screening before a code is given');
   const [csv] = await Promise.all([page.waitForEvent('download'), button(page, 'Download all (CSV)').click()]);
   const csvLines = fs.readFileSync(await csv.path(), 'utf8').trim().split('\n');
-  assert(csvLines.length === 3 && csvLines[0].startsWith('participant_id,session_id,run_type,sequence') && csvLines[0].includes('b_post_q4') && csvLines[0].endsWith('final_choice,seconds_welcome,seconds_baseline_1,seconds_baseline_2,seconds_tool1_intro,seconds_tool1,seconds_post1,seconds_tool2_intro,seconds_tool2,seconds_post2,seconds_preference,checksum'), 'Researcher CSV: one row per record with 16 answer columns and per-stage seconds');
-  await page.locator('#sb-restart').selectOption('M01');
+  assert(csvLines.length === 3 && csvLines[0].startsWith('participant_id,session_id,entry,slot,attempt,restart_reason,prior_baseline_seen,prior_exposure,status,run_type,sequence') && csvLines[0].includes('b_post_q4') && csvLines[0].endsWith('final_choice,seconds_welcome,seconds_baseline_1,seconds_baseline_2,seconds_tool1_intro,seconds_tool1,seconds_post1,seconds_tool2_intro,seconds_tool2,seconds_post2,seconds_preference,checksum'), 'Researcher CSV: one row per record with 16 answer columns and per-stage seconds');
+  await page.locator('#sb-restart').selectOption('P01');
   await button(page, 'Restart code').click();
-  await go(page, '?p=M01');
-  const both = Object.values((await stored(page)).records).filter(x => x.participant_id === 'M01');
-  assert(both.length === 2 && both.filter(x => x.replaced).length === 1 && both[0].sequence === both[1].sequence && await stage(page) === 'welcome', 'Restart: a new M01 session with the same assignment; the old one stays, marked replaced');
+  await go(page, '?p=P01');
+  const both = Object.values((await stored(page)).records).filter(x => x.participant_id === 'P01');
+  const second = both.find(x => !x.replaced);
+  assert(both.length === 2 && both.filter(x => x.replaced).length === 1 && both[0].sequence === both[1].sequence && await stage(page) === 'welcome'
+    && second.attempt === 2 && second.restart_reason === 'researcher' && second.prior_baseline_seen && second.prior_exposure.length === 0, 'Restart: a new P01 session (attempt 2, a researcher restart, baseline already seen) with the same assignment; the old one stays, marked replaced');
   await go(page, '?researcher=1');
   await shot(page, '14-researcher', 1440);
   const [json] = await Promise.all([page.waitForEvent('download'), button(page, 'Download all (JSON)').click()]);
@@ -418,14 +424,14 @@ assert(['A', 'B'].every(t => factSheets[`${t}-nudge`] && factSheets[`${t}-nudge`
   const after = await current(page, 'QA2');
   const qa2 = Object.values((await stored(page)).records).filter(r => r.participant_id === 'QA2');
   assert(await stage(page) === 'welcome' && after.session_id !== before.session_id && qa2.length === 1 && after.b_pre_answers.every(x => x === null), 'QA &fresh=1: a reload deletes that session and starts clean at the welcome (nothing kept)');
-  await go(page, '?p=M03');
+  await go(page, '?p=P03');
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: /Begin the study/ }).click();
   await page.locator('.sb-question input[value="C"]').check();
-  const main = await current(page, 'M03');
-  await go(page, '?p=M03&fresh=1');
-  const kept = await current(page, 'M03');
-  assert(kept.session_id === main.session_id && await stage(page) === 'baseline_1' && kept.b_pre_answers[0] === 'C', '&fresh=1 is ignored for participant codes: their session and answers are kept');
+  const main = await current(page, 'P03');
+  await go(page, '?p=P03&fresh=1');
+  const kept = await current(page, 'P03');
+  assert(kept.session_id === main.session_id && await stage(page) === 'baseline_1' && kept[kept.baseline_topic_order === 'AB' ? 'a_pre_answers' : 'b_pre_answers'][0] === 'C', '&fresh=1 is ignored for participant codes: their session and answers are kept');
   await context.close();
 }
 
@@ -536,8 +542,8 @@ for (const r of qaRows) {
   assert(['a_pre', 'b_pre', 'a_post', 'b_post'].every(f => Number(r[col(`${f}_score`)]) === expectedScore(f)) && Number(r[col('nudge_gain')]) === gain && r[col('nudge_first')] === String(r[col('sequence')].startsWith('A')),
     `Scorer: ${r[col('participant_id')]} (${r[col('sequence')]}) scores and Nudge gain match the key`);
 }
-const m01 = rows.filter(r => r[col('participant_id')] === 'M01');
-assert(m01.length === 2 && m01.some(r => r[col('replaced')] === 'true') && m01.every(r => r[col('a_pre_score')] === '' && r[col('b_pre_score')] === '') && !m01.some(r => r[col('duplicate')] === 'true'), 'Scorer: the stopped, unsubmitted form is unscored; the restart is not a duplicate');
+const m01 = rows.filter(r => r[col('participant_id')] === 'P01');
+assert(m01.length === 2 && m01.some(r => r[col('replaced')] === 'true' && r[col('status')] === 'superseded') && m01.every(r => r[col('a_pre_score')] === '' && r[col('b_pre_score')] === '') && !m01.some(r => r[col('duplicate')] === 'true'), 'Scorer: the stopped, unsubmitted form is unscored; the restart is not a duplicate');
 assert(report.includes('PRIMARY #20 ANALYSIS: UNLOCKED') && report.includes('Candidate primary, protocol v2.1') && report.includes('Candidate primary, Card 2.2') && !/\b(holds|breaks)\b/i.test(report.replace('labelled “holds” or “breaks”', '')), 'Scorer report: both #20 denominators, marked UNLOCKED, no holds/breaks verdict');
 const tampered = JSON.parse(fs.readFileSync(exports[0].file, 'utf8'));
 tampered.records[0].final_choice = 'chatgpt';
@@ -550,9 +556,9 @@ assert(tRow[tHead.indexOf('checksum_ok')] === 'false', 'Scorer: an edited record
 {
   const { context, page } = await newPage({ width: 1280, height: 800 });
   await page.goto(BASE, { waitUntil: 'networkidle' });
-  assert(norm(await page.locator('main h1').innerText()) === 'Understand your money while you decide' && await button(page, 'Try the interactive demo').count() > 0, '/ still opens the product homepage');
+  assert(norm(await page.locator('h1').first().innerText()) === 'Financial decisions study' && await page.getByText('Before you begin').isVisible() && await page.title() === 'Financial decisions study', '/ opens the public study link (this build serves only Study B)');
   await page.goto(`${BASE}link-test?p=999`, { waitUntil: 'networkidle' });
-  assert(await button(page, 'Get started').count() === 1 && await page.evaluate(() => localStorage.getItem('nudge-study-b-v1') === null), 'The Study A link opens its own welcome and never touches Study B storage');
+  assert((await page.locator('body').innerText()).includes('This page doesn’t exist') && await page.evaluate(() => localStorage.getItem('nudge-study-b-v1') === null), 'Other paths (the product, Study A) are not part of this build and touch no study storage');
   await context.close();
 }
 assert(errors.length === 0, `no page or console errors${errors.length ? `: ${errors.join(' | ')}` : ''}`);
