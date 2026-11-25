@@ -5,7 +5,7 @@
 ## What participants do
 - They answer three eligibility questions, give consent and click **Begin**.
 - They get an anonymous code (`B-…`) and the next balanced slot.
-- Then: 2 baseline question sets, a decision with Nudge or ChatGPT (up to 4 minutes), 4 questions, the other tool (up to 4 minutes), 4 questions, and one preference question. About 25–30 minutes in all, to confirm with pilot timing.
+- Then: 2 baseline question sets, a decision with Nudge or ChatGPT (up to 4 minutes), 4 questions, the other tool (up to 4 minutes), 4 questions, and one preference question. About 15–20 minutes in all (the team's working estimate).
 - A refresh or a return visit resumes where they were. Phones are asked to switch to a laptop or desktop.
 
 **Team testing:** use only `https://nudge-study-b.vercel.app/study-b?p=QA1` … `QA4` (add `&fresh=1` to start clean). QA records go to the QA scope and use no slot. Never test with the public link on production.

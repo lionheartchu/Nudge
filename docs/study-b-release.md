@@ -76,7 +76,7 @@ STUDY_B_PROTOCOL=<path to the private protocol> node output/playwright/study-b/v
 - **Finishing early is always allowed, and there's no minimum.** At 0 the timer reads “Time's up” and the participant chooses and finishes.
 - **A refresh, Retry or a return visit keeps the original start time,** so the 4 minutes are never extended.
 - **The protocol** (private copy, “Amendment 2026-11-25”) is updated to match. Questions, scenarios, scoring, hypotheses, thresholds and counterbalancing are unchanged.
-- **Session estimate:** “About 25–30 minutes”, from the protocol's stage targets with 4-minute tools (2 + 7 + 4 + 4 + 4 + 4 + 2 = 27). **To confirm with pilot timing.** Nothing promises less than 20 minutes.
+- **Session estimate:** “About 15–20 minutes” on every participant-facing screen: the team's working estimate (decided 2026-11-25, no further timed pilot). The protocol's stage targets with 4-minute tools add up to about 27 minutes, and the scorer reports actual pilot minutes if any are run.
 
 ## Research rules (approved 2026-11-25)
 

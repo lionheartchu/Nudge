@@ -170,15 +170,15 @@ function ChatGPTSteps({ scenario, chosen, onChoose }: { scenario: Scenario; chos
           <p className="sb-status" role="status">{status}</p>
         </div>
       </Step>
-      <Step n={2} done={opened} title="Open ChatGPT in a new tab and paste the prompt into a new chat">
+      <Step n={2} done={opened} title="Open ChatGPT and paste it into a new chat">
         <div className="sb-launch-actions">
           <a className="btn btn-primary" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" onClick={() => { setOpened(true); if (!copied) void copy(); }}>Open ChatGPT <ArrowSquareOut size={18} aria-hidden /><span className="sr-only"> (opens in a new tab)</span></a>
         </div>
       </Step>
       <Step n={3} title="Explore both options in ChatGPT">
-        <p className="sb-note">Ask any follow-up questions you like, for up to {TOOL_MINUTES} minutes.</p>
+        <p className="sb-note">Ask follow-up questions if you like, for up to {TOOL_MINUTES} minutes.</p>
       </Step>
-      <Step n={4} done={chosen !== null} title={`Come back to this tab and choose the option you’d recommend to ${scenario.who}`}>
+      <Step n={4} done={chosen !== null} title={`Come back here and choose the option you’d recommend to ${scenario.who}`}>
         <RecommendCard scenario={scenario} chosen={chosen} onChoose={onChoose} />
       </Step>
     </ol>

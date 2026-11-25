@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
-import { ArrowCounterClockwise, ArrowRight, ArrowSquareOut, Check, CircleNotch, Clock, DownloadSimple, ListChecks, SquaresFour } from '@phosphor-icons/react';
+import { ArrowCounterClockwise, ArrowRight, Check, CircleNotch, Clock, DownloadSimple, ListChecks } from '@phosphor-icons/react';
 import { download } from '../connect/ResearchPanel';
 import type { Tool, Topic } from './allocation';
 import { checksum, exportJSON, type Choice, type StudyBRecord } from './session';
@@ -45,35 +45,35 @@ const CONTACTS = ['sw2496@cornell.edu', 'zz944@cornell.edu', 'as4639@cornell.edu
 function Contacts() {
   return <>{CONTACTS.map((email, i) => <Fragment key={email}>{i ? (i === CONTACTS.length - 1 ? ' or ' : ', ') : ''}<a href={`mailto:${email}`}>{email}</a></Fragment>)}</>;
 }
-function ConsentNote() {
+function ConsentNote({ timed = false }: { timed?: boolean }) {
   return <div className="sb-consent-text">
     <p className="sb-note"><strong>About this study.</strong> A Cornell Tech course project (TECH 5900 Product Studio) by Nudge Team 621. Questions: <Contacts />.</p>
-    <p className="sb-note"><strong>What we record.</strong> Your answers, choices and preferred tool, under an anonymous study code: not your name or your ChatGPT conversation, and no time stamps. Answers are stored with cloud services (Vercel and Upstash) and deleted within 90 days after the course ends.</p>
-    <p className="sb-note"><strong>ChatGPT.</strong> It opens in a new tab, where you may need to sign in to your own account. Please don’t share personal information there.</p>
-    <p className="sb-note"><strong>Voluntary and unpaid.</strong> You can stop at any time; answers given until then are kept. To have your answers deleted, email us the study code shown at the end.</p>
+    <p className="sb-note"><strong>What we record.</strong> Your answers, choices and preferred tool, under an anonymous study code: not your name or your ChatGPT conversation, and no time stamps{timed ? ' (this session also notes how long each step takes)' : ''}. Stored with Vercel and Upstash and deleted within 90 days after the course ends.</p>
+    <p className="sb-note"><strong>ChatGPT.</strong> It opens in a new tab; you may need to sign in to your own account. Please don’t share personal information there.</p>
+    <p className="sb-note"><strong>Voluntary and unpaid.</strong> You can stop at any time; your answers so far are kept. To have them deleted, email us the study code shown at the end.</p>
   </div>;
 }
 
 // ── Welcome: what the study is, what happens, and consent. Eligibility is screened by the researcher. ──
 const outline: [string, string][] = [
-  ['Answer two short sets of questions', 'On your own, before using either tool.'],
-  ['Explore two decisions', `One with Nudge and one with ChatGPT, up to ${TOOL_MINUTES} minutes each, with four questions after each.`],
-  ['Choose a tool', 'Tell us which one you’d prefer for a decision like these.'],
+  ['Two short question sets', 'On your own, before either tool.'],
+  ['Two decisions', `One with Nudge, one with ChatGPT: up to ${TOOL_MINUTES} minutes each, then four questions.`],
+  ['One last question', 'Which tool you’d prefer for decisions like these.'],
 ];
 export function Welcome({ code, onBegin }: { code: string; onBegin: () => void }) {
   const [consent, setConsent] = useState(false);
-  return <section className="sb-page sb-stage" aria-labelledby="sb-title">
+  return <section className="sb-page sb-stage sb-welcome" aria-labelledby="sb-title">
     <div className="sb-stage-head">
-      <p className="sb-eyebrow">About 25–30 minutes</p>
+      <p className="sb-eyebrow">About 15–20 minutes</p>
       <h1 id="sb-title" className="sb-title" tabIndex={-1}>Financial decisions study</h1>
-      <p className="sb-lede">You’ll explore two fictional money decisions, one with Nudge and one with ChatGPT, and answer short questions along the way.</p>
+      <p className="sb-lede">Explore two fictional money decisions, one with Nudge and one with ChatGPT, and answer a few short questions.</p>
     </div>
     <ol className="sb-steps sb-outline">{outline.map(([title, text], i) => <li key={title}>
       <span className="sb-step-mark" aria-hidden="true">{i + 1}</span>
       <div className="sb-step-body"><p className="sb-step-title">{title}</p><p className="sb-note">{text}</p></div>
     </li>)}</ol>
     <div className="sb-consent-block">
-      <ConsentNote />
+      <ConsentNote timed />
       <label className="sb-check sb-consent">
         <input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} />
         <span>I agree to take part.</span>
@@ -103,11 +103,11 @@ export function PublicWelcome({ desktop, onBegin }: { desktop: boolean; onBegin:
   const answered = eligibility.every(([id]) => answers[id] !== undefined);
   const eligible = eligibility.every(([id]) => answers[id] === true);
   const begin = async () => { setState('starting'); const result = await onBegin(); if (result === 'failed') setState('failed'); };
-  return <section className="sb-page sb-stage" aria-labelledby="sb-title">
+  return <section className="sb-page sb-stage sb-welcome" aria-labelledby="sb-title">
     <div className="sb-stage-head">
-      <p className="sb-eyebrow">About 25–30 minutes</p>
+      <p className="sb-eyebrow">About 15–20 minutes</p>
       <h1 id="sb-title" className="sb-title" tabIndex={-1}>Financial decisions study</h1>
-      <p className="sb-lede">You’ll explore two fictional money decisions, one with Nudge and one with ChatGPT, and answer short questions along the way.</p>
+      <p className="sb-lede">Explore two fictional money decisions, one with Nudge and one with ChatGPT, and answer a few short questions.</p>
     </div>
     <ol className="sb-steps sb-outline">{outline.map(([title, text], i) => <li key={title}>
       <span className="sb-step-mark" aria-hidden="true">{i + 1}</span>
@@ -118,7 +118,7 @@ export function PublicWelcome({ desktop, onBegin }: { desktop: boolean; onBegin:
       <p>Open this page there: <span className="sb-url">{location.origin}{location.pathname}</span></p>
     </div> : <>
       <fieldset className="sb-eligibility">
-        <legend className="sb-subtitle">Before you begin</legend>
+        <legend className="sb-subtitle">Can you take part?</legend>
         {eligibility.map(([id, question]) => <div key={id} className="sb-yesno" role="radiogroup" aria-labelledby={`sb-q-${id}`}>
           <p id={`sb-q-${id}`}>{question}</p>
           <div>{[true, false].map(value => <label key={String(value)} className={`sb-check${answers[id] === value ? ' is-on' : ''}`}>
@@ -163,7 +163,6 @@ export function ToolIntro({ tool, topic, period, onStart }: { tool: Tool; topic:
     </div>
     <ul className="sb-meta">
       <li><Clock size={18} aria-hidden />Up to {TOOL_MINUTES} minutes</li>
-      <li>{tool === 'nudge' ? <><SquaresFour size={18} aria-hidden />Nudge opens on the next screen</> : <><ArrowSquareOut size={18} aria-hidden />ChatGPT opens in a new tab; come back here to choose</>}</li>
       <li><ListChecks size={18} aria-hidden />Then four questions without {name}</li>
     </ul>
     <div className="sb-actions sb-stage-actions">

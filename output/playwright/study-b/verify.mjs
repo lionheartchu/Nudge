@@ -174,7 +174,7 @@ async function runTool(page, tool, topic, w, code, slot, screens) {
   assert(await h1(page) === `Explore with ${name}` && norm(await page.locator('[data-instruction]').innerText()) === shown.intro(topic) && norm(await page.getByRole('button', { name: /^Start/ }).innerText()) === `Start with ${name}`
     && norm(await page.locator('.sb-intro .sb-eyebrow').textContent()) === `Decision ${slot === 'tool1' ? 1 : 2} of 2`
     && norm(await page.locator('.sb-preview').innerText()) === `${scenario.title} ${scenario.decision}`
-    && norm(await page.locator('.sb-meta').innerText()) === `Up to 4 minutes ${tool === 'nudge' ? 'Nudge opens on the next screen' : 'ChatGPT opens in a new tab; come back here to choose'} Then four questions without ${name}`, `${code}: the ${slot} intro names the decision (n of 2), the tool, the time, where the tool opens and what follows, then Start`);
+    && norm(await page.locator('.sb-meta').innerText()) === `Up to 4 minutes Then four questions without ${name}`, `${code}: the ${slot} intro names the decision (n of 2), the tool, the time, where the tool opens and what follows, then Start`);
   await noDisclaimers(page, `${code} ${slot} intro`);
   if (screens && slot === 'tool1') await shot(page, '03-tool-intro', w);
   await page.getByRole('button', { name: /^Start/ }).click();
@@ -384,7 +384,7 @@ assert(['A', 'B'].every(t => factSheets[`${t}-nudge`] && factSheets[`${t}-nudge`
   const p = await current(page, 'P05');
   assert(p.stage === 'welcome' && p.eligible === null && p.run_type === 'pilot', 'A pilot code opens its welcome as a pilot record; eligibility is recorded only once the participant begins');
   await go(page, '');
-  assert(await h1(page) === 'Financial decisions study' && await page.getByText('Before you begin').isVisible() && !(await stored(page)).public, 'A link without a code opens the public welcome; nothing is allocated before Begin');
+  assert(await h1(page) === 'Financial decisions study' && await page.getByText('Can you take part?').isVisible() && !(await stored(page)).public, 'A link without a code opens the public welcome; nothing is allocated before Begin');
   await go(page, '?p=M01');
   assert(await h1(page) === 'This link is no longer used' && await page.getByRole('link', { name: 'Open the study' }).getAttribute('href') === '/', 'A retired main code (M01) points to the public link and starts nothing');
   await go(page, '?p=Z99');
@@ -556,7 +556,7 @@ assert(tRow[tHead.indexOf('checksum_ok')] === 'false', 'Scorer: an edited record
 {
   const { context, page } = await newPage({ width: 1280, height: 800 });
   await page.goto(BASE, { waitUntil: 'networkidle' });
-  assert(norm(await page.locator('h1').first().innerText()) === 'Financial decisions study' && await page.getByText('Before you begin').isVisible() && await page.title() === 'Financial decisions study', '/ opens the public study link (this build serves only Study B)');
+  assert(norm(await page.locator('h1').first().innerText()) === 'Financial decisions study' && await page.getByText('Can you take part?').isVisible() && await page.title() === 'Financial decisions study', '/ opens the public study link (this build serves only Study B)');
   await page.goto(`${BASE}link-test?p=999`, { waitUntil: 'networkidle' });
   assert((await page.locator('body').innerText()).includes('This page doesn’t exist') && await page.evaluate(() => localStorage.getItem('nudge-study-b-v1') === null), 'Other paths (the product, Study A) are not part of this build and touch no study storage');
   await context.close();

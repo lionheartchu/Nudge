@@ -271,7 +271,7 @@ async function walk(page, stop = 'done') {
 {
   const { context, page } = await newPage();
   await open(page);
-  assert(await page.title() === 'Financial decisions study' && await page.locator('h1').first().innerText() === 'Financial decisions study' && await page.getByText('Before you begin').isVisible(), 'Public link: one URL opens the study welcome, no code needed');
+  assert(await page.title() === 'Financial decisions study' && await page.locator('h1').first().innerText() === 'Financial decisions study' && await page.getByText('Can you take part?').isVisible(), 'Public link: one URL opens the study welcome, no code needed');
   const consentText = (await page.locator('.sb-consent-text').innerText()).replace(/\s+/g, ' ');
   assert(['A Cornell Tech course project (TECH 5900 Product Studio) by Nudge Team 621', 'sw2496@cornell.edu', 'zz944@cornell.edu', 'as4639@cornell.edu', 'not your name or your ChatGPT conversation', 'Vercel and Upstash', 'deleted within 90 days after the course ends', 'sign in to your own account', 'Voluntary and unpaid', 'email us the study code shown at the end'].every(t => consentText.includes(t))
     && !/IRB|approved|exempt/i.test(consentText), 'Consent: team and course, the three contacts, what is recorded and where, 90-day deletion, ChatGPT sign-in, voluntary and unpaid, deletion by study code; no ethics-approval claim');
