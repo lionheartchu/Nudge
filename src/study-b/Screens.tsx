@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { ArrowCounterClockwise, ArrowRight, ArrowSquareOut, Check, CircleNotch, Clock, DownloadSimple, ListChecks, SquaresFour } from '@phosphor-icons/react';
 import { download } from '../connect/ResearchPanel';
 import type { Tool, Topic } from './allocation';
@@ -40,6 +40,20 @@ export function Notice({ title, children }: { title: string; children: ReactNode
   </section>;
 }
 
+// ── Consent: who runs the study, what is recorded and kept, ChatGPT, and withdrawal (confirmed by the team) ──
+const CONTACTS = ['sw2496@cornell.edu', 'zz944@cornell.edu', 'as4639@cornell.edu'];
+function Contacts() {
+  return <>{CONTACTS.map((email, i) => <Fragment key={email}>{i ? (i === CONTACTS.length - 1 ? ' or ' : ', ') : ''}<a href={`mailto:${email}`}>{email}</a></Fragment>)}</>;
+}
+function ConsentNote() {
+  return <div className="sb-consent-text">
+    <p className="sb-note"><strong>About this study.</strong> A Cornell Tech course project (TECH 5900 Product Studio) by Nudge Team 621. Questions: <Contacts />.</p>
+    <p className="sb-note"><strong>What we record.</strong> Your answers, choices and preferred tool, under an anonymous study code: not your name or your ChatGPT conversation, and no time stamps. Answers are stored with cloud services (Vercel and Upstash) and deleted within 90 days after the course ends.</p>
+    <p className="sb-note"><strong>ChatGPT.</strong> It opens in a new tab, where you may need to sign in to your own account. Please don’t share personal information there.</p>
+    <p className="sb-note"><strong>Voluntary and unpaid.</strong> You can stop at any time; answers given until then are kept. To have your answers deleted, email us the study code shown at the end.</p>
+  </div>;
+}
+
 // ── Welcome: what the study is, what happens, and consent. Eligibility is screened by the researcher. ──
 const outline: [string, string][] = [
   ['Answer two short sets of questions', 'On your own, before using either tool.'],
@@ -59,7 +73,7 @@ export function Welcome({ code, onBegin }: { code: string; onBegin: () => void }
       <div className="sb-step-body"><p className="sb-step-title">{title}</p><p className="sb-note">{text}</p></div>
     </li>)}</ol>
     <div className="sb-consent-block">
-      <p className="sb-note">Your answers are recorded anonymously for research. Please don’t enter real personal or financial information. You can stop at any time.</p>
+      <ConsentNote />
       <label className="sb-check sb-consent">
         <input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} />
         <span>I agree to take part.</span>
@@ -115,7 +129,7 @@ export function PublicWelcome({ desktop, onBegin }: { desktop: boolean; onBegin:
       </fieldset>
       {answered && !eligible ? <p className="sb-callout" role="status" data-ineligible>Thank you for your interest. This study is for people who answer yes to all three questions, so we won’t need anything else from you. Nothing you chose here was recorded, and you can close this page.</p> : <>
         <div className="sb-consent-block">
-          <p className="sb-note">Your answers are recorded anonymously for research. Please don’t enter real personal or financial information. You can stop at any time.</p>
+          <ConsentNote />
           <label className="sb-check sb-consent">
             <input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} />
             <span>I agree to take part.</span>
@@ -198,7 +212,10 @@ function Handoff({ record }: { record: StudyBRecord }) {
   }, [record]);
   const name = `nudge-study-b-${record.participant_id}-${record.session_id.slice(0, 8)}.json`;
   const save = async (target: HTMLElement) => { download(target, name, await exportJSON([record]), 'application/json'); setSaved(name); };
-  const code = <p className="sb-code">Study code {record.participant_id} · receipt <span className="num" data-receipt>{receipt}</span>. The researcher uses this to match your {status === 'sent' ? 'answers' : 'file'}.</p>;
+  const code = <>
+    <p className="sb-code">Study code {record.participant_id} · receipt <span className="num" data-receipt>{receipt}</span>. The researcher uses this to match your {status === 'sent' ? 'answers' : 'file'}.</p>
+    <p className="sb-code" data-contact>Questions, or want your answers deleted? Email <Contacts /> with your study code.</p>
+  </>;
   if (status === null) return null;
 
   if (status === 'sent' || (status === 'pending' && !slow)) return <section className="sb-section sb-handoff" aria-labelledby="sb-handoff-title" data-upload={status}>

@@ -40,6 +40,7 @@ const ops = {
   HSET(k, ...fv) { const h = hash(k); let n = 0; for (let i = 0; i < fv.length; i += 2) { if (!h.has(fv[i])) n++; h.set(fv[i], fv[i + 1]); } return n; },
   HSETNX(k, f, v) { const h = hash(k); if (h.has(f)) return 0; h.set(f, v); return 1; },
   HLEN: k => entry(k)?.value.size ?? 0,
+  HDEL(k, ...fields) { const h = entry(k)?.value; let n = 0; for (const f of fields) if (h?.delete(f)) n++; return n; },
   // The allocation's claim script (api/study-b-allocate.js CLAIM), atomic here as it is in Redis.
   EVAL(script, numkeys, requests, slots, request, cap) {
     if (evalBroken || !script.includes("redis.call('INCR'")) throw new Error('script failed');
@@ -65,6 +66,7 @@ globalThis.fetch = async (input, init = {}) => {
 const { default: allocator } = await import(path.join(ROOT, 'api/study-b-allocate.js'));
 const { default: ingest } = await import(path.join(ROOT, 'api/study-b.js'));
 const { default: exporter } = await import(path.join(ROOT, 'api/study-b-export.js'));
+const { default: deleter } = await import(path.join(ROOT, 'api/study-b-delete.js'));
 const { signAllocation } = await import(path.join(ROOT, 'api/_lib/study-b-token.js'));
 const { allocationFor, PUBLIC_ID } = await import(path.join(ROOT, 'src/study-b/record-core.js'));
 
@@ -181,6 +183,16 @@ let issued = [];
   hash('nudge:study:v1:preview:studyb:allocations').delete('199');
   assert(marked?.test === true && !(await exported('study')).allocations.some(a => a.test), 'Export: the test allocation B-VZAYN5RJ is marked test: true (and only it)');
   assert((await exportAs('study', null)).status === 401 && (await exportAs('study', 'not-the-token-not-the-token')).status === 401, 'Export: without the researcher token, nothing (401)');
+  // Withdrawal: deleting a participant's records on request.
+  const del = (id, token = EXPORT_TOKEN) => call(deleter, { body: { participant_id: id }, headers: token ? { authorization: `Bearer ${token}` } : {}, ip: '10.9.2.1' });
+  assert((await del(a.participant_id, null)).status === 401 && (await del(a.participant_id, 'not-the-token-not-the-token')).status === 401 && (await del('alice')).status === 422, 'Delete: only with the researcher token, and only for a study code');
+  const before = (await exported('all')).records.filter(x => x.participant_id === a.participant_id).length;
+  const gone = await del(a.participant_id.toLowerCase());
+  const after = await exported('study');
+  assert(before === 2 && gone.status === 200 && gone.json().records_deleted === 2 && gone.json().slot === a.slot && !after.records.some(x => x.participant_id === a.participant_id)
+    && after.allocations.find(x => x.participant_id === a.participant_id)?.deleted_on_request === true && (await exported('all')).records.some(x => x.participant_id === 'QA2'), 'Delete: both attempts of the participant are removed; the slot stays counted, marked deleted_on_request; other records stay');
+  const late = await upload(publicRecord(a, { session_id: uuid(8), stage: 'baseline_2' }), a.token);
+  assert(late.status === 200 && late.json().kept === 'deleted' && !(await exported('study')).records.some(x => x.participant_id === a.participant_id), 'Delete: a later upload from that participant’s browser is accepted and dropped (nothing stored)');
   assert([...store.keys()].filter(k => k.includes(':studyb:')).every(k => /^nudge:study:v1:preview:studyb:(records|slots|allocations|requests)$/.test(k)), 'Storage: the slot counter, allocations, request IDs and records live under this environment’s namespace');
 }
 
@@ -260,6 +272,9 @@ async function walk(page, stop = 'done') {
   const { context, page } = await newPage();
   await open(page);
   assert(await page.title() === 'Financial decisions study' && await page.locator('h1').first().innerText() === 'Financial decisions study' && await page.getByText('Before you begin').isVisible(), 'Public link: one URL opens the study welcome, no code needed');
+  const consentText = (await page.locator('.sb-consent-text').innerText()).replace(/\s+/g, ' ');
+  assert(['A Cornell Tech course project (TECH 5900 Product Studio) by Nudge Team 621', 'sw2496@cornell.edu', 'zz944@cornell.edu', 'as4639@cornell.edu', 'not your name or your ChatGPT conversation', 'Vercel and Upstash', 'deleted within 90 days after the course ends', 'sign in to your own account', 'Voluntary and unpaid', 'email us the study code shown at the end'].every(t => consentText.includes(t))
+    && !/IRB|approved|exempt/i.test(consentText), 'Consent: team and course, the three contacts, what is recorded and where, 90-day deletion, ChatGPT sign-in, voluntary and unpaid, deletion by study code; no ethics-approval claim');
   const beginButton = page.getByRole('button', { name: /Begin the study/ });
   await eligible(page);
   assert(await beginButton.isDisabled(), 'Public link: Begin stays disabled until consent is given');
@@ -288,6 +303,7 @@ async function walk(page, stop = 'done') {
   await walk(page);
   await until(async () => await page.locator('.sb-handoff').getAttribute('data-upload') === 'sent', 'public submitted');
   const [stored] = await centralOf(r.participant_id);
+  assert((await page.locator('[data-contact]').innerText()).includes('want your answers deleted') && (await page.locator('[data-contact] a').count()) === 3, 'End page: whom to email with the study code for questions or deletion');
   assert(stored.completed && stored.status === 'completed' && stored.final_choice && stored.entry === 'public' && stored.slot === r.slot && (await page.locator('main').innerText()).includes(`Study code ${r.participant_id}`),
     'Completion: the record reaches the collector as completed; the end page shows the anonymous code and needs no download');
   await shot(page, '1440-public-done');

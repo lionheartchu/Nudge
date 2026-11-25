@@ -38,6 +38,21 @@ This writes a scored CSV and a report: checksums, superseded attempts, flagged l
 
 To reopen, raise `STUDY_B_SLOTS` (in blocks of 4) and redeploy.
 
+## Deletion requests (withdrawal)
+A participant emails their study code (`B-…`, shown on their end page) to one of the three team addresses.
+1. Delete it from the study store:
+   ```sh
+   node scripts/study-b-delete.mjs https://nudge-study-b.vercel.app B-XXXXXXXX --confirm
+   ```
+   This removes every attempt of that code. The slot stays counted as allocated, marked deleted on request, so the balance and denominators stay correct, and any later upload from their browser is dropped.
+2. Delete the code from every exported copy. The script lists local files under `study-exports/` that hold it: export again and delete the older files. Do the same for any copy saved or shared elsewhere.
+3. Reply to confirm, and keep a note of the code and the date. Keep it outside the study data.
+
+## Retention: within 90 days after the course ends
+- **Delete the database:** Vercel **Storage → `nudge-study-b-db` → Settings → Delete**, or delete every key beginning `nudge:study:v1:` in Upstash.
+- **Delete every exported file** (`study-exports/` and any shared copy).
+- Afterwards, the Vercel project can be removed or set to “full” (`STUDY_B_SLOTS` = the number allocated).
+
 ## Where things are
 - **Vercel project** `nudge-study-b` (production branch `release/study-b`).
 - **Upstash Redis** `nudge-study-b-db` (Free plan).

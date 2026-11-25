@@ -87,38 +87,26 @@ STUDY_B_PROTOCOL=<path to the private protocol> node output/playwright/study-b/v
 - Pilot records are analysed separately.
 - **Reporting** (protocol §8): per sequence, slots allocated, started, completed, withdrawn and valid. The denominator isn't changed after outcomes are seen.
 
-## Consent (current text and proposed revision; facts to confirm)
+## Consent (final, confirmed 2026-11-25)
 
-**Current**, on the public welcome page:
-> Your answers are recorded anonymously for research. Please don't enter real personal or financial information. You can stop at any time.
-> ☐ I agree to take part.
+On the welcome page, above “I agree to take part.” (the public link, pilot and QA codes):
+> **About this study.** A Cornell Tech course project (TECH 5900 Product Studio) by Nudge Team 621. Questions: sw2496@cornell.edu, zz944@cornell.edu or as4639@cornell.edu.
+> **What we record.** Your answers, choices and preferred tool, under an anonymous study code: not your name or your ChatGPT conversation, and no time stamps. Answers are stored with cloud services (Vercel and Upstash) and deleted within 90 days after the course ends.
+> **ChatGPT.** It opens in a new tab, where you may need to sign in to your own account. Please don't share personal information there.
+> **Voluntary and unpaid.** You can stop at any time; answers given until then are kept. To have your answers deleted, email us the study code shown at the end.
 
-- **Stop dialog:** “Your answers so far are kept as an incomplete record. You can't continue afterwards.”
-- **End page:** “Your answers have been submitted. You can close this tab.” and “Study code B-… · receipt …”.
-- No page names who runs the study or how to reach them.
+The end and stopped pages add: “Questions, or want your answers deleted? Email … with your study code.” The Stop dialog is unchanged (“Your answers so far are kept as an incomplete record.”).
 
-**Proposed**, replacing the paragraph above the checkbox (everything else stays):
-> **About this study.** A research study by [TEAM / NAMES], [COURSE, INSTITUTION]. Questions or requests: [EMAIL].
-> **What we record.** Your answers, your choices and the tool you prefer, under an anonymous code: not your name or your ChatGPT conversation, and no time stamps. Answers are stored with cloud services (Vercel and Upstash) and deleted [BY DATE / AFTER PERIOD].
-> **ChatGPT.** You'll use it in a new tab [WITH YOUR OWN ACCOUNT / NO ACCOUNT NEEDED]. Please don't share personal information there.
-> **Voluntary.** You can stop at any time. Answers given until then are kept[, unless you ask us to delete them, quoting the code shown at the end].
-> [COMPENSATION LINE, IF ANY]
-> ☐ I agree to take part.
-
-The end and stopped pages would add one line: “Questions[ or to have your answers deleted]: [EMAIL], quoting code B-….”
-
-**To confirm:**
-1. **Team and course:** team or researcher names, course and institution.
-2. **Contact:** the email that answers questions and requests.
-3. **Retention:** a deletion date or period.
-4. **Withdrawal:** whether partial answers are kept by default, whether deletion on request is offered (by study code), and until when.
-5. **Compensation:** none, or what it is and how it's claimed without linking a name to the answers.
-6. **Course or ethics:** whether an ethics review or exemption statement is required, and its wording.
-7. **ChatGPT:** whether an account is needed.
+**Deletion requests and retention:** see `docs/study-b-researcher-handoff.md`. `scripts/study-b-delete.mjs` removes a code's records, and the slot stays counted, marked deleted on request.
 
 ## Still open before recruitment
 
-1. **Consent facts:** confirm the items above, then the revised text goes in. It's a copy change on the welcome, end and stopped pages only.
+1. **Course requirements (to verify with TECH 5900 staff, not assumed here):**
+   - whether recruiting the public through online communities is allowed for this project;
+   - whether Cornell's IRB, or the course, requires a review, exemption or class-project determination before data is collected outside the class;
+   - whether any standard recruitment or consent wording is required.
+
+   The consent text deliberately makes no claim of IRB approval or exemption.
 2. **Known limits** (accepted):
    - no protection against the same person on another device;
    - shared networks are capped at 10 new slots an hour;

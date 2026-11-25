@@ -296,7 +296,7 @@ for (const [code, [sequence, baselineOrder, prefOrder, [p1, p2]]] of Object.entr
     const first = await current(page, code);
     assert(first.sequence === sequence && first.baseline_topic_order === baselineOrder && first.preference_display_order === prefOrder && first.run_type === 'qa', `${code} at ${w}: assigned ${sequence}, baseline ${baselineOrder}, ${prefOrder}`);
     const welcome = norm(await page.locator('main').innerText());
-    assert(welcome.includes('two fictional money decisions') && welcome.includes('recorded anonymously') && welcome.includes('don’t enter real personal or financial information') && welcome.includes('You can stop at any time.'), `${code}: the welcome gives one description and the consent essentials`);
+    assert(welcome.includes('two fictional money decisions') && welcome.includes('Cornell Tech course project') && welcome.includes('anonymous study code') && welcome.includes('deleted within 90 days') && welcome.includes('You can stop at any time'), `${code}: the welcome gives one description and the consent essentials`);
     assert(!/good to know|we are testing the tools|I am 21–30|I don’t meet/i.test(welcome) && await page.getByRole('checkbox').count() === 1 && norm(await page.locator('.sb-consent').innerText()) === 'I agree to take part.', `${code}: no "Good to know" list or eligibility screening; one consent box`);
     if (screens) { await shot(page, '01-welcome', w); await targets(page, `${w} welcome`); }
     assert(await page.getByRole('button', { name: /Begin the study/ }).isDisabled(), `${code}: Begin waits for consent`);

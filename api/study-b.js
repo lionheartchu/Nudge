@@ -35,6 +35,8 @@ export default async function handler(req, res) {
     if (record.entry === 'public') {
       const [issued] = await redis([['HGET', allocationsKey(), String(record.slot)]]);
       if (!issued || JSON.parse(issued).participant_id !== record.participant_id) return send(res, 403, { error: 'invalid allocation' });
+      // Deleted on the participant's request: accept the upload so the browser stops retrying, but store nothing.
+      if (JSON.parse(issued).deleted_on_request) return send(res, 200, { ok: true, kept: 'deleted' });
     }
     const [stored, count] = await redis([['HGET', recordsKey(), record.session_id], ['HLEN', recordsKey()]]);
     if (stored) {

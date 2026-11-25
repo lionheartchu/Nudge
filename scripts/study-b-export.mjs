@@ -47,7 +47,7 @@ if (scope !== 'qa') {
     const primary = mine.filter(r => r.completed && r.eligible === true && !r.prior_baseline_seen && r.prior_exposure.length === 0).length;
     return `${q}: allocated ${allocations.filter(a => a.sequence === q).length} · in progress ${mine.filter(r => r.status === 'incomplete').length} · withdrawn ${mine.filter(r => r.status === 'withdrawn').length} · completed ${mine.filter(r => r.completed).length} · primary ${primary}${primary >= 5 ? ' ✓' : ''}`;
   };
-  console.log(`public link: ${allocations.length} participant slot(s) allocated, ${issued.length - allocations.length} test excluded (cap ${cap}, counting all slots)`);
+  console.log(`public link: ${allocations.length} participant slot(s) allocated, ${issued.length - allocations.length} test excluded (cap ${cap}, counting all slots); records deleted on request: ${allocations.filter(a => a.deleted_on_request).length}`);
   for (const q of ['A1', 'A2', 'B1', 'B2']) console.log(`  ${row(q)}`);
   console.log('  primary = valid completion: completed, first clean attempt (no earlier baseline or tool); target at least 5 per sequence');
 }
