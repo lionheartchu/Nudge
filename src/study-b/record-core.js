@@ -25,6 +25,11 @@ export const MAIN_BY_CODE = false;
 // ── Public link: anonymous IDs and the allocation list ──
 // IDs: "B-" and 8 characters (Crockford base32, no I, L, O, U). Slots are handed out in order by the server.
 export const PUBLIC_ID = /^B-[0-9A-HJKMNP-TV-Z]{8}$/;
+// Public-link allocations that were never participants, excluded from every count and analysis. The stored data is
+// left as it is.
+export const TEST_ALLOCATIONS = {
+  'B-VZAYN5RJ': 'production slot 1 (A2), taken by a deployment check on 2026-11-25; no record',
+};
 export const MAX_SLOTS = 200; // a hard ceiling; the recruitment cap itself is configured on the server (STUDY_B_SLOTS)
 const MAIN = ASSIGNMENTS.filter(row => row[0].startsWith('M'));
 const BLOCK = 4, ROUND = MAIN.length; // 5 blocks of 4 per round of 20 slots
@@ -72,8 +77,8 @@ export function exposureOf(r) {
 }
 const EXPOSURES = ['nudge:A', 'nudge:B', 'chatgpt:A', 'chatgpt:B'];
 
-/** One status per record, derived from its fields (no timestamps): qa, superseded, withdrawn, completed or incomplete. */
-export const statusOf = r => r.run_type === 'qa' ? 'qa' : r.replaced ? 'superseded' : r.stopped ? 'withdrawn' : r.completed ? 'completed' : 'incomplete';
+/** One status per record, derived from its fields (no timestamps): test, qa, superseded, withdrawn, completed or incomplete. */
+export const statusOf = r => TEST_ALLOCATIONS[r.participant_id] ? 'test' : r.run_type === 'qa' ? 'qa' : r.replaced ? 'superseded' : r.stopped ? 'withdrawn' : r.completed ? 'completed' : 'incomplete';
 
 export const STAGES = ['welcome', 'baseline_1', 'baseline_2', 'tool1_intro', 'tool1', 'post1', 'tool2_intro', 'tool2', 'post2', 'preference', 'done'];
 // Stages whose time is measured (pilot and QA only; see `durations`).

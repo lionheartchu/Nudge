@@ -15,6 +15,33 @@ export const allocationsKey = () => key('studyb', 'allocations');
 export const requestsKey = () => key('studyb', 'requests');
 const REQUEST = /^[0-9a-f]{32}$/;
 const reply = (res, allocation) => send(res, 200, { ...allocation, token: signAllocation(allocation) });
+// In one atomic step: the request's slot if it already has one (0), otherwise the next slot claimed for it (1), or
+// full (2). Two copies of one request in flight at once therefore share one slot.
+const CLAIM = `local s = redis.call('HGET', KEYS[1], ARGV[1])
+if s then return {0, tonumber(s)} end
+local n = redis.call('INCR', KEYS[2])
+if n > tonumber(ARGV[2]) then return {2, n} end
+redis.call('HSET', KEYS[1], ARGV[1], n)
+return {1, n}`;
+async function claim(request) {
+  try {
+    const [result] = await redis([['EVAL', CLAIM, 2, requestsKey(), slotsKey(), request, cap()]]);
+    if (Array.isArray(result) && [0, 1, 2].includes(Number(result[0])) && Number.isInteger(Number(result[1]))) return { kind: Number(result[0]), slot: Number(result[1]) };
+  } catch { /* scripting unavailable: fall back below */ }
+  const [slot] = await redis([['INCR', slotsKey()]]);
+  if (Number(slot) > cap()) return { kind: 2, slot: Number(slot) };
+  const [set] = await redis([['HSETNX', requestsKey(), request, String(slot)]]);
+  if (Number(set) === 1) return { kind: 1, slot: Number(slot) };
+  const [mine] = await redis([['HGET', requestsKey(), request]]);
+  return { kind: 0, slot: Number(mine) };
+}
+// The slot's allocation record, written once: whichever copy of a request gets there first sets the anonymous ID.
+async function settle(slot) {
+  const assignment = allocationFor(slot);
+  const candidate = { participant_id: newParticipantId(), slot, sequence: assignment.sequence, baseline_topic_order: assignment.baseline_topic_order, preference_display_order: assignment.preference_display_order };
+  const [, stored] = await redis([['HSETNX', allocationsKey(), String(slot), JSON.stringify(candidate)], ['HGET', allocationsKey(), String(slot)]], { atomic: true });
+  return JSON.parse(stored);
+}
 async function issued(request) {
   const [slot] = await redis([['HGET', requestsKey(), request]]);
   if (!slot) return null;
@@ -34,16 +61,10 @@ export default async function handler(req, res) {
     const earlier = await issued(body.request);
     if (earlier) return reply(res, earlier);
     if (await overLimit(req, 'studyb-allocate', 10, 3600)) { await countFailure(req, 'studyb-allocate-limited', 3600); return send(res, 429, { error: 'too many requests' }); }
-    const [slot] = await redis([['INCR', slotsKey()]]);
-    if (Number(slot) > cap()) return send(res, 409, { error: 'study full' });
-    const assignment = allocationFor(Number(slot));
-    const allocation = { participant_id: newParticipantId(), slot: Number(slot), sequence: assignment.sequence, baseline_topic_order: assignment.baseline_topic_order, preference_display_order: assignment.preference_display_order };
-    // Write-once per slot (the record collector checks a public record against it) and per request. If the same
-    // request was served meanwhile (two copies in flight at once), that allocation wins; this slot stays listed as
-    // allocated and unused.
-    const [, claimed] = await redis([['HSETNX', allocationsKey(), String(allocation.slot), JSON.stringify(allocation)], ['HSETNX', requestsKey(), body.request, String(allocation.slot)]], { atomic: true });
-    if (Number(claimed) === 0) return reply(res, (await issued(body.request)) ?? allocation);
-    return reply(res, allocation);
+    const { kind, slot } = await claim(body.request);
+    if (kind === 2) return send(res, 409, { error: 'study full' });
+    // Write-once per slot: the record collector checks a public record against it.
+    return reply(res, await settle(slot));
   } catch {
     return send(res, 503, { error: 'storage unavailable' });
   }

@@ -8,7 +8,7 @@
 import { createHash } from 'node:crypto';
 import { countFailure, failures, sameSecret, send } from './_lib/http.js';
 import { redis, redisConfigured } from './_lib/redis.js';
-import { SCHEMA, canonical, statusOf } from '../src/study-b/record-core.js';
+import { SCHEMA, TEST_ALLOCATIONS, canonical, statusOf } from '../src/study-b/record-core.js';
 import { recordsKey } from './study-b.js';
 import { allocationsKey, cap } from './study-b-allocate.js';
 
@@ -39,7 +39,7 @@ export default async function handler(req, res) {
       .map(r => ({ ...r, checksum: createHash('sha256').update(canonical(r)).digest('hex'), status: statusOf(r) }));
     const flat = scope === 'qa' ? [] : (await redis([['HGETALL', allocationsKey()]]))[0] ?? [];
     const allocations = [];
-    for (let i = 0; i < flat.length; i += 2) allocations.push(JSON.parse(flat[i + 1]));
+    for (let i = 0; i < flat.length; i += 2) { const a = JSON.parse(flat[i + 1]); allocations.push(TEST_ALLOCATIONS[a.participant_id] ? { ...a, test: true } : a); }
     allocations.sort((a, b) => a.slot - b.slot);
     const stamp = new Date().toISOString().slice(0, 10);
     res.setHeader('Cache-Control', 'no-store, max-age=0');

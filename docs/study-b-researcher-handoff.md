@@ -19,7 +19,9 @@
 ```sh
 node scripts/study-b-export.mjs https://nudge-study-b.vercel.app --scope=study
 ```
-This saves the export under `study-exports/` and prints, per sequence: slots allocated, in progress, withdrawn, completed and **primary** (completed, first clean attempt). The proposed target is at least 5 primary per sequence (`docs/study-b-release.md`). Use `--scope=qa` for QA records.
+This saves the export under `study-exports/` and prints, per sequence: slots allocated, in progress, withdrawn, completed and **primary** (valid completions: completed, first clean attempt). Recruit until every sequence has at least 5 primary. All valid completions are analysed (`docs/study-b-release.md`, Research rules). Use `--scope=qa` for QA records.
+
+The test allocation `B-VZAYN5RJ` (slot 1) is left out of every count, by both scripts. It still counts toward the cap, so `STUDY_B_SLOTS = 40` allows 39 participants.
 
 ## Score
 ```sh

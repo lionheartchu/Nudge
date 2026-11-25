@@ -11,6 +11,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { TEST_ALLOCATIONS } from '../src/study-b/record-core.js';
 
 const args = process.argv.slice(2);
 const site = args.find(a => !a.startsWith('--'));
@@ -30,7 +31,10 @@ const text = await response.text();
 fs.mkdirSync(out, { recursive: true });
 const file = path.join(out, `nudge-study-b-central-${scope}-${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}.json`);
 fs.writeFileSync(file, text);
-const { records, allocations = [], slot_cap: cap } = JSON.parse(text);
+const { records: all, allocations: issued = [], slot_cap: cap } = JSON.parse(text);
+// Test allocations (record-core.js TEST_ALLOCATIONS) never count: not as slots, records or completions.
+const records = all.filter(r => !TEST_ALLOCATIONS[r.participant_id]);
+const allocations = issued.filter(a => !TEST_ALLOCATIONS[a.participant_id]);
 const count = status => records.filter(r => r.status === status).length;
 console.log(`saved ${file}`);
 console.log(`${records.length} records · completed ${count('completed')} · incomplete ${count('incomplete')} · withdrawn ${count('withdrawn')} · superseded ${count('superseded')} · QA ${count('qa')}`);
@@ -43,7 +47,7 @@ if (scope !== 'qa') {
     const primary = mine.filter(r => r.completed && r.eligible === true && !r.prior_baseline_seen && r.prior_exposure.length === 0).length;
     return `${q}: allocated ${allocations.filter(a => a.sequence === q).length} · in progress ${mine.filter(r => r.status === 'incomplete').length} · withdrawn ${mine.filter(r => r.status === 'withdrawn').length} · completed ${mine.filter(r => r.completed).length} · primary ${primary}${primary >= 5 ? ' ✓' : ''}`;
   };
-  console.log(`public link: ${allocations.length} of ${cap} slots allocated`);
+  console.log(`public link: ${allocations.length} participant slot(s) allocated, ${issued.length - allocations.length} test excluded (cap ${cap}, counting all slots)`);
   for (const q of ['A1', 'A2', 'B1', 'B2']) console.log(`  ${row(q)}`);
-  console.log('  primary = completed, first clean attempt (no earlier baseline or tool); target at least 5 per sequence');
+  console.log('  primary = valid completion: completed, first clean attempt (no earlier baseline or tool); target at least 5 per sequence');
 }

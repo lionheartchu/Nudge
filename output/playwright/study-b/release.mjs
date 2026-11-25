@@ -24,6 +24,7 @@ const assert = (ok, label) => { if (!ok) throw new Error(`FAILED: ${label}`); ch
 
 // ---- In-memory Upstash REST emulator (only the commands the functions use) ----
 const store = new Map();
+let evalBroken = false;
 const entry = k => { const e = store.get(k); if (e?.expires && e.expires < Date.now()) { store.delete(k); return undefined; } return e; };
 const hash = k => { const e = entry(k) ?? { value: new Map() }; store.set(k, e); return e.value; };
 const ops = {
@@ -39,6 +40,16 @@ const ops = {
   HSET(k, ...fv) { const h = hash(k); let n = 0; for (let i = 0; i < fv.length; i += 2) { if (!h.has(fv[i])) n++; h.set(fv[i], fv[i + 1]); } return n; },
   HSETNX(k, f, v) { const h = hash(k); if (h.has(f)) return 0; h.set(f, v); return 1; },
   HLEN: k => entry(k)?.value.size ?? 0,
+  // The allocation's claim script (api/study-b-allocate.js CLAIM), atomic here as it is in Redis.
+  EVAL(script, numkeys, requests, slots, request, cap) {
+    if (evalBroken || !script.includes("redis.call('INCR'")) throw new Error('script failed');
+    const s = entry(requests)?.value.get(request);
+    if (s) return [0, Number(s)];
+    const n = ops.INCR(slots);
+    if (n > Number(cap)) return [2, n];
+    hash(requests).set(request, String(n));
+    return [1, n];
+  },
   HGETALL: k => [...(entry(k)?.value ?? new Map())].flat(),
 };
 const realFetch = globalThis.fetch;
@@ -48,7 +59,7 @@ globalThis.fetch = async (input, init = {}) => {
   if (init.headers?.Authorization !== 'Bearer test-redis-token') return new Response('unauthorized', { status: 401 });
   const commands = JSON.parse(init.body);
   if (!commands.every(c => c.every(x => typeof x === 'string'))) return new Response(JSON.stringify({ error: 'non-string argument' }), { status: 400 });
-  return new Response(JSON.stringify(commands.map(([name, ...args]) => ({ result: ops[name](...args) }))), { status: 200 });
+  return new Response(JSON.stringify(commands.map(([name, ...args]) => { try { return { result: ops[name](...args) }; } catch (e) { return { error: e.message }; } })), { status: 200 });
 };
 
 const { default: allocator } = await import(path.join(ROOT, 'api/study-b-allocate.js'));
@@ -116,8 +127,14 @@ let issued = [];
   const again = await allocate('10.6.0.2', { v: 2, eligible: true, request });
   assert(again.status === 200 && JSON.stringify(again.json()) === JSON.stringify(first) && counter() === n0 + 1, 'Allocate: the same request again (a lost reply, a retry) gets the same slot, ID and signature; no new slot is taken');
   const twin = hex();
+  const n1 = counter();
   const [t1, t2] = await Promise.all([allocate('10.6.0.3', { v: 2, eligible: true, request: twin }), allocate('10.6.0.3', { v: 2, eligible: true, request: twin })]);
-  assert(t1.json().participant_id === t2.json().participant_id && t1.json().slot === t2.json().slot, `Allocate: two copies of one request in flight at once get the same allocation (${counter() - n0 - 1} slot(s) used for it)`);
+  assert(t1.json().participant_id === t2.json().participant_id && t1.json().slot === t2.json().slot && counter() === n1 + 1, 'Allocate: two copies of one request in flight at once share one allocation, and only one slot is used (atomic claim)');
+  evalBroken = true;
+  const fallback = hex();
+  const f1 = (await allocate('10.6.0.6', { v: 2, eligible: true, request: fallback })).json(), f2 = (await allocate('10.6.0.7', { v: 2, eligible: true, request: fallback })).json();
+  evalBroken = false;
+  assert(f1.participant_id && f1.participant_id === f2.participant_id && f1.slot === f2.slot, 'Allocate: if the claim script were unavailable, the two-step fallback still allocates and repeats get the same slot');
   process.env.STUDY_B_SLOTS = String(counter());
   assert((await allocate('10.6.0.4', { v: 2, eligible: true, request })).json().participant_id === first.participant_id && (await allocate('10.6.0.5')).status === 409, 'Allocate: once the study is full, a repeat of an earlier request still gets its own slot; a new visitor is turned away');
   process.env.STUDY_B_SLOTS = '40';
@@ -159,6 +176,10 @@ let issued = [];
   const study = await exported('study'), qa = await exported('qa'), all = await exported('all');
   assert(!study.records.some(x => x.run_type === 'qa') && qa.records.every(x => x.status === 'qa') && qa.records.length === 1 && qa.allocations.length === 0
     && all.records.length === study.records.length + 1 && study.allocations.length === counter() - 2 && study.slot_cap === 40, 'Export: scope=study has no QA, scope=qa only QA (status qa), scope=all both; the study export lists every allocated slot and the cap');
+  hash('nudge:study:v1:preview:studyb:allocations').set('199', JSON.stringify({ participant_id: 'B-VZAYN5RJ', slot: 199, ...(({ sequence, baseline_topic_order, preference_display_order }) => ({ sequence, baseline_topic_order, preference_display_order }))(allocationFor(199)) }));
+  const marked = (await exported('study')).allocations.find(a => a.participant_id === 'B-VZAYN5RJ');
+  hash('nudge:study:v1:preview:studyb:allocations').delete('199');
+  assert(marked?.test === true && !(await exported('study')).allocations.some(a => a.test), 'Export: the test allocation B-VZAYN5RJ is marked test: true (and only it)');
   assert((await exportAs('study', null)).status === 401 && (await exportAs('study', 'not-the-token-not-the-token')).status === 401, 'Export: without the researcher token, nothing (401)');
   assert([...store.keys()].filter(k => k.includes(':studyb:')).every(k => /^nudge:study:v1:preview:studyb:(records|slots|allocations|requests)$/.test(k)), 'Storage: the slot counter, allocations, request IDs and records live under this environment’s namespace');
 }

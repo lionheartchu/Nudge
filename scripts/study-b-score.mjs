@@ -14,12 +14,13 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { TEST_ALLOCATIONS } from '../src/study-b/record-core.js';
 
 // Schema 2 (the public release) adds entry, slot and attempt history; schema 1 files from earlier runs are still read,
 // as single first attempts from a code link.
 const SCHEMAS = ['nudge-study-b/2', 'nudge-study-b/1'];
 const V1_DEFAULTS = { entry: 'code', slot: null, attempt: 1, restart_reason: null, prior_baseline_seen: false, prior_exposure: [] };
-const statusOf = r => r.run_type === 'qa' ? 'qa' : r.replaced ? 'superseded' : r.stopped ? 'withdrawn' : r.completed ? 'completed' : 'incomplete';
+const statusOf = r => TEST_ALLOCATIONS[r.participant_id] ? 'test' : r.run_type === 'qa' ? 'qa' : r.replaced ? 'superseded' : r.stopped ? 'withdrawn' : r.completed ? 'completed' : 'incomplete';
 const FORMS = ['a_pre', 'b_pre', 'a_post', 'b_post'];
 const LETTERS = ['A', 'B', 'C', 'D'];
 const STAGES = ['welcome', 'baseline_1', 'baseline_2', 'tool1_intro', 'tool1', 'post1', 'tool2_intro', 'tool2', 'post2', 'preference', 'done'];
@@ -130,9 +131,11 @@ function readRecords(files) {
 const pct = (n, d) => (d ? `${n}/${d} (${Math.round((n / d) * 100)}%)` : `${n}/0 (no data)`);
 const mean = values => { const v = values.filter(x => x !== null); return v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(2) : '—'; };
 
-function analyse(rows, runType) {
+// Primary analysis: counted records from a first clean attempt (no earlier baseline or tool). The supplementary
+// analysis adds the later attempts, whose participants had already seen the baseline questions once.
+function analyse(rows, runType, { supplementary = false } = {}) {
   const mine = rows.filter(r => r.run_type === runType);
-  const valid = mine.filter(r => r.included);
+  const valid = mine.filter(r => r.included && (supplementary || r.clean_attempt));
   const lines = [];
   const planned = PLANNED[runType];
   lines.push(`Records: ${mine.length} (analysable: ${valid.length}); planned participants: ${planned.all}`);
@@ -188,10 +191,12 @@ function score(files) {
       prior_baseline_seen: r.prior_baseline_seen, prior_exposure: r.prior_exposure.join(' '), status: statusOf(r), run_type: r.run_type, sequence: r.sequence,
       baseline_topic_order: r.baseline_topic_order, preference_display_order: r.preference_display_order,
       eligible: r.eligible, stage: r.stage, stopped: r.stopped, completed: r.completed, replaced: r.replaced, checksum_ok, duplicate,
-      included: r.eligible === true && !r.replaced && !duplicate && checksum_ok && r.run_type !== 'qa',
-      // Proposed primary rule (pending approval): a completed, counted record whose attempt never saw the baseline
-      // or a tool before. The analyses below still use `included`; this flag and the counts let the team apply it.
-      primary_analyzable: r.eligible === true && !r.replaced && !duplicate && checksum_ok && r.run_type !== 'qa' && r.completed && !r.prior_baseline_seen && r.prior_exposure.length === 0,
+      included: r.eligible === true && !r.replaced && !duplicate && checksum_ok && r.run_type !== 'qa' && !TEST_ALLOCATIONS[r.participant_id],
+      // Approved rules: the primary analysis uses first clean attempts (no earlier baseline or tool); a valid
+      // completion for the stopping rule is a completed, counted, clean attempt. Later attempts stay for the
+      // supplementary analysis.
+      clean_attempt: !r.prior_baseline_seen && r.prior_exposure.length === 0,
+      primary_analyzable: r.eligible === true && !r.replaced && !duplicate && checksum_ok && r.run_type !== 'qa' && !TEST_ALLOCATIONS[r.participant_id] && r.completed && !r.prior_baseline_seen && r.prior_exposure.length === 0,
       ...Object.fromEntries(FORMS.flatMap(form => r[`${form}_answers`].map((a, i) => [`${form}_q${i + 1}`, a]))),
       a_pre_score: s.scores.a_pre, b_pre_score: s.scores.b_pre, a_post_score: s.scores.a_post, b_post_score: s.scores.b_post,
       a_gain: s.a_gain, b_gain: s.b_gain, nudge_first: s.nudge_first, nudge_topic: s.nudge_topic, nudge_gain: s.nudge_gain,
@@ -220,12 +225,14 @@ function score(files) {
     '', '## Data quality',
     `Checksum mismatches: ${rows.filter(r => !r.checksum_ok).length} · superseded by a later attempt: ${rows.filter(r => r.replaced).length} · duplicate codes: ${[...new Set(rows.filter(r => r.duplicate).map(r => r.participant_id))].join(', ') || 'none'} · not eligible: ${rows.filter(r => r.eligible === false).length} · QA sessions (excluded): ${rows.filter(r => r.run_type === 'qa').length}`,
     `Incomplete sessions: ${rows.filter(r => !r.completed && r.eligible !== false && !r.replaced).map(r => `${r.participant_id} at ${r.stage}${r.stopped ? ' (stopped)' : ''}`).join(', ') || 'none'}`,
-    `Later attempts counted (the baseline questions were already seen once; check in a sensitivity analysis): ${rows.filter(r => r.included && r.prior_baseline_seen).map(r => `${r.participant_id} attempt ${r.attempt}`).join(', ') || 'none'}`,
+    `Later attempts (baseline already seen once; supplementary analysis only, not primary): ${rows.filter(r => r.included && r.prior_baseline_seen).map(r => `${r.participant_id} attempt ${r.attempt}`).join(', ') || 'none'}`,
+    `Test allocations excluded: ${Object.keys(TEST_ALLOCATIONS).join(', ')}`,
     `Attempts after a tool was used (never fresh; decide their treatment before analysis): ${rows.filter(r => r.run_type !== 'qa' && r.prior_exposure).map(r => `${r.participant_id} attempt ${r.attempt} (${r.prior_exposure})`).join(', ') || 'none'}`,
-    ...(allocations.length ? [`Public link: ${allocations.length} slot(s) allocated · by sequence ${['A1', 'A2', 'B1', 'B2'].map(q => `${q} ${allocations.filter(a => a.sequence === q).length}`).join(', ')} · allocated but never submitted: ${allocations.filter(a => !rows.some(r => r.participant_id === a.participant_id)).length}`] : []),
-    `Stopping rule (proposed: at least 5 primary-analysable completions per sequence, main run): ${['A1', 'A2', 'B1', 'B2'].map(q => `${q} ${rows.filter(r => r.run_type === 'main' && r.primary_analyzable && r.sequence === q).length}`).join(', ')}`,
+    ...(allocations.length ? (() => { const real = allocations.filter(a => !TEST_ALLOCATIONS[a.participant_id]); return [`Public link: ${real.length} participant slot(s) allocated (${allocations.length - real.length} test excluded) · by sequence ${['A1', 'A2', 'B1', 'B2'].map(q => `${q} ${real.filter(a => a.sequence === q).length}`).join(', ')} · allocated but never submitted: ${real.filter(a => !rows.some(r => r.participant_id === a.participant_id)).length}`]; })() : []),
+    `Stopping rule (at least 5 valid completions per sequence; all valid completions are analysed): ${['A1', 'A2', 'B1', 'B2'].map(q => `${q} ${rows.filter(r => r.run_type === 'main' && r.primary_analyzable && r.sequence === q).length}`).join(', ')}`,
     ...issues.map(i => `- ${i}`),
-    '', '## Main run', ...analyse(rows, 'main'),
+    '', '## Main run (primary: first clean attempts)', ...analyse(rows, 'main'),
+    ...(rows.some(r => r.run_type === 'main' && r.included && !r.clean_attempt) ? ['', '## Main run, supplementary (including later attempts)', ...analyse(rows, 'main', { supplementary: true })] : []),
     '', '## Pilot run (separate; never part of the primary analysis)', ...analyse(rows, 'pilot'),
     '', '### Pilot timing (planned 30–35 minutes; each tool about 6)', ...timing(rows.filter(r => r.run_type === 'pilot' && !r.replaced)), '',
   ].join('\n');
