@@ -64,6 +64,13 @@ function readStore(): Store {
 }
 
 export const publicAllocation = () => readStore().public ?? null;
+// One random request ID per browser for the public link's allocation, so a retry (a lost reply, a second click
+// after an error, another tab) is answered with the same slot rather than a new one.
+export function allocationRequest() {
+  const store = readStore() as Store & { request?: string };
+  if (!store.request) { store.request = newId().replace(/-/g, ''); writeStore(store); }
+  return store.request;
+}
 export function savePublicAllocation(allocation: PublicAllocation) {
   const store = readStore();
   if (store.public) return store.public; // the first allocation in this browser stays

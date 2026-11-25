@@ -189,6 +189,9 @@ function score(files) {
       baseline_topic_order: r.baseline_topic_order, preference_display_order: r.preference_display_order,
       eligible: r.eligible, stage: r.stage, stopped: r.stopped, completed: r.completed, replaced: r.replaced, checksum_ok, duplicate,
       included: r.eligible === true && !r.replaced && !duplicate && checksum_ok && r.run_type !== 'qa',
+      // Proposed primary rule (pending approval): a completed, counted record whose attempt never saw the baseline
+      // or a tool before. The analyses below still use `included`; this flag and the counts let the team apply it.
+      primary_analyzable: r.eligible === true && !r.replaced && !duplicate && checksum_ok && r.run_type !== 'qa' && r.completed && !r.prior_baseline_seen && r.prior_exposure.length === 0,
       ...Object.fromEntries(FORMS.flatMap(form => r[`${form}_answers`].map((a, i) => [`${form}_q${i + 1}`, a]))),
       a_pre_score: s.scores.a_pre, b_pre_score: s.scores.b_pre, a_post_score: s.scores.a_post, b_post_score: s.scores.b_post,
       a_gain: s.a_gain, b_gain: s.b_gain, nudge_first: s.nudge_first, nudge_topic: s.nudge_topic, nudge_gain: s.nudge_gain,
@@ -219,7 +222,8 @@ function score(files) {
     `Incomplete sessions: ${rows.filter(r => !r.completed && r.eligible !== false && !r.replaced).map(r => `${r.participant_id} at ${r.stage}${r.stopped ? ' (stopped)' : ''}`).join(', ') || 'none'}`,
     `Later attempts counted (the baseline questions were already seen once; check in a sensitivity analysis): ${rows.filter(r => r.included && r.prior_baseline_seen).map(r => `${r.participant_id} attempt ${r.attempt}`).join(', ') || 'none'}`,
     `Attempts after a tool was used (never fresh; decide their treatment before analysis): ${rows.filter(r => r.run_type !== 'qa' && r.prior_exposure).map(r => `${r.participant_id} attempt ${r.attempt} (${r.prior_exposure})`).join(', ') || 'none'}`,
-    ...(allocations.length ? [`Public link: ${allocations.length} slot(s) allocated · by sequence ${['A1', 'A2', 'B1', 'B2'].map(q => `${q} ${allocations.filter(a => a.sequence === q).length}`).join(', ')} · completed (counted) by sequence ${['A1', 'A2', 'B1', 'B2'].map(q => `${q} ${rows.filter(r => r.included && r.completed && r.entry === 'public' && r.sequence === q).length}`).join(', ')} · allocated but never submitted: ${allocations.filter(a => !rows.some(r => r.participant_id === a.participant_id)).length}`] : []),
+    ...(allocations.length ? [`Public link: ${allocations.length} slot(s) allocated · by sequence ${['A1', 'A2', 'B1', 'B2'].map(q => `${q} ${allocations.filter(a => a.sequence === q).length}`).join(', ')} · allocated but never submitted: ${allocations.filter(a => !rows.some(r => r.participant_id === a.participant_id)).length}`] : []),
+    `Stopping rule (proposed: at least 5 primary-analysable completions per sequence, main run): ${['A1', 'A2', 'B1', 'B2'].map(q => `${q} ${rows.filter(r => r.run_type === 'main' && r.primary_analyzable && r.sequence === q).length}`).join(', ')}`,
     ...issues.map(i => `- ${i}`),
     '', '## Main run', ...analyse(rows, 'main'),
     '', '## Pilot run (separate; never part of the primary analysis)', ...analyse(rows, 'pilot'),

@@ -3,7 +3,7 @@
 // visit, and as a best-effort beacon when the page closes. Only the record's allowlisted fields are sent: no
 // timers, names or chat content. The dev server never uploads. Without a collector (404, or 503 "not
 // configured") or when a record is refused, the end page falls back to the JSON download.
-import { checksum, listRecords, publicAllocation, type StudyBRecord } from './session';
+import { allocationRequest, checksum, listRecords, publicAllocation, type StudyBRecord } from './session';
 import type { PublicAllocation } from './allocation';
 import { PUBLIC_ID, allocationFor } from './record-core.js';
 
@@ -93,7 +93,7 @@ export async function allocate(): Promise<PublicAllocation | 'full' | 'failed'> 
   const controller = new AbortController();
   const abort = window.setTimeout(() => controller.abort(), 15_000);
   try {
-    const response = await fetch('/api/study-b-allocate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ v: 2, eligible: true }), signal: controller.signal, cache: 'no-store' });
+    const response = await fetch('/api/study-b-allocate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ v: 2, eligible: true, request: allocationRequest() }), signal: controller.signal, cache: 'no-store' });
     if (response.status === 409) return 'full';
     if (!response.ok) return 'failed';
     const a = await response.json() as PublicAllocation;

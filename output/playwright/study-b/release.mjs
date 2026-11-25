@@ -64,7 +64,9 @@ async function call(handler, { method = 'POST', url = '/', headers = {}, body, i
   await handler(req, res);
   return { status: res.statusCode, headers: res.headers, text: res.body, json: () => JSON.parse(res.body) };
 }
-const allocate = (ip, body = { v: 2, eligible: true }) => call(allocator, { body, ip });
+const hex = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
+const allocate = (ip, body = { v: 2, eligible: true, request: hex() }) => call(allocator, { body, ip });
+const counter = () => Number(store.get('nudge:study:v1:preview:studyb:slots')?.value ?? 0);
 const exportAs = (scope = 'all', token = EXPORT_TOKEN) => call(exporter, { method: 'GET', url: `/api/study-b-export?scope=${scope}`, headers: token ? { authorization: `Bearer ${token}` } : {}, ip: '10.9.0.1' });
 const exported = async (scope = 'all') => (await exportAs(scope)).json();
 const uuid = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -84,7 +86,8 @@ let issued = [];
   assert((await allocate('10.0.0.1')).status === 503, 'Allocate: without its signing secret the public link refuses to start (503), so nothing is allocated unsigned');
   process.env.STUDY_B_SECRET = SECRET;
   assert((await call(allocator, { method: 'GET' })).status === 405 && (await allocate('10.0.0.1', { v: 2 })).status === 422 && (await allocate('10.0.0.1', { v: 2, eligible: false })).status === 422
-    && (await allocate('10.0.0.1', { v: 2, eligible: true, age: 24 })).status === 422, 'Allocate: POST only; it takes exactly { v: 2, eligible: true } and nothing about the visitor');
+    && (await allocate('10.0.0.1', { v: 2, eligible: true, request: hex(), age: 24 })).status === 422 && (await allocate('10.0.0.1', { v: 2, eligible: true })).status === 422
+    && (await allocate('10.0.0.1', { v: 2, eligible: true, request: 'not-a-request-id' })).status === 422, 'Allocate: POST only; it takes exactly { v: 2, eligible: true, request } (a random request ID) and nothing about the visitor');
   assert(!store.has('nudge:study:v1:preview:studyb:slots'), 'Allocate: refused requests use no slot');
 
   // 40 visitors at once (STUDY_B_SLOTS = 40): unique slots in order, each with its balanced assignment.
@@ -105,6 +108,18 @@ let issued = [];
   const burst = [];
   for (let i = 0; i < 11; i++) burst.push((await allocate('10.4.0.1')).status);
   assert(burst.slice(0, 10).every(s => s === 200) && burst[10] === 429, 'Allocate: one address gets at most 10 slots an hour (429 after), so a script can’t drain the list');
+
+  // Repeats never take another slot: a retry after a lost reply, a second click, or two copies in flight at once.
+  const request = hex();
+  const n0 = counter();
+  const first = (await allocate('10.6.0.1', { v: 2, eligible: true, request })).json();
+  const again = await allocate('10.6.0.2', { v: 2, eligible: true, request });
+  assert(again.status === 200 && JSON.stringify(again.json()) === JSON.stringify(first) && counter() === n0 + 1, 'Allocate: the same request again (a lost reply, a retry) gets the same slot, ID and signature; no new slot is taken');
+  const twin = hex();
+  const [t1, t2] = await Promise.all([allocate('10.6.0.3', { v: 2, eligible: true, request: twin }), allocate('10.6.0.3', { v: 2, eligible: true, request: twin })]);
+  assert(t1.json().participant_id === t2.json().participant_id && t1.json().slot === t2.json().slot, `Allocate: two copies of one request in flight at once get the same allocation (${counter() - n0 - 1} slot(s) used for it)`);
+  process.env.STUDY_B_SLOTS = String(counter());
+  assert((await allocate('10.6.0.4', { v: 2, eligible: true, request })).json().participant_id === first.participant_id && (await allocate('10.6.0.5')).status === 409, 'Allocate: once the study is full, a repeat of an earlier request still gets its own slot; a new visitor is turned away');
   process.env.STUDY_B_SLOTS = '40';
 
   // Uploads for the public link: only allocated, signed slots with their own assignment.
@@ -143,9 +158,9 @@ let issued = [];
   await upload({ ...code, participant_id: 'QA2', session_id: uuid(7), run_type: 'qa', sequence: 'A2', baseline_topic_order: 'BA', preference_display_order: 'chatgpt_first', durations: {} });
   const study = await exported('study'), qa = await exported('qa'), all = await exported('all');
   assert(!study.records.some(x => x.run_type === 'qa') && qa.records.every(x => x.status === 'qa') && qa.records.length === 1 && qa.allocations.length === 0
-    && all.records.length === study.records.length + 1 && study.allocations.length === 50 && study.slot_cap === 40, 'Export: scope=study has no QA, scope=qa only QA (status qa), scope=all both; the study export lists every allocated slot and the cap');
+    && all.records.length === study.records.length + 1 && study.allocations.length === counter() - 2 && study.slot_cap === 40, 'Export: scope=study has no QA, scope=qa only QA (status qa), scope=all both; the study export lists every allocated slot and the cap');
   assert((await exportAs('study', null)).status === 401 && (await exportAs('study', 'not-the-token-not-the-token')).status === 401, 'Export: without the researcher token, nothing (401)');
-  assert([...store.keys()].filter(k => k.includes(':studyb:')).every(k => /^nudge:study:v1:preview:studyb:(records|slots|allocations)$/.test(k)), 'Storage: the slot counter, allocations and records live under this environment’s namespace');
+  assert([...store.keys()].filter(k => k.includes(':studyb:')).every(k => /^nudge:study:v1:preview:studyb:(records|slots|allocations|requests)$/.test(k)), 'Storage: the slot counter, allocations, request IDs and records live under this environment’s namespace');
 }
 
 // ---- Part 2: the participant pages (production build) ----
@@ -167,6 +182,11 @@ async function newPage(options = { viewport: { width: 1440, height: 900 } }) {
     const url = new URL(request.url());
     if (url.pathname === '/api/study-b-allocate') allocCalls.push(ip);
     if (mode === '503' && url.pathname === '/api/study-b-allocate') return route.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"storage unavailable"}' });
+    if (mode === 'lost' && url.pathname === '/api/study-b-allocate') {
+      // The server allocates, but the reply never reaches the browser.
+      await call(allocator, { method: 'POST', url: url.pathname, headers: request.headers(), body: request.postData() ?? undefined, ip });
+      return route.abort('connectionreset');
+    }
     const handler = { '/api/study-b': ingest, '/api/study-b-export': exporter, '/api/study-b-allocate': allocator }[url.pathname];
     if (!handler) return route.fulfill({ status: 404, body: 'not found' });
     const r = await call(handler, { method: request.method(), url: url.pathname + url.search, headers: request.headers(), body: request.postData() ?? undefined, ip });
@@ -346,6 +366,22 @@ async function walk(page, stop = 'done') {
   await page.getByRole('button', { name: /Begin the study/ }).click();
   await page.locator('[data-stage="baseline_1"]').waitFor();
   assert(Boolean((await local(page)).public), 'Allocation unavailable: trying again once it’s back starts the study');
+  await context.close();
+
+  ({ context, page } = await newPage());
+  await open(page);
+  await eligible(page);
+  await page.getByRole('checkbox', { name: 'I agree to take part.' }).check();
+  const n0 = counter();
+  mode = 'lost';
+  await page.getByRole('button', { name: /Begin the study/ }).click();
+  await until(async () => (await page.locator('.sb-stage-actions .sb-status').innerText()).includes('couldn’t start'), 'lost reply message');
+  mode = 'ok';
+  await page.getByRole('button', { name: /Begin the study/ }).click();
+  await page.locator('[data-stage="baseline_1"]').waitFor();
+  const kept = (await local(page)).public;
+  const issuedHere = (await exported('study')).allocations.filter(a => a.slot > n0);
+  assert(counter() === n0 + 1 && issuedHere.length === 1 && issuedHere[0].participant_id === kept.participant_id, 'A lost reply, then Begin again: the participant gets the slot the server already gave them; only one slot is used');
   await context.close();
 
   ({ context, page } = await newPage());

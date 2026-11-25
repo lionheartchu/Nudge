@@ -34,4 +34,16 @@ const { records, allocations = [], slot_cap: cap } = JSON.parse(text);
 const count = status => records.filter(r => r.status === status).length;
 console.log(`saved ${file}`);
 console.log(`${records.length} records · completed ${count('completed')} · incomplete ${count('incomplete')} · withdrawn ${count('withdrawn')} · superseded ${count('superseded')} · QA ${count('qa')}`);
-if (scope !== 'qa') console.log(`public link: ${allocations.length} of ${cap} slots allocated · by sequence ${['A1', 'A2', 'B1', 'B2'].map(q => `${q} ${allocations.filter(a => a.sequence === q).length}`).join(', ')}`);
+if (scope !== 'qa') {
+  // Recruitment progress per sequence, from the export alone (no answer key needed). "Primary" is the proposed
+  // stopping-rule count: completed main participants whose attempt never saw the baseline or a tool before.
+  const main = records.filter(r => r.run_type === 'main' && !r.replaced);
+  const row = q => {
+    const mine = main.filter(r => r.sequence === q);
+    const primary = mine.filter(r => r.completed && r.eligible === true && !r.prior_baseline_seen && r.prior_exposure.length === 0).length;
+    return `${q}: allocated ${allocations.filter(a => a.sequence === q).length} · in progress ${mine.filter(r => r.status === 'incomplete').length} · withdrawn ${mine.filter(r => r.status === 'withdrawn').length} · completed ${mine.filter(r => r.completed).length} · primary ${primary}${primary >= 5 ? ' ✓' : ''}`;
+  };
+  console.log(`public link: ${allocations.length} of ${cap} slots allocated`);
+  for (const q of ['A1', 'A2', 'B1', 'B2']) console.log(`  ${row(q)}`);
+  console.log('  primary = completed, first clean attempt (no earlier baseline or tool); target at least 5 per sequence');
+}

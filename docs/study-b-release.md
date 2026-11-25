@@ -22,8 +22,9 @@ Status: implemented and tested locally, not deployed. Recruitment needs a live s
 - **The slot list** (`record-core.js` `allocationFor`): slots 1–20 are the M01–M20 rows, block for block, so every block of 4 holds all four sequences.
   - Within each block the order is shuffled (seed 621). In the M01–M20 table, A1 came first in 4 of 5 blocks, which would have given A1 the first arrival of almost every block.
   - Later rounds shuffle the block order too, and odd rounds swap both orders. After 40 slots, each sequence has 10, with 5/5 baseline orders and 5/5 preference orders.
-- **The cap** is `STUDY_B_SLOTS` (default 20, at most 200). At the cap, visitors see “This study is full”.
-- **Limit:** one network address can take at most 10 slots an hour.
+- **The cap** is `STUDY_B_SLOTS` (40 on production, at most 200). At the cap, new visitors see “This study is full”.
+- **Repeats never take another slot.** Each browser sends one random request ID. A retry after a lost reply, a second click or a second tab gets the same slot, ID and signature back, even once the study is full. The one exception is two copies of the same request in flight at the same instant: the visitor still gets one allocation, and one extra slot is listed as allocated and unused.
+- **Limit:** one network address can take at most 10 new slots an hour.
 
 ## Records and collection (schema `nudge-study-b/2`)
 
@@ -68,6 +69,51 @@ STUDY_B_PROTOCOL=<path to the private protocol> node output/playwright/study-b/v
 5. **Verify live** before recruiting:
    - On a Preview (its own data namespace; needs a Protection Bypass for Automation secret), run the full public flow: allocation, export, scorer.
    - On Production, run QA codes end to end, then export and retrieve.
+
+## Proposed analysis and stopping rules (for approval)
+
+- **Primary-analysable completion:** all of the following.
+  - A main-run record from the public link: not pilot, not QA.
+  - Eligible, completed, the current attempt (not superseded), not a duplicate, with a valid checksum.
+  - An attempt that never saw the baseline questions or a tool before: `prior_baseline_seen` false and `prior_exposure` empty.
+
+  The scorer marks this as `primary_analyzable`.
+- **Flagged, not primary:** later attempts with `prior_baseline_seen` (a start-over) are reported separately for a sensitivity analysis. QA records are never analysed, and pilot records are analysed apart.
+- **Stopping rule:** close recruitment when every sequence has at least 5 primary-analysable completions, or when 40 slots have been allocated, whichever comes first. The export script prints progress per sequence.
+  - Slots are never recycled. Dropouts are made up only by continuing the list in order, so balance holds block by block.
+  - Because allocation continues in order, some sequences may pass 5 before the last one gets there.
+- **Reporting** (protocol §8): per sequence, slots allocated, started, completed, withdrawn and primary-analysable. The denominator isn't changed after outcomes are seen.
+- **Still to decide:**
+  - If 40 slots are reached before every sequence has 5, either extend in blocks of 4 (raise `STUDY_B_SLOTS`) or stop short.
+  - Whether a sequence with more than 5 primary completions uses all of them or the first 5 by slot.
+
+## Consent and eligibility review (for approval)
+
+What participants see now:
+- **Introduction:** the duration, two fictional decisions with Nudge and ChatGPT, and short questions.
+- **Eligibility:** three yes/no questions.
+- **Consent:** “Your answers are recorded anonymously for research. Please don’t enter real personal or financial information. You can stop at any time.” and “I agree to take part.”
+- **Stop dialog:** “Your answers so far are kept as an incomplete record.”
+- **End page:** an anonymous study code and receipt.
+
+The eligibility questions match protocol §2: ages 21–30, manages their own accounts, bills or retirement decisions, and has used generative AI. A laptop or desktop is required by the phone check. The protocol's rule to recruit outside the team, classmates and close friends is left to how the link is shared.
+
+**Genuinely missing before recruitment:**
+1. **Who runs the study, and a contact** (name or team, institution, email). No Study B page has one, and participants have no one to ask, or to send a withdrawal or deletion request to.
+2. **Where answers are stored:** on cloud services run by Vercel and Upstash.
+3. **What is and isn't recorded:** the answers and choices, the tool preference, the assigned order and an anonymous code. No names, chat content, timestamps or IP addresses are stored with the answers. The hosting platforms keep their own short-lived request logs.
+4. **Retention:** how long the records are kept, and when they're deleted.
+5. **Withdrawal:** that stopping keeps the answers given so far, and whether a participant can ask for them to be deleted later, quoting the study code on their end page.
+6. **ChatGPT:** that participants use ChatGPT under their own account and OpenAI's terms, the study doesn't see their chat, and they shouldn't paste personal information. Whether an account is needed should also be stated.
+7. **Compensation, if offered:** what it is (the same for everyone, protocol §2) and how to claim it without breaking anonymity, for example with the study code.
+8. **Ethics review:** a statement of approval or exemption, if one applies.
+
+Draft wording to adapt (adding it is a copy change for the team to approve; nothing has been changed yet):
+
+> This study is run by [team, institution]. Questions or requests: [email].
+> We record your answers, your choices, the tool you prefer and the order you were shown, under an anonymous code. We don't record your name or your ChatGPT conversation, and your answers carry no time stamps. Answers are stored with cloud services (Vercel and Upstash), which also keep short-lived technical logs, and are kept until [date or period], then deleted.
+> You can stop at any time; answers given so far are kept unless you ask us to delete them, quoting the study code shown at the end.
+> You'll use ChatGPT in your own browser under your own account and OpenAI's terms; please don't share personal information there.
 
 ## Decisions for the team before recruitment
 
