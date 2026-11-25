@@ -70,6 +70,14 @@ STUDY_B_PROTOCOL=<path to the private protocol> node output/playwright/study-b/v
    - On a Preview (its own data namespace; needs a Protection Bypass for Automation secret), run the full public flow: allocation, export, scorer.
    - On Production, run QA codes end to end, then export and retrieve.
 
+## Exposure time (amended 2026-11-25, before main recruitment)
+
+- **Each tool period is now up to 4 minutes** (was 6), the same for Nudge and ChatGPT, every topic and all four sequences. One constant, `TOOL_MINUTES` in `src/study-b/Task.tsx`, drives the timer, the tool introduction, the ChatGPT steps and the welcome outline.
+- **Finishing early is always allowed, and there's no minimum.** At 0 the timer reads “Time's up” and the participant chooses and finishes.
+- **A refresh, Retry or a return visit keeps the original start time,** so the 4 minutes are never extended.
+- **The protocol** (private copy, “Amendment 2026-11-25”) is updated to match. Questions, scenarios, scoring, hypotheses, thresholds and counterbalancing are unchanged.
+- **Session estimate:** “About 25–30 minutes”, from the protocol's stage targets with 4-minute tools (2 + 7 + 4 + 4 + 4 + 4 + 2 = 27). **To confirm with pilot timing.** Nothing promises less than 20 minutes.
+
 ## Research rules (approved 2026-11-25)
 
 - **Scenarios, questions and scoring are unchanged.**

@@ -126,7 +126,7 @@ const restartedWell = async (page, code, before, label) => {
   await page.getByRole('dialog').getByRole('button', { name: 'Restart study' }).click();
   await restartedWell(page, 'QA1', before, 'QA1 restart during the study');
   await advance(page, 'QA1', 'tool1');
-  assert(/^(6:00|5:5\d) left$/.test(await page.locator('.sb-timer').innerText()), 'QA1: the new session’s tool timer starts from six minutes');
+  assert(/^(4:00|3:5\d) left$/.test(await page.locator('.sb-timer').innerText()), 'QA1: the new session’s tool timer starts from four minutes');
   await advance(page, 'QA1', 'done');
 
   // 4. Refresh recovery for a QA code without &fresh=1 (QA4).

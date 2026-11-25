@@ -64,7 +64,7 @@ export function Welcome({ code, onBegin }: { code: string; onBegin: () => void }
   const [consent, setConsent] = useState(false);
   return <section className="sb-page sb-stage" aria-labelledby="sb-title">
     <div className="sb-stage-head">
-      <p className="sb-eyebrow">About 30–35 minutes</p>
+      <p className="sb-eyebrow">About 25–30 minutes</p>
       <h1 id="sb-title" className="sb-title" tabIndex={-1}>Financial decisions study</h1>
       <p className="sb-lede">You’ll explore two fictional money decisions, one with Nudge and one with ChatGPT, and answer short questions along the way.</p>
     </div>
@@ -105,7 +105,7 @@ export function PublicWelcome({ desktop, onBegin }: { desktop: boolean; onBegin:
   const begin = async () => { setState('starting'); const result = await onBegin(); if (result === 'failed') setState('failed'); };
   return <section className="sb-page sb-stage" aria-labelledby="sb-title">
     <div className="sb-stage-head">
-      <p className="sb-eyebrow">About 30–35 minutes</p>
+      <p className="sb-eyebrow">About 25–30 minutes</p>
       <h1 id="sb-title" className="sb-title" tabIndex={-1}>Financial decisions study</h1>
       <p className="sb-lede">You’ll explore two fictional money decisions, one with Nudge and one with ChatGPT, and answer short questions along the way.</p>
     </div>
@@ -213,7 +213,7 @@ function Handoff({ record }: { record: StudyBRecord }) {
   const name = `nudge-study-b-${record.participant_id}-${record.session_id.slice(0, 8)}.json`;
   const save = async (target: HTMLElement) => { download(target, name, await exportJSON([record]), 'application/json'); setSaved(name); };
   const code = <>
-    <p className="sb-code">Study code {record.participant_id} · receipt <span className="num" data-receipt>{receipt}</span>. The researcher uses this to match your {status === 'sent' ? 'answers' : 'file'}.</p>
+    <p className="sb-code">Study code {record.participant_id} · receipt <span className="num" data-receipt>{receipt}</span>{status === 'sent' ? '' : '. The research team uses this to match your file.'}</p>
     <p className="sb-code" data-contact>Questions, or want your answers deleted? Email <Contacts /> with your study code.</p>
   </>;
   if (status === null) return null;

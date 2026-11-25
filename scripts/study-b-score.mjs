@@ -8,7 +8,7 @@
 // Key file: --key, else ~/.config/nudge-study/study-b-answer-key.json (written with owner-only permissions).
 // Inputs are Study B JSON exports (participant end-page files, researcher "Download all" files and the central
 // export from scripts/study-b-export.mjs), merged by session. Pilot and QA records carry stage durations; the
-// report lists each pilot session's minutes against the planned 30–35. Writes DIR/study-b-scored-<date>.csv (one row per session) and DIR/study-b-report-<date>.md
+// report lists each pilot session's minutes against the planned 25–30 (amended: tools up to 4 minutes each). Writes DIR/study-b-scored-<date>.csv (one row per session) and DIR/study-b-report-<date>.md
 // (default DIR: study-exports/, which git ignores). The report never labels #12 or #20 "holds"/"breaks".
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -234,7 +234,7 @@ function score(files) {
     '', '## Main run (primary: first clean attempts)', ...analyse(rows, 'main'),
     ...(rows.some(r => r.run_type === 'main' && r.included && !r.clean_attempt) ? ['', '## Main run, supplementary (including later attempts)', ...analyse(rows, 'main', { supplementary: true })] : []),
     '', '## Pilot run (separate; never part of the primary analysis)', ...analyse(rows, 'pilot'),
-    '', '### Pilot timing (planned 30–35 minutes; each tool about 6)', ...timing(rows.filter(r => r.run_type === 'pilot' && !r.replaced)), '',
+    '', '### Pilot timing (planned 25–30 minutes; each tool up to 4)', ...timing(rows.filter(r => r.run_type === 'pilot' && !r.replaced)), '',
   ].join('\n');
   fs.writeFileSync(path.join(out, `study-b-report-${stamp}.md`), report);
   console.log(report);

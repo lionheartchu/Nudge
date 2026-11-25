@@ -174,7 +174,7 @@ async function runTool(page, tool, topic, w, code, slot, screens) {
   assert(await h1(page) === `Explore with ${name}` && norm(await page.locator('[data-instruction]').innerText()) === shown.intro(topic) && norm(await page.getByRole('button', { name: /^Start/ }).innerText()) === `Start with ${name}`
     && norm(await page.locator('.sb-intro .sb-eyebrow').textContent()) === `Decision ${slot === 'tool1' ? 1 : 2} of 2`
     && norm(await page.locator('.sb-preview').innerText()) === `${scenario.title} ${scenario.decision}`
-    && norm(await page.locator('.sb-meta').innerText()) === `Up to 6 minutes ${tool === 'nudge' ? 'Nudge opens on the next screen' : 'ChatGPT opens in a new tab; come back here to choose'} Then four questions without ${name}`, `${code}: the ${slot} intro names the decision (n of 2), the tool, the time, where the tool opens and what follows, then Start`);
+    && norm(await page.locator('.sb-meta').innerText()) === `Up to 4 minutes ${tool === 'nudge' ? 'Nudge opens on the next screen' : 'ChatGPT opens in a new tab; come back here to choose'} Then four questions without ${name}`, `${code}: the ${slot} intro names the decision (n of 2), the tool, the time, where the tool opens and what follows, then Start`);
   await noDisclaimers(page, `${code} ${slot} intro`);
   if (screens && slot === 'tool1') await shot(page, '03-tool-intro', w);
   await page.getByRole('button', { name: /^Start/ }).click();
@@ -197,7 +197,7 @@ async function runTool(page, tool, topic, w, code, slot, screens) {
   assert(!/leaves? less|may accrue|interest|can’t be spent|retirement savings|trade-off|flexib|buffer|in full leaves|passes up/i.test(`${decision} ${facts}`), `${code}: the shared scenario states facts and the decision only; the trade-offs are left to the tool`);
   assert(await situation.locator('.tm, button, details').count() === 0, `${code}: the situation is plain text, with no tool-specific definitions`);
   const timerText = norm(await page.locator('.sb-timer').innerText());
-  assert(/^[0-6]:\d\d left$/.test(timerText) && await page.locator('.sb-timer').getAttribute('title') === 'Up to 6 minutes', `${code}: the timer is a quiet countdown pill ("${timerText}")`);
+  assert(/^[0-4]:\d\d left$/.test(timerText) && await page.locator('.sb-timer').getAttribute('title') === 'Up to 4 minutes', `${code}: the timer is a quiet countdown pill ("${timerText}")`);
   factSheets[`${topic}-${tool}`] = `${decision} ${facts}`;
   const sessionId = (await current(page, code)).session_id;
   const timer = await page.evaluate(([k, id, s]) => JSON.parse(localStorage.getItem(k)).timers[id][s], [STORE, sessionId, slot]);
@@ -272,7 +272,7 @@ async function runTool(page, tool, topic, w, code, slot, screens) {
   }
   await page.reload({ waitUntil: 'networkidle' }); await page.locator('.sb-task').waitFor();
   const after = await page.evaluate(([k, id, s]) => JSON.parse(localStorage.getItem(k)).timers[id][s], [STORE, sessionId, slot]);
-  assert(after === timer && await stage(page) === slot, `${code}: a refresh keeps the ${slot} task and its six-minute timer`);
+  assert(after === timer && await stage(page) === slot, `${code}: a refresh keeps the ${slot} task and its four-minute timer`);
   assert(await page.getByRole('button', { name: /Finish topic/ }).isDisabled(), `${code}: Finish topic waits for a recommendation`);
   if (tool === 'nudge') {
     await page.locator('.option').nth(1).locator('.option-pay').click();

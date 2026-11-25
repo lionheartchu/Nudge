@@ -7,7 +7,9 @@ import type { Tool, Topic } from './allocation';
 import { cardOutcome, contribution, definition, matchCap, optionAmount, sam, scenarios, type Scenario } from './scenarios';
 import { Rich } from './Quiz';
 
-export const TOOL_MINUTES = 6;
+// Maximum exposure per tool, the same for Nudge and ChatGPT (amended 2026-11-25 from 6 to 4 minutes). Finishing
+// early is always allowed and there is no minimum; at 0 the timer reads “Time’s up” and the participant chooses.
+export const TOOL_MINUTES = 4;
 export const toolName = (tool: Tool) => (tool === 'nudge' ? 'Nudge' : 'ChatGPT');
 
 // The tool's mark, the same size and lavender circle for both: Nudge's own fold, a generic chat icon for ChatGPT.
