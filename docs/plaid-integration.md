@@ -2,6 +2,42 @@
 
 Status, November 23, 2026: PR #2 (`aarushi/plaid-sandbox`, new work in commit `c6d2189`) is built on the November 9 `feat/authorization-study` branch. It conflicts with 9 files on `develop` and should not be merged as is. Port it onto `develop` in a fresh branch instead.
 
+**Implemented, November 29, 2026,** on `feat/plaid-sandbox` (pull request into `develop`). What was built and where it differs from the plan below:
+
+- **Entry:** **Connect your accounts**, marked "Plaid Sandbox", beside the Overview's Accounts heading (not on the homepage). The app asks `GET /api/plaid/status` once the product views open, never on the homepage or a study route. With connected accounts the same place offers **Use sample data** and **Connect other accounts**.
+- **Flow** (`src/plaid/PlaidConnect.tsx`):
+  - **Intro:** "Plaid Sandbox · Test accounts only", one sentence, and the test sign-in details in a collapsed disclosure.
+  - **Plaid Link**, then **Accounts connected:** the accounts and their balances (a card shows what's owed), plus only the dates the comparison needs and the accounts don't include.
+  - **Overview.**
+- **Adapter** (`src/plaid/adapter.ts`, `readSnapshot`). It invents nothing:
+  - The **statement and minimum** come only from the card statement. Without them, or with a statement more than two months old, the accounts can't be compared; the dialog says why and offers sample data.
+  - The **due date** comes from the statement when usable; otherwise the user enters it.
+  - The **payday** is estimated from at least two regular payroll deposits; otherwise the user enters it.
+  - The **upcoming bill** is optional: a monthly phone-like charge whose next date falls before payday. Without one, `Scenario.phoneBill` is 0. The comparison then uses checking, the payment and the statement; the bill rows, the confirmation and the "phone bill" reason are hidden; and the Overview says no recurring bills were found before payday.
+  - The payment date is tomorrow, as in the demo. Amounts are rounded to whole dollars toward caution, stated in "How this was calculated".
+- **Sources:** `Scenario.plaid` (absent for Alex) holds the bank, which checking balance it gave, where the due date and payday came from (`SourceKind`: bank, estimated, entered, calculated) and ISO dates.
+  - Screens show short notes ("From First Platypus Bank", "From the card statement", "Estimated from payroll deposits", "Entered by you"). Sources & calculation gives each kind its own look.
+  - The header's "Sandbox · Test data" tag identifies the source once.
+  - Activity is listed in date order; Alex's keeps its fixed order.
+- **Wording:**
+  - Balances after a simulated payment are "Checking after payment" everywhere, including Alex's demo (was "Checking now" / "Checking balance now").
+  - With connected accounts, "Demo payment" and "Demo result" become "Payment simulated" and "Result". Alex's sample demo and both studies keep their wording.
+  - The simulation disclosures stay at Review and the result.
+- **Decisions:** `State.plaid.decisions`, separate from Alex's `decisions`. They are kept in session storage only and end with Use sample data, a new connection or Reset. **Try next month** is hidden.
+- **Server:**
+  - `api/_lib/plaid.js` and `api/plaid/{status,link-token,exchange}.js`. Exchange reads the snapshot, then removes the Item (`/item/remove`).
+  - `server/plaid-api.js` mounts the same handlers in `npm run dev` and `npm run preview`.
+  - `vercel.json` gives `exchange` 30 seconds, because Plaid retries while it prepares transactions.
+- **Tests:** `output/playwright/plaid/server.mjs` (Plaid mocked) and `output/playwright/plaid/verify.mjs` (Link and `/api/plaid/*` stubbed). No live Plaid calls in tests.
+
+### Setup
+
+1. **Local:** copy `.env.example` to `.env` and add the Sandbox `PLAID_CLIENT_ID` and `PLAID_SECRET`. Then restart `npm run dev`.
+2. **Test user:** in Plaid Link, choose First Platypus Bank.
+   - `user_nudge` (any password) gives Alex's month, after creating it in the Plaid Dashboard from `docs/plaid-custom-user-alex.json` (Sandbox → Sandbox Studio → Users).
+   - Plaid's `user_good` / `pass_good` is Plaid's standard test user. If its card statement is old, Nudge says the accounts can't be compared yet.
+3. **Vercel Preview:** in a Vercel project for the product (not `nudge-study-b` or the Study A project), add `PLAID_CLIENT_ID`, `PLAID_SECRET` and `PLAID_ENV=sandbox` to the **Preview** environment only. Without them the option stays hidden.
+
 ## Target behavior (team decision)
 
 1. The one-click Alex demo stays the default and works exactly as today.

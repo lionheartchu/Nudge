@@ -1,5 +1,5 @@
-import { useEffect, useReducer, useRef } from 'react';
-import { reducer, scenarioOf, viewOf, type View } from './flow';
+import { useEffect, useReducer, useRef, useState } from 'react';
+import { recordsOf, reducer, scenarioOf, viewOf, type View } from './flow';
 import { restore, persist } from './persist';
 import { study } from './connect/study';
 import { LearnProvider } from './components/Tip';
@@ -11,6 +11,7 @@ import { Workspace } from './views/Workspace';
 import { Decisions } from './views/Decisions';
 import { Revisit } from './views/Revisit';
 import { ResearchPanel } from './connect/ResearchPanel';
+import { plaidAvailable } from './plaid/link';
 import './styles/product.css';
 
 // One reducer and learning context for the whole journey: Overview, Card decision, Compare, My decisions and the
@@ -24,6 +25,17 @@ export function App() {
   const studying = study().active;
 
   useEffect(() => { persist(state); }, [state]);
+
+  // The optional Plaid Sandbox connection shows only where the server has Sandbox keys. The app asks once, when the
+  // product views open (never on the homepage or a study route: a session, its researcher view, the link-test pages).
+  const [plaidReady, setPlaidReady] = useState(false);
+  const asked = useRef(false);
+  const inProduct = !studying && !study().researcher && !location.pathname.startsWith('/link-test') && view !== null;
+  useEffect(() => {
+    if (!inProduct || asked.current) return;
+    asked.current = true;
+    plaidAvailable().then(ok => { if (ok) setPlaidReady(true); });
+  }, [inProduct]);
 
   // Each view starts at the top with its heading focused (also when Compare or the result dialog closes).
   useEffect(() => {
@@ -56,10 +68,10 @@ export function App() {
   return <LearnProvider value={{ bill: state.bill, payment: state.paid ?? s.statement, completed: state.paid !== null, scenario: s, goalSet: state.goalSet }}>
     <div className="app">
       {!showLanding(state) && <div inert={state.workspace}><Header onReset={reset} showReset={view !== null || state.stage === 'connected'}
-        page={page} month={s.monthName} completed={state.paid !== null} saved={state.decisions.length}
+        page={page} month={s.monthName} completed={state.paid !== null} saved={recordsOf(state).length} sandbox={!!state.plaid}
         onOverview={() => dispatch({ type: 'show-overview' })} onDecision={() => dispatch({ type: 'show-discovery' })} onDecisions={() => dispatch({ type: 'show-decisions' })} /></div>}
       <main ref={main} className={showLanding(state) ? 'main main-landing' : 'main'} inert={state.workspace}>
-        {state.stage === 'overview' ? <Overview state={state} dispatch={dispatch} />
+        {state.stage === 'overview' ? <Overview state={state} dispatch={dispatch} plaidReady={plaidReady} />
           : state.stage === 'dashboard' ? <Dashboard state={state} dispatch={dispatch} />
             : state.stage === 'decisions' ? <Decisions state={state} dispatch={dispatch} />
               : state.stage === 'revisit' ? <Revisit state={state} dispatch={dispatch} />

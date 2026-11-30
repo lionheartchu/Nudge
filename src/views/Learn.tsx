@@ -1,5 +1,5 @@
 import { X } from '@phosphor-icons/react';
-import { demo, learningSummary, money, outcome, signed, type Bill, type Scenario } from '../model';
+import { demo, hasBill, learningSummary, money, outcome, signed, type Bill, type Scenario } from '../model';
 import type { Choice } from '../flow';
 import { LearnScope, T } from '../components/Tip';
 import { Dialog } from '../components/Dialog';
@@ -23,10 +23,14 @@ export function OptionExplanation({ option, payment, bill, onClose, scenario: s 
   const keeps = o.vsGoal === 0 ? owner : o.vsGoal > 0 ? `more than ${owner}` : `less than ${owner}`;
   const tradeoff = o.remaining === 0
     ? <>Paying the full statement usually avoids {interest}. {o.shortfall
-      ? <>But after the phone bill, checking would fall below $0 before payday, which can mean a declined payment or an <T id="overdraft">overdraft</T> fee.</>
+      ? hasBill(s)
+        ? <>But after the phone bill, checking would fall below $0 before payday, which can mean a declined payment or an <T id="overdraft">overdraft</T> fee.</>
+        : <>But checking would fall below $0 before payday, which can mean a declined payment or an <T id="overdraft">overdraft</T> fee.</>
       : <>{o.vsGoal < 0 ? 'But you’d keep' : 'You’d also keep'} {keeps} {buffer} until payday.</>}</>
     : o.shortfall
-      ? <>After the phone bill, checking would still fall below $0 before payday, and the unpaid part may accrue {interest}.</>
+      ? hasBill(s)
+        ? <>After the phone bill, checking would still fall below $0 before payday, and the unpaid part may accrue {interest}.</>
+        : <>Checking would still fall below $0 before payday, and the unpaid part may accrue {interest}.</>
       : <>You keep {keeps} {buffer} until payday, but the unpaid part may accrue {interest}.</>;
   return <Dialog className="dialog explain-dialog" labelledBy="explain-title" onClose={onClose}>
     <div className="dialog-heading">
@@ -36,7 +40,7 @@ export function OptionExplanation({ option, payment, bill, onClose, scenario: s 
     <LearnScope value={{ payment }}>
       <dl className="outcomes">
         <div><dt><T id="projected">Projected cash before payday</T></dt><dd className={`num${o.shortfall ? ' bad' : o.vsGoal >= 0 ? ' good' : ''}`}>{signed(o.projected)}</dd>
-          <span className="fine">{bill === 'rejected' ? 'Phone bill excluded' : `Includes the ${bill === 'predicted' ? 'predicted ' : ''}${money(s.phoneBill)} phone bill`}</span></div>
+          <span className="fine">{!hasBill(s) ? 'No recurring bills found' : bill === 'rejected' ? 'Phone bill excluded' : `Includes the ${bill === 'predicted' ? 'predicted ' : ''}${money(s.phoneBill)} phone bill`}</span></div>
         <div><dt><T id="unpaid">Statement left unpaid</T></dt><dd className="num">{money(o.remaining)}</dd>
           <span className="fine">{o.remaining > 0 ? 'Carries to next month’s statement' : 'Statement cleared'}</span></div>
       </dl>

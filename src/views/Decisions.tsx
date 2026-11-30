@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { ArrowRight, CheckCircle, NotePencil, Trash } from '@phosphor-icons/react';
 import { money, signed } from '../model';
 import { nextMonth, reasonTags, type ReasonTag } from '../data';
-import type { Action, DecisionRecord, State } from '../flow';
+import { recordsOf, type Action, type DecisionRecord, type State } from '../flow';
 import { ReasonList } from './Dashboard';
 import '../styles/discovery.css';
 
@@ -15,7 +15,7 @@ function ReasonEditor({ record, onSave, onCancel }: { record: DecisionRecord; on
   return <form className="record-reason" onSubmit={event => { event.preventDefault(); onSave(reasons, note); }}>
     <fieldset>
       <legend>Why this amount? <span className="fine">Optional</span></legend>
-      <div className="chip-row">{reasonTags.map(tag => <label key={tag} className={`chip${reasons.includes(tag) ? ' is-on' : ''}`}>
+      <div className="chip-row">{reasonTags.filter(tag => record.phoneBill > 0 || tag !== 'Phone bill before payday').map(tag => <label key={tag} className={`chip${reasons.includes(tag) ? ' is-on' : ''}`}>
         <input type="checkbox" checked={reasons.includes(tag)} onChange={() => setReasons(list => (list.includes(tag) ? list.filter(t => t !== tag) : [...list, tag]))} />{tag}
       </label>)}</div>
     </fieldset>
@@ -42,7 +42,7 @@ function Record({ record, dispatch }: { record: DecisionRecord; dispatch: (a: Ac
     <dl className="outcomes record-figures">
       <div><dt>Cash before payday</dt><dd className={`num${vsGoal >= 0 ? ' good' : ''}`}>{signed(record.projected)}</dd><span className="fine">{vsGoal === 0 ? `Kept ${buffer}` : vsGoal > 0 ? `${money(vsGoal)} above ${buffer}` : `${money(-vsGoal)} under ${buffer}`}</span></div>
       <div><dt>Statement left unpaid</dt><dd className="num">{money(record.remaining)}</dd><span className="fine">{record.remaining === 0 ? 'Statement cleared' : record.followUp === 'paid' ? `You paid it after payday, ${record.payday}` : record.followUp === 'not-yet' ? 'Not paid yet, you said' : 'Carries to next month’s statement'}</span></div>
-      <div><dt>Phone bill</dt><dd className="num">{record.bill === 'rejected' ? '—' : money(record.phoneBill)}</dd><span className="fine">{record.bill === 'rejected' ? 'Excluded by you' : record.bill === 'confirmed' ? 'Confirmed by you' : 'Predicted, included'}</span></div>
+      <div><dt>Phone bill</dt><dd className="num">{record.bill === 'rejected' || !record.phoneBill ? '—' : money(record.phoneBill)}</dd><span className="fine">{!record.phoneBill ? 'None found before payday' : record.bill === 'rejected' ? 'Excluded by you' : record.bill === 'confirmed' ? 'Confirmed by you' : 'Predicted, included'}</span></div>
     </dl>
     <section className="record-section" aria-label="Your reason">
       <h3>Your reason</h3>
@@ -68,10 +68,10 @@ function Record({ record, dispatch }: { record: DecisionRecord; dispatch: (a: Ac
 // My decisions: the simulated decisions saved on this device, newest first, with what was chosen, why, and what
 // is still open. Reasons can be added or edited; deleting a record never undoes the simulated payment.
 export function Decisions({ state, dispatch }: { state: State; dispatch: (a: Action) => void }) {
-  const records = [...state.decisions].reverse();
-  const canTryNext = state.paid !== null && nextMonth[state.month] !== null;
+  const records = [...recordsOf(state)].reverse();
+  const canTryNext = state.paid !== null && !state.plaid && nextMonth[state.month] !== null;
   return <section className="decisions" aria-labelledby="decisions-title">
-    <p className="snapshot fine">Saved in this browser · Demo decisions</p>
+    <p className="snapshot fine">{state.plaid ? `${state.plaid.scenario.plaid?.institution} · Kept for this connection only` : 'Saved in this browser · Demo decisions'}</p>
     <h1 id="decisions-title" className="h-large">My decisions</h1>
     <p className="lede">What you chose, why, and what’s still open.</p>
     {records.length === 0

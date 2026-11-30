@@ -36,6 +36,8 @@ npm run dev        # http://127.0.0.1:4173/
 
 `npm run typecheck`, `npm run build` and `npm run preview` (production build) also work. No environment variables are needed to run the product or the studies locally.
 
+**Optional Plaid Sandbox:** with Sandbox keys in `.env` (copy `.env.example`), the Overview offers **Connect your accounts** (Plaid Sandbox, test accounts only), then the same journey on the connected test figures. Without keys the option is hidden. See `docs/plaid-integration.md` for test users, data rules and Vercel Preview setup.
+
 ## Routes
 
 | URL | What opens |
@@ -81,6 +83,7 @@ These dates are fixed on purpose: the studies and the October → November story
 | `src/flow.ts`, `src/persist.ts` | The product state machine; saved decisions (`localStorage`) and session (`sessionStorage`) |
 | `src/App.tsx`, `src/main.tsx` | App shell, browser history, routes |
 | `src/views/` | Landing (homepage), Connect (demo entry), Overview, Dashboard (card decision and result), Workspace (Compare), Review, Decisions, Revisit, Learn, Header |
+| `src/plaid/`, `api/plaid/`, `api/_lib/plaid.js`, `server/plaid-api.js` | Optional Plaid Sandbox connection: Link, the snapshot adapter, the server functions and their dev/preview mount |
 | `src/components/` | Shared components: Tip/Term explanations, Dialog, PhoneBill, BufferSetting |
 | `src/learn.ts` | Explanation content |
 | `src/styles/tokens.css` | Design tokens (see `docs/DESIGN_SYSTEM.md`) |
@@ -117,6 +120,8 @@ node output/playwright/product/verify.mjs        # the demo journey, homepage to
 node output/playwright/compare/verify.mjs        # Compare and the cash buffer
 node output/playwright/connect-flow/verify.mjs   # Study A
 node output/playwright/study-b/verify.mjs        # Study B
+node output/playwright/plaid/verify.mjs          # Plaid Sandbox path (Plaid stubbed; no keys needed)
+node output/playwright/plaid/server.mjs          # Plaid API functions (Plaid mocked; no server needed)
 ```
 
 With a production build (`npm run build && npx vite preview --port 4177 --strictPort`):
@@ -137,6 +142,6 @@ The scripts also accept `PLAYWRIGHT_PATH=<path to playwright/index.mjs>` if Play
 
 - `docs/DESIGN_SYSTEM.md`: colors, type, spacing, components and content rules
 - `docs/PROGRESS.md`: what changed, decisions and open items
-- `docs/plaid-integration.md`: how to bring the Plaid Sandbox work onto `develop`
+- `docs/plaid-integration.md`: the Plaid Sandbox integration: plan, what was built, setup
 - `docs/connect-flow-handoff.md` (Study A), `docs/study-b-handoff.md` (Study B)
 - `AGENTS.md`: rules for changes (read before editing UI)

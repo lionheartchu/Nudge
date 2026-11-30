@@ -3,23 +3,25 @@ import { T } from '../components/Tip';
 
 export type Page = 'overview' | 'decision' | 'compare' | 'decisions' | 'revisit';
 
-// The product header: wordmark, the three places a person returns to, the sample-data tag and Reset.
+// The product header: wordmark, the three places a person returns to, the sample-data (or Plaid Sandbox) tag and Reset.
 // On phones the navigation takes its own row and Reset keeps its name for assistive tech but shows only the icon.
-export function Header({ onReset, showReset, page, month, completed, saved = 0, onOverview, onDecision, onDecisions }: {
-  onReset: () => void; showReset: boolean; page?: Page; month?: string; completed?: boolean; saved?: number;
+export function Header({ onReset, showReset, page, month, completed, saved = 0, sandbox = false, onOverview, onDecision, onDecisions }: {
+  onReset: () => void; showReset: boolean; page?: Page; month?: string; completed?: boolean; saved?: number; sandbox?: boolean;
   onOverview?: () => void; onDecision?: () => void; onDecisions?: () => void;
 }) {
   return <header className="topbar">
     <span className="wordmark" aria-label="nudge"><img src="/assets/nudge-fold.svg" alt="" width="18" height="18" />nudge</span>
     {page && <nav className="page-nav" aria-label="Main navigation">
       <button type="button" aria-current={page === 'overview' ? 'page' : undefined} onClick={onOverview}>Overview</button>
-      <button type="button" aria-current={page === 'decision' || page === 'revisit' ? 'page' : undefined} aria-label={page === 'compare' ? 'Back to Card decision' : undefined} onClick={onDecision}>{completed ? 'Demo result' : 'Card decision'}</button>
+      <button type="button" aria-current={page === 'decision' || page === 'revisit' ? 'page' : undefined} aria-label={page === 'compare' ? 'Back to Card decision' : undefined} onClick={onDecision}>{completed ? sandbox ? 'Result' : 'Demo result' : 'Card decision'}</button>
       {page === 'compare' && <span className="page-nav-section" aria-current="page">Compare</span>}
       {onDecisions && <button type="button" aria-current={page === 'decisions' ? 'page' : undefined} onClick={onDecisions}>My decisions{saved > 0 && <><span className="nav-count" aria-hidden="true">{saved}</span><span className="sr-only"> ({saved} saved)</span></>}</button>}
     </nav>}
     <div className="topbar-right">
       {month && page && <span className="month-tag">{month}</span>}
-      <span className="demo-tag"><T id="demoData"><span className="demo-tag-long">Demo · Sample data</span><span className="demo-tag-short">Demo</span> <Info size={15} aria-hidden /></T></span>
+      <span className="demo-tag">{sandbox
+        ? <T id="sandboxData"><span className="demo-tag-long">Sandbox · Test data</span><span className="demo-tag-short">Sandbox</span> <Info size={15} aria-hidden /></T>
+        : <T id="demoData"><span className="demo-tag-long">Demo · Sample data</span><span className="demo-tag-short">Demo</span> <Info size={15} aria-hidden /></T>}</span>
       {showReset && <button type="button" className="btn btn-quiet reset-demo" onClick={onReset}><ArrowCounterClockwise size={18} aria-hidden /><span className="reset-label"> Reset demo</span></button>}
     </div>
   </header>;

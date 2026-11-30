@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { CalendarCheck, CheckCircle } from '@phosphor-icons/react';
-import { bufferName, learningSummary, money, outcome, signed } from '../model';
+import { bufferName, hasBill, learningSummary, money, outcome, signed } from '../model';
 import { reasonTags, type ReasonTag } from '../data';
-import { scenarioOf, type Action, type State } from '../flow';
+import { recordsOf, scenarioOf, type Action, type State } from '../flow';
 import { T } from '../components/Tip';
 import { Dialog } from '../components/Dialog';
 
@@ -15,7 +15,7 @@ export function Review({ state, payment, dispatch }: { state: State; payment: nu
   const s = scenarioOf(state);
   const o = outcome(done ? state.paid! : payment, state.bill, s);
   const buffer = bufferName(s, state.goalSet);
-  const record = state.recordId ? state.decisions.find(r => r.id === state.recordId) : undefined;
+  const record = state.recordId ? recordsOf(state).find(r => r.id === state.recordId) : undefined;
   const [reasons, setReasons] = useState<ReasonTag[]>(record?.reasons ?? []);
   const [note, setNote] = useState(record?.note ?? '');
   const noteId = useId();
@@ -29,7 +29,7 @@ export function Review({ state, payment, dispatch }: { state: State; payment: nu
   return <Dialog className={`dialog review-dialog${done ? ' is-complete' : ''}`} labelledBy="review-title" onClose={() => (done ? finish() : dispatch({ type: 'close-review' }))}>
     <div className="review-heading">
       {done && <CheckCircle size={28} weight="fill" className="done-mark" aria-hidden />}
-      <h2 id="review-title" ref={heading} tabIndex={-1}>{done ? 'Demo payment completed' : 'Review your payment'}</h2>
+      <h2 id="review-title" ref={heading} tabIndex={-1}>{done ? s.plaid ? 'Payment simulated' : 'Demo payment completed' : 'Review your payment'}</h2>
     </div>
     <p className="dialog-note">{done ? 'Simulation complete · No money moved.' : 'Simulation only · No money moves.'}</p>
     <div className="payment-summary">
@@ -41,7 +41,7 @@ export function Review({ state, payment, dispatch }: { state: State; payment: nu
       <div><dt>To</dt><dd>{s.cardName}</dd></div>
     </dl>}
     <dl className="outcomes">
-      {done && <div><dt><T id="checking">Checking balance</T> now</dt><dd className="num">{money(o.afterPayment)}</dd></div>}
+      {done && <div><dt><T id="afterPayment">Checking after payment</T></dt><dd className="num">{money(o.afterPayment)}</dd></div>}
       <div><dt><T id="projected">Projected cash before payday</T></dt><dd className={`num${o.vsGoal >= 0 ? ' good' : ''}`}>{signed(o.projected)}</dd>
         <span className="fine">{o.vsGoal === 0 ? `Keeps ${buffer}` : o.vsGoal > 0 ? `${money(o.vsGoal)} above ${buffer}` : `${money(-o.vsGoal)} under ${buffer}`}</span></div>
       <div><dt><T id="unpaid">Statement left unpaid</T></dt><dd className="num">{money(o.remaining)}</dd><span className="fine">{o.remaining > 0 ? 'Carries to next month’s statement' : 'Statement cleared'}</span></div>
@@ -49,7 +49,7 @@ export function Review({ state, payment, dispatch }: { state: State; payment: nu
     {!done && <p className="callout review-tradeoff"><strong>The trade-off</strong> {learningSummary(o.payment, state.bill, s)}{o.remaining > 0 && <> <T id="interest">Interest</T> may apply to the unpaid part, depending on your card’s <T id="apr">APR</T> and terms.</>}</p>}
     {done && <fieldset className="record-reason">
       <legend>Why this amount? <span className="fine">Optional</span></legend>
-      <div className="chip-row">{reasonTags.map(tag => <label key={tag} className={`chip${reasons.includes(tag) ? ' is-on' : ''}`}>
+      <div className="chip-row">{reasonTags.filter(tag => hasBill(s) || tag !== 'Phone bill before payday').map(tag => <label key={tag} className={`chip${reasons.includes(tag) ? ' is-on' : ''}`}>
         <input type="checkbox" checked={reasons.includes(tag)} onChange={() => toggle(tag)} />{tag}
       </label>)}</div>
       <label className="reason-input" htmlFor={noteId}><span>In your own words</span>
@@ -58,7 +58,7 @@ export function Review({ state, payment, dispatch }: { state: State; payment: nu
     </fieldset>}
     {done && <div className="reminder">
       <span className="reminder-icon"><CalendarCheck size={22} aria-hidden /></span>
-      <span><strong>Review after payday</strong><span>{state.reminder ? `Saved for ${s.payday} in this demo; not a real notification.` : o.remaining > 0 ? `Look at the ${money(o.remaining)} left on ${s.payday}.` : `Check your cash on ${s.payday}.`}</span></span>
+      <span><strong>Review after payday</strong><span>{state.reminder ? `Saved for ${s.payday}${s.plaid ? '' : ' in this demo'}; not a real notification.` : o.remaining > 0 ? `Look at the ${money(o.remaining)} left on ${s.payday}.` : `Check your cash on ${s.payday}.`}</span></span>
       <button type="button" className="btn btn-secondary" aria-pressed={state.reminder} onClick={() => dispatch({ type: 'reminder' })}>{state.reminder ? 'Remove' : 'Add reminder'}</button>
     </div>}
     <div className="dialog-actions">

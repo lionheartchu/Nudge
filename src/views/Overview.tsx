@@ -1,68 +1,124 @@
+import { useState, type ReactNode } from 'react';
 import { ArrowDownLeft, ArrowRight, Bank, CalendarBlank, CreditCard, WarningCircle } from '@phosphor-icons/react';
-import { bufferName, explain, insight, money, outcome, signed } from '../model';
+import { bufferName, explain, hasBill, insight, money, outcome, signed, simulated, sourceNote } from '../model';
 import { paymentFor, scenarioOf, type Action, type State } from '../flow';
 import { T } from '../components/Tip';
 import { PhoneBill } from '../components/PhoneBill';
+import { PlaidConnect } from '../plaid/PlaidConnect';
 import '../styles/overview.css';
 
 // Overview: the one situation that matters this month comes first, then the accounts, the dated activity it
-// depends on and the cash outlook. Every figure is the month in view (October, or November after the check-in).
-export function Overview({ state, dispatch }: { state: State; dispatch: (action: Action) => void }) {
+// depends on and the cash outlook. Every figure is the month in view (October, or November after the check-in), or
+// the Plaid Sandbox test accounts. With Plaid configured, the Accounts heading offers that optional connection.
+export function Overview({ state, dispatch, plaidReady = false }: { state: State; dispatch: (action: Action) => void; plaidReady?: boolean }) {
   const { bill, paid, choice } = state;
   const s = scenarioOf(state);
+  const [connecting, setConnecting] = useState(false);
   const result = paid !== null ? outcome(paid, bill, s) : null;
   const full = insight(bill, s).full;
   const draft = choice ? paymentFor(state, choice) : null;
   const outlook = result ?? (draft === null ? full : outcome(draft, bill, s));
-  const outlookTitle = result ? 'After your demo payment' : draft !== null ? 'With your draft payment' : 'If you pay in full';
+  const outlookTitle = result ? `After your ${simulated(s)} payment` : draft !== null ? 'With your draft payment' : 'If you pay in full';
+  const note = s.plaid ? sourceNote(s.plaid) : null;
+  const here = s.plaid ? 'simulation' : 'demo';
   const buffer = bufferName(s, state.goalSet);
   // A shared dollar scale keeps the zero and buffer markers aligned across rows.
   const chartWidth = s.checking + s.phoneBill;
   const zero = s.phoneBill / chartWidth * 100;
-  const goal = zero + s.goal / chartWidth * 100;
+  const goal = Math.min(100, zero + s.goal / chartWidth * 100);
   const balances = [
     { label: 'Starting balance', value: s.checking },
     { label: 'After card payment', value: outlook.afterPayment },
     { label: 'Before payday', value: outlook.projected },
   ];
   const openDecision = () => dispatch({ type: 'show-discovery' });
+  // The dated activity: Alex's rows in their fixed order; Plaid's by date (the due date is the user's own).
+  const agenda: { key: keyof NonNullable<typeof s.plaid>['dates']; row: ReactNode }[] = [
+    { key: 'payment', row: (
+      <li key="payment" className="agenda-row overview-payment">
+        <span className="agenda-date">{s.paymentDate}</span>
+        <div className="overview-identity"><CreditCard className="overview-icon" aria-hidden /><div><strong>Card payment</strong><span>{result ? 'No money moved' : draft !== null ? 'Draft from Compare' : 'Not chosen yet'}</span></div></div>
+        <span className="agenda-status">{result ? 'Simulated' : draft !== null ? 'Draft' : 'Compare options'}</span>
+        <div className="agenda-amount">{result ? <span className="num">{money(result.payment)}</span> : draft !== null ? <span className="num">{money(draft)}</span> : <span className="fine">—</span>}</div>
+      </li>
+    ) },
+    { key: 'bill', row: (
+      <li key="bill" className="agenda-row agenda-phone">
+        <span className="agenda-date">{s.phoneDate}</span>
+        {result ? <>
+          <div className="overview-identity"><CalendarBlank className="overview-icon" aria-hidden /><div><strong>Phone bill</strong><span>{bill === 'predicted' ? `From past transactions · included in the ${s.plaid ? '' : 'demo '}projection` : bill === 'confirmed' ? `Confirmed by you · included in the ${s.plaid ? '' : 'demo '}projection` : `Removed by you · not included in the ${s.plaid ? '' : 'demo '}projection`}</span></div></div>
+          <span className="agenda-status">{bill === 'predicted' ? 'Predicted' : bill === 'confirmed' ? 'Confirmed' : 'Excluded'}</span>
+          <span className="agenda-amount num">{bill === 'rejected' ? '—' : money(s.phoneBill)}</span>
+        </> : <PhoneBill presentation="activity" scenario={s} bill={bill} onChange={next => dispatch({ type: 'bill', bill: next })} />}
+      </li>
+    ) },
+    { key: 'due', row: (
+      <li key="due" className="agenda-row">
+        <span className="agenda-date">{s.dueDate}</span>
+        <div className="overview-identity"><CalendarBlank className="overview-icon" aria-hidden /><div><strong>Credit card due date</strong><span>{result ? result.remaining > 0 ? 'Unpaid statement may accrue interest; no fees or interest estimated.' : `Statement cleared in this ${here}` : note ? note.due : 'From the card statement'}</span></div></div>
+        <span className="agenda-status">{result ? result.remaining > 0 ? 'Statement left unpaid' : `Cleared in this ${here}` : <T id="minimum">Minimum payment</T>}</span>
+        <span className="agenda-amount num">{money(result ? result.remaining : s.minimum)}</span>
+      </li>
+    ) },
+    { key: 'payday', row: (
+      <li key="payday" className="agenda-row">
+        <span className="agenda-date">{s.payday}</span>
+        <div className="overview-identity"><ArrowDownLeft className="overview-icon" aria-hidden /><div><strong>Next payday</strong><span>{result && state.reminder ? s.plaid ? 'Review reminder saved' : 'Review reminder saved in this demo' : note ? note.payday : 'From payroll deposit history'}</span></div></div>
+        <span className="agenda-status">Expected income</span>
+      </li>
+    ) },
+  ];
+  // Connected accounts may have no recurring bill before payday: the row goes, and a note says so.
+  if (!hasBill(s)) agenda.splice(agenda.findIndex(item => item.key === 'bill'), 1);
+  if (s.plaid) { const dates = s.plaid.dates; agenda.sort((a, b) => dates[a.key].localeCompare(dates[b.key])); }
 
   return <section className="overview" aria-labelledby="overview-title">
     <div className="overview-heading">
       <h1 id="overview-title">Your money at a glance</h1>
-      <p className="fine">{result ? `After demo payment · ${s.paymentDate}` : s.snapshot} · {s.person}’s demo accounts</p>
+      <p className="fine">{result ? `After ${simulated(s)} payment · ${s.paymentDate}` : s.snapshot} · {s.plaid ? s.plaid.institution : <>{s.person}’s demo accounts</>}</p>
     </div>
 
     <section className="overview-attention" aria-labelledby="attention-title">
-      <h2 id="attention-title" className="sr-only">{result ? 'Demo result' : full.shortfall ? 'Needs attention' : 'Decision to review'}</h2>
+      <h2 id="attention-title" className="sr-only">{result ? s.plaid ? 'Result' : 'Demo result' : full.shortfall ? 'Needs attention' : 'Decision to review'}</h2>
       <div className={`overview-insight${full.shortfall && !result ? ' is-alert' : ''}`} aria-live="polite">
         <WarningCircle className="overview-icon" aria-hidden />
         <div>
-          <p className="insight-kicker">{result ? 'Demo result' : full.shortfall ? 'Needs attention' : 'Decision to review'}</p>
+          <p className="insight-kicker">{result ? s.plaid ? 'Result' : 'Demo result' : full.shortfall ? 'Needs attention' : 'Decision to review'}</p>
           <p className="insight-line">{result
-            ? result.remaining > 0 ? `${money(result.remaining)} remains unpaid. Review what’s left after payday.` : 'Your statement is cleared in this demo. Review your cash after payday.'
+            ? result.remaining > 0 ? `${money(result.remaining)} remains unpaid. Review what’s left after payday.` : `Your statement is cleared in this ${here}. Review your cash after payday.`
             : full.shortfall ? <>Paying your card in full could leave you <strong className="num bad">{money(-full.projected)} short</strong> before payday.</>
               : bill === 'rejected' && full.vsGoal < 0
                 ? <>With the phone bill excluded, a full payment would leave <strong className="num">{money(full.projected)}</strong> before payday, below {buffer}.</>
                 : <>Paying your card in full would leave <strong className="num">{money(full.projected)}</strong> before payday, {full.vsGoal === 0 ? `exactly ${buffer}` : full.vsGoal > 0 ? `above ${buffer}` : `below ${buffer}`}.</>}</p>
         </div>
-        <button type="button" className="btn btn-primary" onClick={openDecision}>{result ? 'View demo result' : 'Review decision'} <ArrowRight size={18} aria-hidden /></button>
+        <button type="button" className="btn btn-primary" onClick={openDecision}>{result ? s.plaid ? 'View result' : 'View demo result' : 'Review decision'} <ArrowRight size={18} aria-hidden /></button>
       </div>
     </section>
 
     <section className="overview-accounts" aria-labelledby="accounts-title">
-      <h2 id="accounts-title">Accounts</h2>
+      {plaidReady || s.plaid ? <div className="accounts-head">
+        <h2 id="accounts-title">Accounts</h2>
+        <div className="accounts-source">
+          {s.plaid
+            ? <button type="button" className="btn btn-quiet btn-small" onClick={() => dispatch({ type: 'plaid-leave' })}>Use sample data</button>
+            : <span className="plaid-tag">Plaid Sandbox</span>}
+          {plaidReady && <button type="button" className="btn btn-secondary btn-small" aria-haspopup="dialog" onClick={() => setConnecting(true)}>
+            <Bank size={18} aria-hidden /> {s.plaid ? 'Connect other accounts' : 'Connect your accounts'}</button>}
+        </div>
+      </div> : <h2 id="accounts-title">Accounts</h2>}
       <table aria-labelledby="accounts-title">
         <thead className="sr-only"><tr><th scope="col">Account</th><th scope="col">Balance or obligation</th><th scope="col">Amount</th></tr></thead>
         <tbody>
           <tr>
-            <th scope="row"><div className="overview-identity"><Bank className="overview-icon" aria-hidden /><div><strong>{s.checkingName}</strong><span>{result ? 'After simulated payment' : 'From Chase checking'}</span></div></div></th>
-            <td className="account-context"><T id="checking">Checking balance</T><span>{result ? 'After demo payment' : 'Current balance'}</span></td>
+            <th scope="row"><div className="overview-identity"><Bank className="overview-icon" aria-hidden /><div><strong>{s.checkingName}</strong><span>{note ? note.checking : result ? 'After simulated payment' : 'From Chase checking'}</span></div></div></th>
+            <td className="account-context">{result
+              ? <><T id="afterPayment">Checking after payment</T><span>If paid {s.paymentDate}</span></>
+              : <><T id="checking">Checking balance</T><span>{s.plaid ? s.plaid.balance : 'Current balance'}</span></>}</td>
             <td className="account-amount"><span className="num">{money(result ? result.afterPayment : s.checking)}</span></td>
           </tr>
           <tr>
-            <th scope="row"><div className="overview-identity"><CreditCard className="overview-icon" aria-hidden /><div><strong>{s.cardName}</strong><span>{result ? `Original statement: ${money(s.statement)}` : 'From Chase card statement'}</span></div></div></th>
-            <td className="account-context">{result ? <T id="unpaid">Statement left unpaid</T> : <T id="statement">Statement amount due</T>}<span>{result?.remaining === 0 ? 'Cleared in this demo' : `Due ${s.dueDate}`}</span></td>
+            <th scope="row"><div className="overview-identity"><CreditCard className="overview-icon" aria-hidden /><div><strong>{s.cardName}</strong><span>{result ? `Original statement: ${money(s.statement)}` : note ? note.card : 'From Chase card statement'}</span></div></div></th>
+            <td className="account-context">{result ? <T id="unpaid">Statement left unpaid</T> : <T id="statement">Statement amount due</T>}<span>{result?.remaining === 0 ? `Cleared in this ${here}` : `Due ${s.dueDate}`}</span></td>
             <td className="account-amount"><span className="num">{money(result ? result.remaining : s.statement)}</span></td>
           </tr>
         </tbody>
@@ -72,32 +128,9 @@ export function Overview({ state, dispatch }: { state: State; dispatch: (action:
     <section className="overview-upcoming" aria-labelledby="upcoming-title">
       <h2 id="upcoming-title">Upcoming activity</h2>
       <ol className="overview-agenda">
-        <li className="agenda-row overview-payment">
-          <span className="agenda-date">{s.paymentDate}</span>
-          <div className="overview-identity"><CreditCard className="overview-icon" aria-hidden /><div><strong>Card payment</strong><span>{result ? 'No money moved' : draft !== null ? 'Draft from Compare' : 'Not chosen yet'}</span></div></div>
-          <span className="agenda-status">{result ? 'Simulated' : draft !== null ? 'Draft' : 'Compare options'}</span>
-          <div className="agenda-amount">{result ? <span className="num">{money(result.payment)}</span> : draft !== null ? <span className="num">{money(draft)}</span> : <span className="fine">—</span>}</div>
-        </li>
-        <li className="agenda-row agenda-phone">
-          <span className="agenda-date">{s.phoneDate}</span>
-          {result ? <>
-            <div className="overview-identity"><CalendarBlank className="overview-icon" aria-hidden /><div><strong>Phone bill</strong><span>{bill === 'predicted' ? 'From past transactions · included in the demo projection' : bill === 'confirmed' ? 'Confirmed by you · included in the demo projection' : 'Removed by you · not included in the demo projection'}</span></div></div>
-            <span className="agenda-status">{bill === 'predicted' ? 'Predicted' : bill === 'confirmed' ? 'Confirmed' : 'Excluded'}</span>
-            <span className="agenda-amount num">{bill === 'rejected' ? '—' : money(s.phoneBill)}</span>
-          </> : <PhoneBill presentation="activity" scenario={s} bill={bill} onChange={next => dispatch({ type: 'bill', bill: next })} />}
-        </li>
-        <li className="agenda-row">
-          <span className="agenda-date">{s.dueDate}</span>
-          <div className="overview-identity"><CalendarBlank className="overview-icon" aria-hidden /><div><strong>Credit card due date</strong><span>{result ? result.remaining > 0 ? 'Unpaid statement may accrue interest; no fees or interest estimated.' : 'Statement cleared in this demo' : 'From the card statement'}</span></div></div>
-          <span className="agenda-status">{result ? result.remaining > 0 ? 'Statement left unpaid' : 'Cleared in this demo' : <T id="minimum">Minimum payment</T>}</span>
-          <span className="agenda-amount num">{money(result ? result.remaining : s.minimum)}</span>
-        </li>
-        <li className="agenda-row">
-          <span className="agenda-date">{s.payday}</span>
-          <div className="overview-identity"><ArrowDownLeft className="overview-icon" aria-hidden /><div><strong>Next payday</strong><span>{result && state.reminder ? 'Review reminder saved in this demo' : 'From payroll deposit history'}</span></div></div>
-          <span className="agenda-status">Expected income</span>
-        </li>
+        {agenda.map(item => item.row)}
       </ol>
+      {!hasBill(s) && <p className="fine agenda-note">No recurring bills were found before payday. Other spending isn’t included.</p>}
     </section>
     <section className="cash-outlook" aria-labelledby="outlook-title">
       <h2 id="outlook-title">Cash outlook</h2>
@@ -107,7 +140,7 @@ export function Overview({ state, dispatch }: { state: State; dispatch: (action:
           <p>Payment of <span className="num">{money(outlook.payment)}</span> on {s.paymentDate} · Payday {s.payday}</p>
           <details className="outlook-source disclosure">
             <summary>How this was calculated</summary>
-            <p>{bill === 'predicted' ? 'The expected phone bill comes from past transactions.' : bill === 'confirmed' ? 'You confirmed the phone bill for this projection.' : 'You excluded the phone bill from this projection.'} Future income is excluded until payday.</p>
+            <p>{!hasBill(s) ? 'No recurring bills were found before payday.' : bill === 'predicted' ? 'The expected phone bill comes from past transactions.' : bill === 'confirmed' ? 'You confirmed the phone bill for this projection.' : 'You excluded the phone bill from this projection.'} Future income is excluded until payday.{s.plaid?.rounded && ' Amounts are rounded to whole dollars.'}</p>
             <p className="num">{explain('projected', outlook.payment, bill, s).math}</p>
           </details>
         </div>
@@ -119,7 +152,7 @@ export function Overview({ state, dispatch }: { state: State; dispatch: (action:
                 <dt>{label}</dt>
                 <dd><span className="balance-track" aria-hidden="true">
                   <i className="zero-marker" style={{ left: `${zero}%` }} />
-                  <i className="balance-bar" style={{ left: `${value < 0 ? zero - length : zero}%`, width: `${length}%` }} />
+                  <i className="balance-bar" style={{ left: `${value < 0 ? Math.max(0, zero - length) : zero}%`, width: `${value < 0 ? Math.min(length, zero) : Math.min(length, 100 - zero)}%` }} />
                   <i className="goal-marker" style={{ left: `${goal}%` }} />
                 </span><span className={value < 0 ? 'num bad' : 'num'}>{signed(value)}</span></dd>
               </div>;
@@ -129,5 +162,8 @@ export function Overview({ state, dispatch }: { state: State; dispatch: (action:
         </div>
       </div>
     </section>
+    {connecting && <PlaidConnect replacing={!!state.plaid?.decisions.length} onClose={() => setConnecting(false)}
+      onConnect={session => { setConnecting(false); dispatch({ type: 'plaid-connect', session }); }}
+      onUseSample={() => { setConnecting(false); if (s.plaid) dispatch({ type: 'plaid-leave' }); }} />}
   </section>;
 }

@@ -1,11 +1,11 @@
 // Nudge web MVP: the contextual learning content. Every definition is plain English and uses Alex's
 // current numbers from the shared model, so it changes when the phone bill or the option in focus changes.
-import { demo as october, money, outcome, signed, type Bill, type Scenario, type Topic } from './model';
+import { demo as october, hasBill, money, outcome, signed, type Bill, type Scenario, type Topic } from './model';
 
 export type TermId =
   | 'checking' | 'statement' | 'minimum' | 'due' | 'payday' | 'projected' | 'buffer' | 'shortfall'
   | 'overdraft' | 'interest' | 'apr' | 'grace' | 'unpaid' | 'predicted' | 'payroll' | 'history'
-  | 'infull' | 'afterPayment' | 'creditCard' | 'demoData';
+  | 'infull' | 'afterPayment' | 'creditCard' | 'demoData' | 'sandboxData';
 
 // The product passes the month in view and whether the buffer is the user's own; other callers (Study B) get
 // October and the definitions exactly as before.
@@ -22,28 +22,37 @@ export interface Entry {
 export function term(id: TermId, { bill, payment, completed = false, scenario, goalSet = false }: LearnCtx): Entry {
   const demo = scenario ?? october;
   const o = outcome(payment, bill, demo);
-  const billPart = bill === 'rejected' ? '' : ` − ${money(demo.phoneBill)} phone bill`;
+  // Plaid Sandbox test accounts belong to no named person; Alex's wording is unchanged.
+  const sandbox = demo.plaid !== undefined;
+  const billIn = bill !== 'rejected' && hasBill(demo);
+  const billPart = billIn ? ` − ${money(demo.phoneBill)} phone bill` : '';
   switch (id) {
     case 'checking': return { kind: 'term', title: 'Checking balance',
-      body: completed
-        ? `After the simulated ${money(payment)} payment, checking is ${money(o.afterPayment)}. The original demo snapshot was ${money(demo.checking)}; no real money moved.`
-        : `The original demo checking snapshot is ${money(demo.checking)}, before this payment and upcoming bills.` };
+      body: sandbox
+        ? completed
+          ? `Checking showed ${money(demo.checking)}. After the simulated ${money(payment)} payment it would be ${money(o.afterPayment)}; no money moved.`
+          : `Checking shows ${money(demo.checking)}, before this payment and any upcoming bills.`
+        : completed
+          ? `After the simulated ${money(payment)} payment, checking is ${money(o.afterPayment)}. The original demo snapshot was ${money(demo.checking)}; no real money moved.`
+          : `The original demo checking snapshot is ${money(demo.checking)}, before this payment and upcoming bills.` };
     case 'afterPayment': return { kind: 'term', title: 'Checking after payment',
       body: `What checking would show right after the ${money(payment)} card payment on ${demo.paymentDate}, before any other bills. It isn’t what you’ll have at payday.`,
       math: `${money(demo.checking)} − ${money(payment)} = ${signed(o.afterPayment)}` };
     case 'statement': return { kind: 'term', title: 'Statement balance',
-      body: `What Alex owed on his card when this month’s statement closed: ${money(demo.statement)}. New purchases after that land on next month’s statement.` };
+      body: `${sandbox ? 'What the test card’s last statement showed when it closed' : 'What Alex owed on his card when this month’s statement closed'}: ${money(demo.statement)}. New purchases after that land on next month’s statement.` };
     case 'creditCard': return { kind: 'term', title: 'Credit card',
       body: `Lets you borrow to buy now and pay later. Each month you get a statement; pay all of it by the due date and you usually don’t pay interest on purchases.` };
     case 'minimum': return { kind: 'term', title: 'Minimum payment', topic: 'minimum',
-      body: `The smallest amount Alex’s card requires this month: ${money(demo.minimum)}, due ${demo.dueDate}. Paying it on time generally avoids a late fee, but interest can still build on the rest.` };
+      body: `The smallest amount ${sandbox ? 'the card' : 'Alex’s card'} requires this month: ${money(demo.minimum)}, due ${demo.dueDate}. Paying it on time generally avoids a late fee, but interest can still build on the rest.` };
     case 'due': return { kind: 'term', title: 'Due date',
       body: `${demo.dueDate} is the last day this card payment counts as on time. A late payment can mean a late fee, and payments 30 or more days late can hurt a credit score.` };
     case 'payday': return { kind: 'term', title: 'Payday',
-      body: `${demo.payday}, when Alex’s paycheck usually lands (spotted from past payroll deposits). The cash in checking has to last until then.` };
+      body: sandbox
+        ? `${demo.payday}, when the next paycheck is expected${demo.plaid?.payday === 'entered' ? ' (entered by you)' : ' (estimated from past payroll deposits)'}. The cash in checking has to last until then.`
+        : `${demo.payday}, when Alex’s paycheck usually lands (spotted from past payroll deposits). The cash in checking has to last until then.` };
     case 'projected': return { kind: 'term', title: 'Projected cash before payday', topic: 'projected',
       body: o.shortfall
-        ? `What checking would hold just before payday if Alex pays ${money(payment)}. It goes below zero, which is the problem Nudge spotted.`
+        ? `What checking would hold just before payday if ${sandbox ? 'you pay' : 'Alex pays'} ${money(payment)}. It goes below zero, which is the problem Nudge spotted.`
         : `Projected checking before payday on ${demo.payday}, ${completed ? 'after the simulated' : 'assuming a'} ${money(payment)} payment. This projection includes only the payment and bills shown here.`,
       math: `${money(demo.checking)} − ${money(payment)}${billPart} = ${signed(o.projected)}` };
     case 'buffer': return { kind: 'term', title: 'Cash buffer',
@@ -51,13 +60,13 @@ export function term(id: TermId, { bill, payment, completed = false, scenario, g
         ? `The cushion you chose to keep in checking until payday: ${money(demo.goal)}. It isn’t a bank rule, so nothing breaks if you go under it.`
         : `An example cushion to keep in checking until payday: ${money(demo.goal)}. Change it to your own amount; it isn’t a bank rule.` };
     case 'shortfall': return { kind: 'term', title: 'Shortfall',
-      body: `When more money is set to leave than is in the account. Paying the full ${money(demo.statement)}${bill === 'rejected' ? '' : ' plus the phone bill'} would need ${money(demo.statement + (bill === 'rejected' ? 0 : demo.phoneBill))}, but checking has ${money(demo.checking)}.` };
+      body: `When more money is set to leave than is in the account. Paying the full ${money(demo.statement)}${billIn ? ' plus the phone bill' : ''} would need ${money(demo.statement + (billIn ? demo.phoneBill : 0))}, but checking has ${money(demo.checking)}.` };
     case 'overdraft': return { kind: 'term', title: 'Overdraft',
       body: `When checking goes below $0. Depending on the bank and account, a payment may be declined or an overdraft fee may be charged.` };
     case 'interest': return { kind: 'term', title: 'Interest',
       body: `What the card charges for money you borrow and don’t pay back by the due date. Nudge doesn’t estimate the amount, because it depends on your card’s rate and terms.` };
     case 'apr': return { kind: 'term', title: 'APR',
-      body: `Annual percentage rate: the yearly interest rate on a card. It’s on your statement. This demo doesn’t know Alex’s APR, so it never estimates interest.` };
+      body: `Annual percentage rate: the yearly interest rate on a card. It’s on your statement. ${sandbox ? 'Nudge doesn’t know this test card’s APR' : 'This demo doesn’t know Alex’s APR'}, so it never estimates interest.` };
     case 'grace': return { kind: 'term', title: 'Grace period',
       body: `The time between the statement and the due date when purchases usually don’t collect interest, as long as the previous statement was paid in full. Leaving a balance can end it.` };
     case 'unpaid': return { kind: 'term', title: 'Unpaid statement balance', topic: 'unpaid',
@@ -72,8 +81,10 @@ export function term(id: TermId, { bill, payment, completed = false, scenario, g
     case 'history': return { kind: 'term', title: 'Transaction history',
       body: `Past money in and out of your accounts. Nudge looks for bills that repeat, like a monthly phone bill.` };
     case 'infull': return { kind: 'term', title: 'Paying in full',
-      body: `Paying the whole statement balance (${money(demo.statement)}) by the due date. It usually avoids interest on purchases, depending on the card’s terms and grace period. ${outcome(demo.statement, bill, demo).shortfall ? 'With the phone bill included, it would leave checking below zero.' : `It leaves ${money(outcome(demo.statement, bill, demo).projected)} before payday.`}` };
+      body: `Paying the whole statement balance (${money(demo.statement)}) by the due date. It usually avoids interest on purchases, depending on the card’s terms and grace period. ${outcome(demo.statement, bill, demo).shortfall ? billIn ? 'With the phone bill included, it would leave checking below zero.' : 'It would leave checking below zero.' : `It leaves ${money(outcome(demo.statement, bill, demo).projected)} before payday.`}` };
     case 'demoData': return { kind: 'term', title: 'Demo data',
       body: `This demo uses Alex’s sample accounts and preset findings. Amounts update as you explore. Bank connections and payments are simulated.` };
+    case 'sandboxData': return { kind: 'term', title: 'Plaid Sandbox test data',
+      body: `${demo.plaid?.institution ?? 'A test bank'} in Plaid Sandbox: made-up test accounts, not a real bank. Payments in Nudge are simulated; no money moves.` };
   }
 }
