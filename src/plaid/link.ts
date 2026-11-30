@@ -26,14 +26,16 @@ declare global {
   }
 }
 
-// Whether this deployment has Sandbox keys. Anything but a clear "yes" (no server, a static host, an error)
-// keeps the Plaid option hidden.
-export async function plaidAvailable(): Promise<boolean> {
+// Whether this deployment has Sandbox keys, and whether it is the local mock (PLAID_MOCK=1 npm run dev, see
+// server/plaid-api.js). Anything but a clear "yes" (no server, a static host, an error) keeps the option hidden.
+export type PlaidStatus = { configured: boolean; mock: boolean };
+export async function plaidAvailable(): Promise<PlaidStatus> {
   try {
     const response = await fetch('/api/plaid/status', { cache: 'no-store' });
-    if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) return false;
-    return (await response.json())?.configured === true;
-  } catch { return false; }
+    if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) return { configured: false, mock: false };
+    const data = await response.json();
+    return { configured: data?.configured === true, mock: data?.mock === true };
+  } catch { return { configured: false, mock: false }; }
 }
 
 async function post<T>(path: string, body?: unknown): Promise<T> {
@@ -45,11 +47,11 @@ async function post<T>(path: string, body?: unknown): Promise<T> {
 
 const SCRIPT = 'https://cdn.plaid.com/link/v2/stable/link-initialize.js';
 let scriptLoad: Promise<void> | null = null;
-function loadLink(): Promise<void> {
+function loadLink(src: string): Promise<void> {
   if (window.Plaid) return Promise.resolve();
   scriptLoad ??= new Promise((resolve, reject) => {
     const tag = document.createElement('script');
-    tag.src = SCRIPT;
+    tag.src = src;
     tag.async = true;
     tag.onload = () => resolve();
     tag.onerror = () => { scriptLoad = null; tag.remove(); reject(new Error('Couldn’t load Plaid. Check the internet connection.')); };
@@ -61,8 +63,9 @@ function loadLink(): Promise<void> {
 // Gets a link token and loads Plaid Link. Resolves with a function that opens Link, so the caller can close its
 // own dialog first (a modal dialog would sit above Plaid's frame).
 export async function prepareLink(): Promise<() => Promise<LinkResult>> {
-  const { linkToken } = await post<{ linkToken: string }>('/api/plaid/link-token');
-  await loadLink();
+  // The local mock serves its own stand-in for Plaid Link; only a same-origin /api/plaid/ script is accepted.
+  const { linkToken, script } = await post<{ linkToken: string; script?: string }>('/api/plaid/link-token');
+  await loadLink(script?.startsWith('/api/plaid/') ? script : SCRIPT);
   return () => new Promise<LinkResult>(resolve => {
     const handler = window.Plaid!.create({
       token: linkToken,

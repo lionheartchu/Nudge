@@ -31,14 +31,14 @@ export function Workspace({ state, dispatch }: { state: State; dispatch: (a: Act
 
   return <Dialog className="workspace" labelledBy="workspace-title" onClose={() => dispatch({ type: 'close-workspace' })}>
     <div className="workspace-header">
-      <Header page="compare" showReset onReset={() => dispatch({ type: 'reset' })} month={s.monthName} saved={recordsOf(state).length} sandbox={!!s.plaid}
+      <Header page="compare" showReset onReset={() => dispatch({ type: 'reset' })} month={s.monthName} saved={recordsOf(state).length} sandbox={!!s.plaid} mock={!!state.plaid?.mock}
         onOverview={() => dispatch({ type: 'show-overview' })} onDecision={() => dispatch({ type: 'close-workspace' })} onDecisions={() => dispatch({ type: 'show-decisions' })} />
     </div>
     <div className="workspace-inner">
       <div className="workspace-head">
         <div className="workspace-nav">
           <button type="button" className="btn btn-quiet" onClick={() => dispatch({ type: 'close-workspace' })}><ArrowLeft size={18} aria-hidden /> Back to decision</button>
-          <span className="demo-tag">{s.plaid ? 'Sandbox · Test data' : 'Demo · Sample data'}</span>
+          <span className="demo-tag">{state.plaid?.mock ? 'Mock · Local data' : s.plaid ? 'Sandbox · Test data' : 'Demo · Sample data'}</span>
         </div>
         <h2 id="workspace-title" className="h-large">Compare your payment</h2>
         <p className="workspace-context">{s.cardName} · {money(s.statement)} due {s.dueDate} · Payday {s.payday}</p>

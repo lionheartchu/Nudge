@@ -5,8 +5,8 @@ export type Page = 'overview' | 'decision' | 'compare' | 'decisions' | 'revisit'
 
 // The product header: wordmark, the three places a person returns to, the sample-data (or Plaid Sandbox) tag and Reset.
 // On phones the navigation takes its own row and Reset keeps its name for assistive tech but shows only the icon.
-export function Header({ onReset, showReset, page, month, completed, saved = 0, sandbox = false, onOverview, onDecision, onDecisions }: {
-  onReset: () => void; showReset: boolean; page?: Page; month?: string; completed?: boolean; saved?: number; sandbox?: boolean;
+export function Header({ onReset, showReset, page, month, completed, saved = 0, sandbox = false, mock = false, onOverview, onDecision, onDecisions }: {
+  onReset: () => void; showReset: boolean; page?: Page; month?: string; completed?: boolean; saved?: number; sandbox?: boolean; mock?: boolean;
   onOverview?: () => void; onDecision?: () => void; onDecisions?: () => void;
 }) {
   return <header className="topbar">
@@ -20,7 +20,7 @@ export function Header({ onReset, showReset, page, month, completed, saved = 0, 
     <div className="topbar-right">
       {month && page && <span className="month-tag">{month}</span>}
       <span className="demo-tag">{sandbox
-        ? <T id="sandboxData"><span className="demo-tag-long">Sandbox · Test data</span><span className="demo-tag-short">Sandbox</span> <Info size={15} aria-hidden /></T>
+        ? <T id="sandboxData"><span className="demo-tag-long">{mock ? 'Mock · Local data' : 'Sandbox · Test data'}</span><span className="demo-tag-short">{mock ? 'Mock' : 'Sandbox'}</span> <Info size={15} aria-hidden /></T>
         : <T id="demoData"><span className="demo-tag-long">Demo · Sample data</span><span className="demo-tag-short">Demo</span> <Info size={15} aria-hidden /></T>}</span>
       {showReset && <button type="button" className="btn btn-quiet reset-demo" onClick={onReset}><ArrowCounterClockwise size={18} aria-hidden /><span className="reset-label"> Reset demo</span></button>}
     </div>

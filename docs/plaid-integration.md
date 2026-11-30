@@ -30,6 +30,33 @@ Status, November 23, 2026: PR #2 (`aarushi/plaid-sandbox`, new work in commit `c
   - `vercel.json` gives `exchange` 30 seconds, because Plaid retries while it prepares transactions.
 - **Tests:** `output/playwright/plaid/server.mjs` (Plaid mocked) and `output/playwright/plaid/verify.mjs` (Link and `/api/plaid/*` stubbed). No live Plaid calls in tests.
 
+### Local mock mode (no credentials)
+
+To review and refine the connected-account experience without Plaid keys:
+
+```sh
+PLAID_MOCK=1 npm run dev
+```
+
+- **Plaid isn't contacted:** `/api/plaid/*` answer from `server/plaid-fixtures.js`, the same fixtures the Plaid test suite uses.
+- **A labeled stand-in replaces Plaid Link.** It offers four scenarios:
+  - like the sample demo;
+  - no recurring bill or payroll;
+  - cents, with a due date on the statement;
+  - can't be compared (old statement).
+
+  It can also simulate a Plaid error or a close without connecting.
+- **Everything after the stand-in is the product's own UI:** Accounts connected, Overview, Card decision, Compare, Review, the result and My decisions.
+- **Labeled throughout:**
+  - "Plaid mock · Local only" on the entry and "Plaid mock · Local development only" in the dialog;
+  - "First Platypus Bank (mock)" as the bank;
+  - "Mock · Local data" in the header.
+- **Development only:**
+  - Only the dev server honors `PLAID_MOCK`. `npm run preview`, builds and the Vercel functions ignore it.
+  - The stand-in and the fixtures are served by the dev server and are never in the app bundle.
+  - Study routes never ask about Plaid.
+- **Check:** `output/playwright/plaid/mock.mjs`.
+
 ### Setup
 
 1. **Local:** copy `.env.example` to `.env` and add the Sandbox `PLAID_CLIENT_ID` and `PLAID_SECRET`. Then restart `npm run dev`.

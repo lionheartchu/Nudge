@@ -36,7 +36,7 @@ npm run dev        # http://127.0.0.1:4173/
 
 `npm run typecheck`, `npm run build` and `npm run preview` (production build) also work. No environment variables are needed to run the product or the studies locally.
 
-**Optional Plaid Sandbox:** with Sandbox keys in `.env` (copy `.env.example`), the Overview offers **Connect your accounts** (Plaid Sandbox, test accounts only), then the same journey on the connected test figures. Without keys the option is hidden. See `docs/plaid-integration.md` for test users, data rules and Vercel Preview setup.
+**Optional Plaid Sandbox:** with Sandbox keys in `.env` (copy `.env.example`), the Overview offers **Connect your accounts** (Plaid Sandbox, test accounts only), then the same journey on the connected test figures. Without keys the option is hidden. Without keys, `PLAID_MOCK=1 npm run dev` runs the same screens on local fixtures, clearly labeled as a mock. See `docs/plaid-integration.md` for test users, data rules, the mock and Vercel Preview setup.
 
 ## Routes
 

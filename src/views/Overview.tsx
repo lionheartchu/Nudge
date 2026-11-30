@@ -10,7 +10,7 @@ import '../styles/overview.css';
 // Overview: the one situation that matters this month comes first, then the accounts, the dated activity it
 // depends on and the cash outlook. Every figure is the month in view (October, or November after the check-in), or
 // the Plaid Sandbox test accounts. With Plaid configured, the Accounts heading offers that optional connection.
-export function Overview({ state, dispatch, plaidReady = false }: { state: State; dispatch: (action: Action) => void; plaidReady?: boolean }) {
+export function Overview({ state, dispatch, plaidReady = false, plaidMock = false }: { state: State; dispatch: (action: Action) => void; plaidReady?: boolean; plaidMock?: boolean }) {
   const { bill, paid, choice } = state;
   const s = scenarioOf(state);
   const [connecting, setConnecting] = useState(false);
@@ -101,7 +101,7 @@ export function Overview({ state, dispatch, plaidReady = false }: { state: State
         <div className="accounts-source">
           {s.plaid
             ? <button type="button" className="btn btn-quiet btn-small" onClick={() => dispatch({ type: 'plaid-leave' })}>Use sample data</button>
-            : <span className="plaid-tag">Plaid Sandbox</span>}
+            : <span className="plaid-tag">{plaidMock ? 'Plaid mock · Local only' : 'Plaid Sandbox'}</span>}
           {plaidReady && <button type="button" className="btn btn-secondary btn-small" aria-haspopup="dialog" onClick={() => setConnecting(true)}>
             <Bank size={18} aria-hidden /> {s.plaid ? 'Connect other accounts' : 'Connect your accounts'}</button>}
         </div>
@@ -162,7 +162,7 @@ export function Overview({ state, dispatch, plaidReady = false }: { state: State
         </div>
       </div>
     </section>
-    {connecting && <PlaidConnect replacing={!!state.plaid?.decisions.length} onClose={() => setConnecting(false)}
+    {connecting && <PlaidConnect mock={plaidMock} replacing={!!state.plaid?.decisions.length} onClose={() => setConnecting(false)}
       onConnect={session => { setConnecting(false); dispatch({ type: 'plaid-connect', session }); }}
       onUseSample={() => { setConnecting(false); if (s.plaid) dispatch({ type: 'plaid-leave' }); }} />}
   </section>;

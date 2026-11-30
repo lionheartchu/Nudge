@@ -39,8 +39,9 @@ function DateField({ label, hint, value, error, min, max, onChange }: {
 // then shows the connected accounts, asks only for what the comparison needs and the accounts don't include (the
 // card's due date, the next payday), and continues into the same Overview. Accounts that can't be compared say
 // why, with the sample data one step away. Test sign-in details stay in a disclosure (and in the docs).
-export function PlaidConnect({ replacing, onClose, onConnect, onUseSample }: {
-  replacing: boolean; onClose: () => void; onConnect: (session: PlaidSession) => void; onUseSample: () => void;
+// In the local mock (PLAID_MOCK=1 npm run dev) the same screens run on fixtures, labeled as a mock throughout.
+export function PlaidConnect({ mock = false, replacing, onClose, onConnect, onUseSample }: {
+  mock?: boolean; replacing: boolean; onClose: () => void; onConnect: (session: PlaidSession) => void; onUseSample: () => void;
 }) {
   const [step, setStep] = useState<Step>({ name: 'intro' });
   const [due, setDue] = useState('');
@@ -73,22 +74,22 @@ export function PlaidConnect({ replacing, onClose, onConnect, onUseSample }: {
 
   if (step.name === 'linking') return null;
   const title = 'plaid-connect-title';
-  const head = (text: string, tag = 'Plaid Sandbox') => <>
+  const head = (text: string, tag = mock ? 'Plaid mock · Local development only' : 'Plaid Sandbox') => <>
     <p className="plaid-tag">{tag}</p>
     <h2 id={title} ref={heading} tabIndex={-1}>{text}</h2>
   </>;
 
   if (step.name === 'intro' || step.name === 'opening') return <Dialog className="dialog plaid-dialog" labelledBy={title} onClose={onClose}>
-    {head('Connect your accounts', 'Plaid Sandbox · Test accounts only')}
-    <p>Connect a checking account and a credit card to see your card payment options with their balances and dates. Use a Plaid test sign-in, not a real bank login.</p>
-    <details className="disclosure plaid-details">
+    {head('Connect your accounts', mock ? undefined : 'Plaid Sandbox · Test accounts only')}
+    <p>Connect a checking account and a credit card to see your card payment options with their balances and dates. {mock ? 'Plaid isn’t contacted: you’ll choose mock test accounts next.' : 'Use a Plaid test sign-in, not a real bank login.'}</p>
+    {!mock && <details className="disclosure plaid-details">
       <summary>Test sign-in details</summary>
       <ul>
         <li><strong>user_nudge</strong>, any password: a month like the sample data, when your team has set it up.</li>
         <li><strong>user_good</strong> / <strong>pass_good</strong>: Plaid’s standard test user.</li>
       </ul>
       <p>Nudge reads balances, the card statement and recent transactions once, and doesn’t keep the connection.</p>
-    </details>
+    </details>}
     {step.name === 'intro' && step.note && <p className="plaid-note" role="status">{step.note}</p>}
     <div className="dialog-actions">
       <button type="button" className="btn btn-quiet" onClick={onClose}>Cancel</button>
@@ -135,7 +136,7 @@ export function PlaidConnect({ replacing, onClose, onConnect, onUseSample }: {
   const proceed = () => {
     setTried(true);
     if (dueError || paydayError) return;
-    onConnect({ id: Math.random().toString(36).slice(2, 10), scenario: reading.build(dueValue, paydayValue), decisions: [] });
+    onConnect({ id: Math.random().toString(36).slice(2, 10), scenario: reading.build(dueValue, paydayValue), decisions: [], ...(mock ? { mock: true as const } : {}) });
   };
   return <Dialog className="dialog plaid-dialog" labelledBy={title} onClose={onClose}>
     {head('Accounts connected')}

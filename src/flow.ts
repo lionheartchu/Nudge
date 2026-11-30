@@ -41,6 +41,7 @@ export interface PlaidSession {
   id: string;
   scenario: Scenario;
   decisions: DecisionRecord[];
+  mock?: true; // local mock fixtures (PLAID_MOCK=1 npm run dev), never Plaid
 }
 
 // The November check-in answers (§6.1). Each is optional; nothing is preselected.
