@@ -1,4 +1,4 @@
-// The Nudge product journey end to end (Connect → Discover → Compare → Understand → Review → Resolve → Revisit),
+// The Nudge product journey end to end (Homepage → Overview → Card decision → Compare → Review → Resolve → Revisit),
 // at 1440, 1280, 390 and 360: navigation, browser Back/Forward and refresh, the financial figures for October and
 // November, the buffer setting, input errors and focus, decision records (save, reason, edit, delete, persistence,
 // Reset), the November check-in, overflow and the fixed action bar. Study A sessions keep nothing.
@@ -40,34 +40,23 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 800
   const { context, page } = await open(viewport);
   const noOverflow = async label => assert(await overflow(page) <= 0, `${w} ${label}: no horizontal overflow`);
 
-  // Homepage: the proposition, the decision with real figures, one primary action; no source inventory.
-  const home = norm(await page.locator('.landing').innerText());
-  assert(norm(await page.locator('.lp-title').innerText()) === 'Understand your money while you decide' && await page.locator('.lp-start').count() === 2, `${w} Homepage: the proposition and the demo as the primary action (hero and close)`);
-  const heroFloat = norm(await page.locator('.lp-hero-stage').innerText());
-  assert(home.includes('$485') && home.includes('−$5') && home.includes('$200') && home.includes('$205') && home.includes('$760') && (desktop ? heroFloat.includes('$485') && heroFloat.includes('Oct 25') : true) && heroFloat.includes('−$5') && heroFloat.includes('$200'),
-    `${w} Homepage: the bill, what each payment leaves before payday, and November, from the demo's own numbers`);
-  assert(!/what the demo brings together|no bank login|connect your accounts/i.test(home) && await page.locator('.landing .source-list').count() === 0, `${w} Homepage: no account-source inventory or connection pitch`);
-  assert(norm(await page.locator('.lp-fineprint').innerText()) === 'An interactive demo with sample data. No sign-up.' && norm(await page.locator('.lp-foot p').innerText()).includes('account connections and payments are simulated'), `${w} Homepage: the sample-data disclosure is short and in place`);
-  const ribbon = await page.evaluate(() => { const img = document.querySelector('.lp-ribbon img'); return { src: img.currentSrc, w: img.naturalWidth }; });
-  assert(/nudge-ribbon-(760|1400)\.webp$/.test(ribbon.src), `${w} Homepage: the ribbon loads as a light WebP (${ribbon.src.split('/').pop()})`);
-  const hidden = await page.evaluate(() => [...document.querySelectorAll('[data-reveal]')].filter(el => getComputedStyle(el).opacity !== '1').length);
-  assert(hidden === 0, `${w} Homepage: with reduced motion, every section is visible without animation`);
+  // Homepage (the editorial homepage integrated for Demo Day): the proposition, both entries, the hero film.
+  assert(norm(await page.locator('#v4-title').innerText()) === 'Understand your money while you decide.' && await button(page, 'Connect accounts').isVisible() && await button(page, 'Try sample data').first().isVisible(), `${w} Homepage: the proposition with both entries (Connect accounts, Try sample data)`);
+  assert(await page.locator('.ed-film img').getAttribute('src') === '/assets/homepage/hero/nudge-hero.webp', `${w} Homepage: the hero film's poster`);
   await noOverflow('Homepage');
-  await page.locator('.lp-how').click();
-  await page.waitForTimeout(300);
-  assert(await page.evaluate(() => Math.abs(document.querySelector('#how').getBoundingClientRect().top) < 120), `${w} Homepage: See how it works goes to the story`);
-  await page.evaluate(() => scrollTo(0, 0));
+  // Without Plaid configured (this build has no keys), Connect accounts says so and leaves the sample entry.
+  await button(page, 'Connect accounts').click();
+  await page.getByText('Connection unavailable. Sample data is available.').waitFor();
+  assert(await page.locator('.plaid-dialog').count() === 0, `${w} Homepage: Connect accounts without Plaid configured says so; sample data stays available`);
 
-  // Connect → Overview
-  await button(page, 'Try the interactive demo').first().click();
-  await button(page, 'Continue').waitFor({ timeout: 10000 });
-  assert(await page.evaluate(() => document.activeElement?.textContent?.trim().startsWith('Continue')), `${w} Connect: when the demo accounts are connected, focus moves to Continue`);
-  await button(page, 'Continue').click();
+  // Sample data → Overview
+  await button(page, 'Try sample data').first().click();
   await page.locator('#overview-title').waitFor();
   const overview = await text(page);
   assert(await focusedHeading(page) && overview.includes('$540') && overview.includes('$485') && overview.includes('Alex’s demo accounts'), `${w} Overview: the heading is focused; $540 checking and the $485 statement`);
   const firstSection = await page.locator('.overview > section').first().getAttribute('class');
   assert(firstSection.includes('overview-attention') && norm(await page.locator('.insight-line').innerText()) === 'Paying your card in full could leave you $5 short before payday.', `${w} Overview: the situation leads, before accounts and activity`);
+  await settle(page); // the cash outlook measures its width on the first layout pass (one frame can run 8px wide at 1280)
   await noOverflow('Overview');
   await page.locator('.overview-upcoming').getByRole('button', { name: 'Not this month' }).click();
   assert((await text(page)).includes('a full payment would leave $55 before payday, below a $200 buffer'), `${w} Overview: excluding the phone bill recalculates to $55, below a $200 buffer (an example, not "your goal")`);
@@ -93,7 +82,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 800
   // Compare
   await button(page, 'Explore my options').click();
   await page.locator('#workspace-title').waitFor();
-  const optB = page.locator('.option[data-option="B"]');
+  const optB = page.locator('[data-option="B"]'); // either Compare; the product shows the Aperture Split
   assert(await page.getByLabel(/Option B payment amount/).inputValue() === '330' && norm(await optB.innerText()).includes('Keeps your $150 buffer'), `${w} Compare: with a $150 buffer, Option B starts at $330 and keeps your buffer`);
   await page.locator('.workspace-settings').getByRole('button', { name: /Change cash buffer/ }).click();
   await page.getByLabel('Cash buffer', { exact: true }).fill('200');
@@ -105,8 +94,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 800
   await page.getByLabel(/Option B payment amount/).fill('20');
   const err = page.locator('#option-b-error');
   assert(norm(await err.innerText()) === 'At least the $35 minimum.' && (await page.getByLabel(/Option B payment amount/).getAttribute('aria-describedby')).includes('option-b-error'), `${w} Compare: an amount below the minimum shows its error beside the field, linked to it`);
-  const box = await page.getByLabel(/Option B payment amount/).boundingBox(); const ebox = await err.boundingBox();
-  assert(ebox.y - (box.y + box.height) < 40, `${w} Compare: the error sits right under the field (${Math.round(ebox.y - box.y - box.height)}px)`);
+  const ebox = await err.boundingBox(); const figures = await optB.locator('.wing-metrics').boundingBox();
+  assert(await optB.locator('#option-b-error').count() === 1 && ebox.y < figures.y, `${w} Compare: the error sits in Option B, in its reserved line above the figures`);
   await page.getByLabel(/Option B payment amount/).fill('340');
   await page.getByRole('radio', { name: /Option B/ }).check();
   const b340 = norm(await optB.innerText());
@@ -202,7 +191,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 800
   await page.locator('.decision-record').first().locator('.record-confirm').getByRole('button', { name: 'Delete' }).click();
   assert((await stored(page)).length === 1, `${w} Delete: removes only that record`);
   await page.getByRole('button', { name: 'Reset demo' }).click();
-  assert(await page.locator('.lp-title').isVisible() && (await stored(page)).length === 1, `${w} Reset: back to the homepage; saved decisions stay`);
+  assert(await page.locator('#v4-title').isVisible() && (await stored(page)).length === 1, `${w} Reset: back to the homepage; saved decisions stay`);
   await context.close();
 }
 

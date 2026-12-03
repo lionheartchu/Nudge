@@ -32,6 +32,11 @@ const openMock = async () => {
 };
 
 await page.goto(BASE, { waitUntil: 'networkidle' });
+// The homepage's primary entry opens the same connection sheet.
+await button('Connect accounts').click();
+await page.locator('.plaid-dialog').waitFor();
+assert((await text('.plaid-dialog')).startsWith('Connect your accounts'), 'Homepage: Connect accounts opens the connection sheet');
+await button('Cancel').click();
 await button('Try sample data').click();
 await page.locator('.overview').waitFor();
 await page.locator('.accounts-source').waitFor();
