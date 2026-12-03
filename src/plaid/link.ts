@@ -13,6 +13,8 @@ export interface PlaidSnapshot {
   accounts: PlaidAccount[]; credit: PlaidCredit[]; transactions: PlaidTransaction[];
   // `holdings` is absent from older snapshots and empty without investment accounts.
   holdings?: PlaidHolding[];
+  // True for every snapshot from Plaid Sandbox (api/_lib/plaid.js), whose card statement dates are fixed samples.
+  sandbox?: boolean;
   // Local mock only (server/plaid-fixtures.js): dates to pre-fill so a test scenario shows its order. Plaid never sends it.
   mockDates?: { due?: string; payday?: string };
 }

@@ -120,6 +120,37 @@ describe('readSnapshot: accounts that can’t be compared', () => {
   });
 });
 
+describe('readSnapshot: Plaid Sandbox’s sample statement dates', () => {
+  // What user_good and custom test users return: Plaid can't set a test card's statement dates, so they are
+  // fixed samples from 2019–2020, while the balance and minimum are real values.
+  const sample = { accountId: 'card', statement: 485, minimum: 35, dueDate: '2020-05-28', issueDate: '2019-05-28' };
+
+  it('sets the sample dates aside in Sandbox and asks for the due date', () => {
+    const reading = readSnapshot(snapshot({ credit: [sample], sandbox: true }), 'First Platypus Bank', NOW);
+    expect(reading.problems).toEqual([]);
+    expect(reading.bankDue).toBeNull();
+    expect(reading.dueNote).toMatch(/2019/);
+    expect(reading.build('2026-11-25', '2026-11-30')).toMatchObject({ statement: 485, minimum: 35, dueDate: 'Nov 25' });
+  });
+
+  it('keeps refusing an old statement outside Sandbox', () => {
+    const reading = readSnapshot(snapshot({ credit: [sample] }), 'Bank', NOW);
+    expect(reading.problems.some(p => /too old/.test(p))).toBe(true);
+  });
+
+  it('uses a current statement’s due date in Sandbox as usual', () => {
+    const current = { ...sample, dueDate: '2026-11-25', issueDate: '2026-10-28' };
+    const reading = readSnapshot(snapshot({ credit: [current], sandbox: true }), 'Bank', NOW);
+    expect(reading.bankDue).toBe('2026-11-25');
+    expect(reading.dueNote).toBeNull();
+  });
+
+  it('still flags a passed due date on a current Sandbox statement', () => {
+    const passed = { ...sample, dueDate: '2026-11-10', issueDate: '2026-10-20' };
+    expect(readSnapshot(snapshot({ credit: [passed], sandbox: true }), 'Bank', NOW).problems).toHaveLength(1);
+  });
+});
+
 describe('investments', () => {
   const reading = read('invest');
   const s = reading.build('2026-11-25', reading.estimatedPayday!);

@@ -95,6 +95,8 @@ export async function exchangeAndSnapshot(publicToken, env = process.env) {
       credit,
       transactions: transactions.map(t => ({ accountId: t.account_id, date: t.date, name: t.merchant_name || t.name, amount: t.amount })),
       holdings,
+      // Sandbox test data: card statement dates are Plaid's fixed samples, which the adapter sets aside.
+      sandbox: true,
     };
   } finally {
     // Nothing is kept: invalidate the access token as soon as the snapshot is read.

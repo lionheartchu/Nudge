@@ -59,6 +59,7 @@ describe('exchangeAndSnapshot', () => {
     expect(snap.accounts[1]).toEqual({ id: 'i', name: 'Plaid IRA', mask: '3333', type: 'investment', subtype: 'ira', available: null, current: 320.76, currency: 'USD' });
     expect(snap.credit).toEqual([{ accountId: 'cc', statement: 410, minimum: 20, dueDate: '2026-11-28', issueDate: '2026-11-01' }]);
     expect(snap.transactions).toEqual([{ accountId: 'c', date: '2026-11-10', name: 'Uber', amount: 5.4 }]);
+    expect(snap.sandbox).toBe(true);
     expect(snap.holdings).toEqual([
       { accountId: 'i', name: 'Achillion Pharmaceuticals', ticker: 'ACHN', kind: 'equity', quantity: 2, value: 300 },
       { accountId: 'i', name: 'Unnamed holding', ticker: null, kind: null, quantity: 1, value: 20.76 },

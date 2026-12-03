@@ -76,7 +76,8 @@ PLAID_MOCK=1 PLAID_MOCK_LATENCY=0 npm run dev   # no simulated latency
 1. **Local:** copy `.env.example` to `.env` and add the Sandbox `PLAID_CLIENT_ID` and `PLAID_SECRET`. Then restart `npm run dev`.
 2. **Test user:** in Plaid Link, choose First Platypus Bank.
    - `user_nudge` (any password) gives Alex's month, after creating it in the Plaid Dashboard from `docs/plaid-custom-user-alex.json` (Sandbox → Sandbox Studio → Users).
-   - Plaid's `user_good` / `pass_good` is Plaid's standard test user. If its card statement is old, Nudge says the accounts can't be compared yet.
+   - Plaid's `user_good` / `pass_good` is Plaid's standard test user.
+   - **Sample statement dates:** Plaid Sandbox can't set a test card's statement dates, for `user_good` or for custom users like `user_nudge`. They come back as Plaid's fixed samples (a May 2019 statement). For snapshots from Sandbox (`sandbox: true`), the adapter sets those stale dates aside and asks for the card's due date. The statement balance and minimum are still used. Outside Sandbox, an old statement still means the accounts can't be compared.
 3. **Vercel Preview:** in a Vercel project for the product (not `nudge-study-b` or the Study A project), add `PLAID_CLIENT_ID`, `PLAID_SECRET` and `PLAID_ENV=sandbox` to the **Preview** environment only. Without them the option stays hidden.
 
 ## Target behavior (team decision)
