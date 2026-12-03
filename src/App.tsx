@@ -8,6 +8,7 @@ import { Dashboard } from './views/Dashboard';
 import { Overview } from './views/Overview';
 import { Header } from './views/Header';
 import { Workspace } from './views/Workspace';
+import { CompareSplit, compareVariant } from './views/CompareSplit';
 import { Decisions } from './views/Decisions';
 import { Revisit } from './views/Revisit';
 import { ResearchPanel } from './connect/ResearchPanel';
@@ -65,7 +66,7 @@ export function App() {
 
   const page = view === 'overview' ? 'overview' : view === 'decision' ? 'decision' : view === 'decisions' ? 'decisions' : view === 'revisit' ? 'revisit' : undefined;
   const reset = () => { dispatch({ type: 'reset' }); if (!studying) history.replaceState(null, ''); };
-  return <LearnProvider value={{ bill: state.bill, payment: state.paid ?? s.statement, completed: state.paid !== null, scenario: s, goalSet: state.goalSet }}>
+  return <LearnProvider value={{ bill: state.bill, payment: state.paid ?? s.statement, completed: state.paid !== null, scenario: s, goalSet: state.goalSet, anchored: !studying }}>
     <div className="app">
       {!showLanding(state) && <div inert={state.workspace}><Header onReset={reset} showReset={view !== null || state.stage === 'connected'}
         page={page} month={s.monthName} completed={state.paid !== null} saved={recordsOf(state).length} sandbox={!!state.plaid} mock={!!state.plaid?.mock}
@@ -77,7 +78,9 @@ export function App() {
               : state.stage === 'revisit' ? <Revisit state={state} dispatch={dispatch} />
                 : <Connect state={state} dispatch={dispatch} />}
       </main>
-      {state.stage === 'dashboard' && state.workspace && <Workspace state={state} dispatch={dispatch} />}
+      {/* Compare: the Aperture Split in the product; the original Compare in study sessions, and with ?compare=classic while it is reviewed. */}
+      {state.stage === 'dashboard' && state.workspace && (studying || compareVariant() === 'classic'
+        ? <Workspace state={state} dispatch={dispatch} /> : <CompareSplit state={state} dispatch={dispatch} />)}
       <ResearchPanel />
     </div>
   </LearnProvider>;

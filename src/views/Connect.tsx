@@ -52,7 +52,8 @@ export function Connect({ state, dispatch }: { state: State; dispatch: (a: Actio
   }, [link.step]);
 
   if (stage === 'analyzing') return null;
-  if (showLanding(state)) return <Landing onStart={() => { record('demo_option_selected', 'entry'); dispatch({ type: 'connect' }); }} />;
+  if (showLanding(state)) return <Landing onSample={() => { record('demo_option_selected', 'entry'); dispatch({ type: 'sample-start' }); }}
+    onConnect={session => dispatch({ type: 'plaid-connect', session })} />;
   if (stage === 'welcome' && link.step) return <ConnectFlow link={link} dispatch={dispatch} />;
   const connecting = stage === 'connecting';
   const done = stage === 'connected';

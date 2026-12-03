@@ -1,6 +1,6 @@
 // One reducer drives Connect → Overview → Card decision → Compare → Review → simulated result → My decisions →
 // November check-in → the November decision. The historical "dashboard" stage is the Card decision / result screen.
-import { bufferPayment, checkAmount, outcome, scenarios, withGoal, type Bill, type Scenario } from './model';
+import { bufferPayment, checkAmount, outcome, plaidDatesProblem, scenarios, withGoal, type Bill, type Scenario } from './model';
 import { DEFAULT_GOAL, nextMonth, type MonthId, type ReasonTag } from './data';
 import { initialLink, linkReducer, type LinkAction, type LinkState } from './connect/state';
 
@@ -80,7 +80,7 @@ export const initial: State = {
 };
 
 export type Action =
-  | { type: 'connect' } | { type: 'link-next' } | { type: 'continue' } | { type: 'analysis-done' }
+  | { type: 'sample-start' } | { type: 'connect' } | { type: 'link-next' } | { type: 'continue' } | { type: 'analysis-done' }
   | { type: 'show-overview' } | { type: 'show-discovery' } | { type: 'show-decisions' } | { type: 'go'; view: View }
   | { type: 'bill'; bill: Bill } | { type: 'goal'; goal: number }
   | { type: 'open-workspace' } | { type: 'close-workspace' }
@@ -132,6 +132,7 @@ const sourceReset = { ...monthReset, month: 'oct', bill: 'predicted', goal: DEFA
 export function reducer(state: State, action: Action): State {
   const afterConnect = !['welcome', 'connecting', 'connected', 'analyzing'].includes(state.stage);
   switch (action.type) {
+    case 'sample-start': return state.stage === 'welcome' && !state.link.step ? { ...state, ...sourceReset, plaid: null } : state;
     case 'connect': return { ...state, stage: 'connecting', linked: 0 };
     case 'link-next': {
       if (state.stage !== 'connecting') return state;
@@ -213,7 +214,8 @@ export function reducer(state: State, action: Action): State {
       return state.stage === 'welcome' && state.link.step === 'review' ? { ...state, stage: 'overview', link: { ...state.link, step: null } } : state;
     // Plaid Sandbox, from the Overview: the new accounts replace whatever was in view, including an earlier
     // connection and its decisions. Leaving returns to Alex's October Overview with his history.
-    case 'plaid-connect': return afterConnect ? { ...state, ...sourceReset, plaid: action.session } : state;
+    // A connected scenario whose dates are out of order is never entered (model.ts, plaidDatesProblem).
+    case 'plaid-connect': return (afterConnect || (state.stage === 'welcome' && !state.link.step)) && action.session.scenario.plaid && !plaidDatesProblem(action.session.scenario.plaid.dates) ? { ...state, ...sourceReset, plaid: action.session } : state;
     case 'plaid-leave': return state.plaid ? { ...state, ...sourceReset, plaid: null } : state;
   }
 }

@@ -7,7 +7,11 @@ export interface PlaidAccount {
 export interface PlaidCredit { accountId: string | null; statement: number | null; minimum: number | null; dueDate: string | null; issueDate: string | null }
 // Plaid's sign convention: a positive amount is money out, negative is money in.
 export interface PlaidTransaction { accountId: string; date: string; name: string; amount: number }
-export interface PlaidSnapshot { accounts: PlaidAccount[]; credit: PlaidCredit[]; transactions: PlaidTransaction[] }
+export interface PlaidSnapshot {
+  accounts: PlaidAccount[]; credit: PlaidCredit[]; transactions: PlaidTransaction[];
+  // Local mock only (server/plaid-fixtures.js): dates to pre-fill so a test scenario shows its order. Plaid never sends it.
+  mockDates?: { due?: string; payday?: string };
+}
 
 export type LinkResult =
   | { status: 'linked'; publicToken: string; institution: string }

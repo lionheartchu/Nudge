@@ -1,0 +1,348 @@
+    .translation-lens {
+      --paper: #fafaf8;
+      --paper-editorial: #f4f3ee;
+      --surface: #ffffff;
+      --subtle: #efeee9;
+      --ink: #202332;
+      --muted: #615d68;
+      --soft: #8d8a96;
+      --rule: #dcdcd7;
+      --rule-strong: #c4c3bb;
+
+      --violet: #5b4cb5;
+      --violet-hover: #473997;
+      --violet-soft: #ac9ae4;
+      --apricot: #ecb487;
+      --positive: #13795b;
+      --deadline: #bd3f00;
+
+      --font: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+      --max-w: 1640px;
+      --gutter: var(--inset);
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+
+.translation-lens { background:var(--paper); padding:clamp(45px,5vw,72px) 0;
+    .wrap {
+      width: 100%;
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0 var(--gutter);
+    }
+
+    .sec-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 28px;
+      flex-wrap: wrap;
+      margin-bottom: 28px;
+    }
+    .eyebrow {
+      font-size: 12.5px;
+      font-weight: 560;
+      letter-spacing: 0.02em;
+      color: var(--violet);
+      margin-bottom: 8px;
+    }
+    .sec-title {
+      font-size: clamp(26px, 2.7vw, 34px);
+      font-weight: 470;
+      letter-spacing: -0.03em;
+      line-height: 1.12;
+      color: var(--ink);
+    }
+
+    .concept-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .c-pill {
+      appearance: none;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      transition: color 150ms ease, background 150ms ease, border-color 150ms ease;
+    }
+    .c-pill:hover { color: var(--ink); background: var(--subtle); }
+    .c-pill[aria-pressed="true"] {
+      color: var(--ink);
+      background: var(--surface);
+      border-color: var(--rule-strong);
+      font-weight: 560;
+    }
+
+    /* Direct-Manipulation Optical Stage (No Separate Bottom Slider) */
+    .focus-stage {
+      position: relative;
+      border: 1px solid var(--rule);
+      border-radius: 12px;
+      overflow: hidden;
+      min-height: 368px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      user-select: none;
+      touch-action: pan-y;
+      cursor: ew-resize;
+      background: var(--paper-editorial);
+    }
+
+    /* Ground Luminance Shift: Matte Editorial Paper <-> Luminous Daylight Surface */
+    .stage-bg-ctx {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(640px 320px at 84% 16%, rgba(91, 76, 181, 0.085), transparent 68%),
+        radial-gradient(520px 280px at 14% 90%, rgba(236, 180, 135, 0.11), transparent 72%),
+        var(--surface);
+      opacity: var(--t, 1);
+      will-change: opacity;
+    }
+
+    /* Soft Luminous Light Veil Tied Directly to the Optical Line */
+    .optical-veil {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+      opacity: var(--veil-op, 0);
+      background: linear-gradient(
+        96deg,
+        transparent calc(var(--line-x, 94%) - 18%),
+        rgba(91, 76, 181, 0.09) calc(var(--line-x, 94%) - 2%),
+        rgba(236, 180, 135, 0.12) calc(var(--line-x, 94%) + 4%),
+        transparent calc(var(--line-x, 94%) + 20%)
+      );
+      will-change: opacity;
+    }
+
+    /* Top Mode Anchors (Accessible Click Alternatives Inside the Artwork) */
+    .stage-top {
+      position: relative;
+      z-index: 7;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 22px 92px 0;
+      pointer-events: none;
+    }
+    .mode-btn {
+      appearance: none;
+      pointer-events: auto;
+      background: none;
+      border: none;
+      padding: 4px 2px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 560;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--soft);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: color 180ms ease, opacity 180ms ease;
+    }
+    .mode-btn:hover { color: var(--ink); }
+    .mode-btn.is-active { color: var(--ink); }
+    .mode-btn.is-ctx.is-active { color: var(--violet); }
+    .mode-btn.is-ctx::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.85;
+    }
+
+    /* Complete, Readable Stacked Compositions (Generous Side Margins Clear of Optical Puck) */
+    .viewport {
+      position: relative;
+      z-index: 3;
+      flex: 1;
+      display: grid;
+      align-items: center;
+      padding: 24px 92px 46px;
+      min-height: 296px;
+    }
+
+    /* Endpoint 0: Editorial General Concept (Quiet, Neutral, Narrow Measure) */
+    .plane-abstract {
+      grid-area: 1 / 1;
+      max-width: 560px;
+      opacity: var(--abs-op, 0);
+      filter: blur(var(--abs-blur, 2px));
+      transform: translateY(var(--abs-y, -6px));
+      pointer-events: none;
+      will-change: opacity, filter, transform;
+    }
+    .abs-term {
+      font-size: clamp(22px, 2.2vw, 28px);
+      font-weight: 470;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      margin-bottom: 10px;
+    }
+    .abs-body {
+      font-size: clamp(18px, 1.75vw, 21px);
+      font-weight: 400;
+      line-height: 1.56;
+      color: var(--muted);
+      max-width: 44ch;
+    }
+    .abs-footnote {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--rule);
+      font-size: 13px;
+      color: var(--soft);
+      max-width: 46ch;
+    }
+
+    /* Endpoint 1: Personal Decision Consequence (Sculptural Figure + Crisp Hierarchy) */
+    .plane-context {
+      grid-area: 1 / 1;
+      display: grid;
+      grid-template-columns: minmax(196px, 0.66fr) minmax(0, 1.34fr);
+      gap: 52px;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .ctx-figure-col {
+      opacity: var(--fig-op, 1);
+      filter: blur(var(--fig-blur, 0px));
+      transform: translateY(var(--fig-y, 0px));
+      will-change: opacity, filter, transform;
+      padding-right: 34px;
+      border-right: 1px solid rgba(32, 35, 50, 0.1);
+    }
+    .ctx-eyebrow {
+      font-size: 12px;
+      font-weight: 560;
+      color: var(--soft);
+      margin-bottom: 8px;
+    }
+    .ctx-num {
+      font-size: clamp(56px, 6.6vw, 84px);
+      font-weight: 460;
+      letter-spacing: -0.048em;
+      line-height: 0.96;
+      color: var(--ink);
+    }
+    .ctx-num[data-tone="violet"] { color: var(--violet); }
+    .ctx-num[data-tone="mint"] { color: var(--positive); }
+    .ctx-num[data-tone="warn"] { color: var(--deadline); }
+    .ctx-num-sub {
+      margin-top: 12px;
+      font-size: 14px;
+      font-weight: 520;
+      color: var(--muted);
+    }
+
+    .ctx-copy-col {
+      opacity: var(--copy-op, 1);
+      filter: blur(var(--copy-blur, 0px));
+      transform: translateY(var(--copy-y, 0px));
+      will-change: opacity, filter, transform;
+    }
+    .ctx-headline {
+      font-size: clamp(22px, 2.3vw, 29px);
+      font-weight: 480;
+      letter-spacing: -0.028em;
+      line-height: 1.26;
+      color: var(--ink);
+      max-width: 28ch;
+    }
+    .ctx-headline .em-violet { color: var(--violet); font-weight: 540; }
+    .ctx-headline .em-mint { color: var(--positive); font-weight: 540; }
+    .ctx-headline .em-warn { color: var(--deadline); font-weight: 540; }
+    .ctx-rule-note {
+      margin-top: 16px;
+      font-size: 13.5px;
+      color: var(--muted);
+      max-width: 46ch;
+    }
+
+    /* Embedded Optical Hairline & Refined Interaction Puck (Inside Artwork) */
+    .optical-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: var(--line-x, 94%);
+      width: 2px;
+      transform: translateX(-1px);
+      z-index: 6;
+      pointer-events: none;
+      background: linear-gradient(
+        180deg,
+        rgba(91, 76, 181, 0.16) 0%,
+        rgba(91, 76, 181, 0.85) 36%,
+        rgba(172, 154, 228, 0.9) 66%,
+        rgba(236, 180, 135, 0.82) 100%
+      );
+    }
+
+    .optical-puck {
+      position: absolute;
+      top: 50%;
+      left: var(--line-x, 94%);
+      transform: translate(-50%, -50%);
+      z-index: 8;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid rgba(91, 76, 181, 0.36);
+      box-shadow: 0 3px 14px rgba(32, 35, 50, 0.12), 0 0 0 3px rgba(91, 76, 181, 0.06);
+      color: var(--violet);
+      font-size: 11px;
+      letter-spacing: 2px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: ew-resize;
+      transition: transform 150ms var(--ease), box-shadow 150ms ease;
+    }
+    .focus-stage:hover .optical-puck {
+      box-shadow: 0 5px 18px rgba(91, 76, 181, 0.2), 0 0 0 4px rgba(91, 76, 181, 0.09);
+    }
+    .focus-stage.is-dragging .optical-puck {
+      transform: translate(-50%, -50%) scale(1.08);
+    }
+
+    /* Quiet Footnote Below Stage */
+    .stage-caption {
+      margin-top: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--soft);
+    }
+
+
+@media(max-width:860px){
+      .stage-top { padding: 18px 24px 0; }
+      .viewport { padding: 20px 24px 36px; }
+      .plane-context { grid-template-columns: 1fr; gap: 22px; }
+      .ctx-figure-col { padding-right: 0; border-right: none; padding-bottom: 18px; border-bottom: 1px solid rgba(32, 35, 50, 0.1); }
+      .optical-line, .optical-puck { display: none; }
+      .focus-stage { cursor: pointer; }
+}
+@media(prefers-reduced-motion:reduce){ .plane-abstract,.ctx-figure-col,.ctx-copy-col {filter:none!important;transform:none!important;} }
+}

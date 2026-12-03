@@ -1,5 +1,17 @@
 async (page) => {
   // Nudge v0.2 behavior check. Run with the dev server on http://127.0.0.1:4173/ (see README).
+  // Existing homepage review URLs both open the final editorial Lens.
+  const variant = new URL(page.url()).searchParams.get('lens');
+  if (variant === 'a' || variant === 'b') {
+    await page.locator('.elens').waitFor();
+    await page.getByRole('button', {name: /^Trace this estimate/}).click();
+    await page.getByLabel('Include bill estimate').waitFor();
+    await page.getByRole('button', {name: 'Get started', exact: true}).click();
+    if (!(await page.getByRole('button', {name: 'Connect accounts', exact: true}).evaluate(el => el === document.activeElement))) throw new Error('Closing CTA did not focus the entry');
+    await page.getByRole('button', {name: 'Try sample data', exact: true}).click();
+    await page.locator('.overview').waitFor();
+    return {variant, sampleOverview: true};
+  }
   const BASE = 'http://127.0.0.1:4173/';
   const checks = [];
   const errors = [];

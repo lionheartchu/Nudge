@@ -2,6 +2,92 @@
 
 > **Authority (2026-11-08).** The current product is the **desktop web implementation** (`src/views/`, `src/connect/`, `src/styles/web.css`, `connect.css`, `link.css`, `tokens.css`), described by the dated desktop entries below, newest first. Older phone-oriented sections are **historical** context only: the v1.1 system from “Product principles” on, the phone frame, `ui.tsx`, `data.ts`, `app.css`, the 390 px layouts and mobile QA. Where they conflict with the code or a newer entry, the code and the newer entry win.
 
+## Compare · Aperture Split (Mature M1) · December 3, 2026 (phase 2 of the approved handoff, awaiting review)
+
+- **Source:** `~/Documents/nudge-handoff/m1-compare-final.html`. M1 is the interaction and layout reference; the type scale, spacing, controls and tokens are the original Compare's.
+- **Where it is used:**
+  - `src/views/CompareSplit.tsx` and `src/styles/compare-split.css` are the product's Compare.
+  - The original `Workspace.tsx` is unchanged. It stays in study sessions, and in the product with `?compare=classic` (the address persists as views change) until M1 is approved.
+- **Ledger:** one hairline ledger with Option A | a 228px statement split (`--bridge-width`) | Option B.
+  - The three columns share rows through subgrid: head, payment, controls, figures and note. Figures line up across the options, and the belt sits level with Option B's slider.
+  - The selected option lifts to `--entry-panel`, with a 2.5px `--nudge-signature` top edge and “Selected”. Nothing is preselected.
+- **Option B:** three ways to set the amount, all bound to the minimum and the statement (`checkAmount`):
+  - the inset amount field;
+  - a slider with 44px hit height and a 2px track;
+  - preset links, “Keep buffer ($X)” and “Minimum ($Y)”. When no payment keeps the buffer, there's one preset, “Most cash ($min)”.
+
+  Adjusting Option B selects it. The error has its own reserved line, so nothing below shifts.
+- **Statement split:** the percentage paid, the 8px belt (`--belt-paid` / `--belt-unpaid`, without easing while typing or dragging), Paid now / Left unpaid, and “+$X more in checking than Option A”.
+- **Figures and the calculation rail:**
+  - A figure (a button) shows its arithmetic in the rail without changing the selection, for example “$540 checking − $280 payment − $60 phone bill = $200”. The bill drops out of the arithmetic when it's excluded or there isn't one.
+  - The label is still a dotted term that explains the concept.
+  - Cash tones: shortfall (deadline), at or above the buffer (positive), and below the buffer but above $0 (ink).
+- **Removed from the product Compare:** “Explain option” dialogs and the summary strip (the rail and the notes carry them).
+- **Kept from the original Compare:**
+  - the heading, context line, bill and buffer controls;
+  - the action bar copy and the Review → simulation flow;
+  - “Same as last time”.
+- **First use:** one tip (`nudge_m1_tip_dismissed`). It goes on the first adjustment, figure click or “Got it”.
+- **Motion:** Card decision ↔ Compare is a 280ms FLIP, a quarter of the distance, both ways. The Dashboard heading eases back from Option A. There is none under reduced motion.
+- **Narrow windows (≤960px):** A, B, then the split, stacked.
+- **Polish pass (December 3, approved in principle):**
+  - Option B's amount uses Option A's type (44px semibold ink, “$” included) in a hairline frame that hugs the figure. There's no fill; the frame turns violet on focus and the deadline tone on error.
+  - The slider fills in violet up to the thumb (`--fill`).
+  - The belt is 10px. Its legend reads label over value.
+  - “+$X more in checking than Option A” sits directly under the legend, in ink: keeping more cash is a trade-off, not a goal met.
+  - The rail sets figures in ink, their names smaller and muted, operators in the soft tone, and the result at 18px.
+  - Green appears only where projected cash keeps the buffer.
+
+## Account connection and contextual learning · December 3, 2026 (approved handoff, awaiting review)
+
+- **Source:** `~/Documents/nudge-connection-learning-handoff/` (`connection-onboarding-final.html`, `contextual-learning-final.html`, `HANDOFF_FOR_CLAUDE_CODE.md`). Existing tokens only. Data contracts, `model.ts`, `flow.ts`, the adapter's rules, the studies and Plaid's own Link frame are unchanged.
+- **Connection sheet** (`src/plaid/PlaidConnect.tsx`, `src/styles/plaid.css`):
+  - `min(540px, 100% − 32px)`, `--entry-panel`, a 1px `--entry-rule` border, `--radius-workspace`, a 2.5px `--nudge-signature` top edge; the backdrop is `--color-scrim` with a 6px blur.
+  - The heading comes first; there are no pill labels. The bank is a muted line under the heading, and three quiet step dots sit on the right (connect · Plaid · accounts).
+  - Intro: one sentence naming Plaid Sandbox and test sign-ins (the local mock says Plaid isn't contacted), and the “Test sign-in details” disclosure (+/−). Actions: Cancel and “Continue to Plaid →”.
+  - Reading: the optical preparation (a beam and three rows coming into focus). It shows only while `readAccounts` is in flight, with no added waiting.
+  - When the data arrives, the preparation resolves over about 280 ms (`RESOLVE_MS`): every row comes into focus from where it is, the light fades, and the statuses read “✓ Read / Checked”. Accounts connected then rises in (200 ms). Nothing reads “Reading…” after the data is in.
+  - Under reduced motion: no beam, no blur and no resolution step.
+  - Accounts connected: the account ledger, then, only when dates are missing, the dates block on `--entry-plane`.
+    - It holds a mini-timeline (Today, Card due, Next payday), always in date order. A date not yet entered, or refused, waits on the right as “Add date”. Only the same day gets a note (“Same day · ordered automatically”); there is no “Ordered chronologically” label. `PlaidReading.today` feeds the timeline.
+    - Below it are the 44px date fields with their hints. Typed and picked dates get the same check (`checkDay`). Its inline error shows when a field is left holding a date, or on Continue.
+    - The rules: past dates are named as passed; a due date of today is before the payment date; payday comes after the payment date, and pay due today counts as already in the balance. Payday may fall before, after or on the due date.
+    - A statement due date that has passed, or is today, makes the accounts “can't be compared”, with the reason given.
+  - Accounts that can't be compared, and connection errors, use the same sheet with the peach callout (`--entry-peach`, a 3px `--color-deadline-text` left edge).
+  - At 420px and below: a 23px heading, and the primary action full width with the quiet one beneath it.
+- **Local mock** (`PLAID_MOCK=1`, dev server only): “Plaid Link runs here” offers four quiet cards (6px radius, hairline, no shadow): Due before payday, Payday before due, Old statement, Connection error, plus ← Back. The first two pre-fill their dates through a mock-only `mockDates` field that Plaid never sends. The other fixtures stay for the tests.
+- **Definitions in the product** (`src/components/Tip.tsx`, `LearnCtx.anchored`, set by App outside study sessions):
+  - A non-blocking note anchored 8px under its term (above it near the bottom of the window, 12–16px inside the edges): `min(328px, 100vw − 24px)`, `--entry-panel`, a hairline border, `--radius-small` and a light shadow, with no scrim.
+  - Content: the title and ×, the body with a few figures emphasised, and an optional calculation under a hairline whose result takes its outcome's colour. Tones come from `emphasis()` in `learn.ts`: violet for statement and payment figures, positive for cash kept, deadline for due dates, shortfalls and consequences, ink for neutral emphasis. The definition texts are unchanged.
+  - It closes on an outside click, Escape (only the note, even inside Compare or Review), resizing, clicking the term again, or scrolling the term away. A scroll that leaves the term in place, such as scroll anchoring, doesn't close it. Focus moves to the note and returns to the term.
+  - Study sessions and Study B keep the definition dialog.
+- **Dotted terms:** only consequential concepts stay dotted: statement, minimum, buffer, projected, unpaid, overdraft, interest, APR, grace period, and predicted bills. `Quiet` shows ordinary labels as plain text in the product: checking, due date, payday, after payment, in full, shortfall, and the header's data label. They stay dotted in study sessions.
+- **Interaction tiers:** (1) anchored notes for single definitions; (2) in-place inspection for live comparisons (the Aperture Ribbon); (3) blocking dialogs only for the connection, Review/Simulate and destructive actions.
+- **Overview welcome note** (replaces phase 1's chart tip): one line at the top of the Overview, `.onboard-tip.is-welcome`. For connected accounts: “{Bank} connected. …” with a positive dot. For sample data: “Exploring Alex’s sample data. …” with a violet dot. It goes on the first dotted-term click, the first chart hover, or “Got it”, and is remembered per journey (`nudge_overview_welcome_dismissed`). It isn't shown in study sessions.
+
+## Overview Cash outlook · Aperture Ribbon · December 2, 2026 (phase 1 of the approved handoff, awaiting review)
+
+- **Source:** `~/Documents/nudge-handoff/overview-cash-outlook-final.html`, as described in its `HANDOFF_FOR_CLAUDE_CODE.md`.
+- **Component:** `src/views/CashOutlook.tsx` replaces only the Cash outlook's balance bars. The heading, banner, Accounts, Upcoming activity (with `PhoneBill`) and the Plaid entry are unchanged.
+- **Chart:**
+  - The y-axis is strictly linear from min($0, the lowest balance).
+  - Days are spaced by the calendar: `dayOffsets()` in `model.ts`, from Alex's month snapshots or the Plaid dates.
+  - Balances come from `cashPath()` in `model.ts`.
+  - Two step paths: the lower one pays the statement in full; the violet one pays the buffer-keeping amount, or the draft from Compare, or the simulated payment.
+  - The band between them is cash kept and left unpaid. Below $0 is tinted, the buffer is a dashed mint line, and $0 is the ink line.
+  - When the violet payment equals the statement, there's one path and no band.
+- **Readouts:** the top bar names the inspected day (“On Oct 22 · Phone bill”). The right column is always labelled “Before payday · {payday}”.
+- **Inspection:**
+  - Hovering a chart date or an Upcoming activity row inspects the same day, using `hoveredDay` in `Overview.tsx`.
+  - The keyboard steps through dates with the arrow keys, Home, End and Escape on the chart group. Focusing inside a row also inspects it.
+- **Including or excluding the bill:**
+  - The paths move (380 ms) and the affected nodes ripple.
+  - The figures count to their new values (360 ms).
+  - The column shows the change inline (“+$60 payment”, “+$60 available cash”) for 2.6 s.
+  - All of it is skipped under reduced motion.
+- **First-use tip:** replaced on December 3 by the Overview welcome note (entry above).
+- **Tokens added** (`tokens.css`): `--entry-soft` (#6f6b79, darker than the handoff's #8d8a96 so small text keeps 4.5:1 on ivory), `--entry-rule-strong`, and `--ribbon-zero|full|tick|axis|date|off|off-soft`. The shared `.onboard-tip` lives in `product.css`.
+
 ## Connect flow · November 8, 2026 (desktop refinement)
 
 The Connect flow (`src/connect/`, `src/styles/link.css`) reuses the Connect shell by carrying `connect--warm`: oyster ivory, ink, violet, Instrument Sans and the 1280 px header. It adds no new palette, fonts or icon sets.
@@ -74,7 +160,7 @@ Evidence and screenshots: `/Users/lionheart/Desktop/Nudge/output/playwright/over
 
 The latest Financial Overview brief explicitly authorizes a new page before the existing Discovery detail. Current flow: Connect → Overview → Discovery → Compare → Review → simulated completion. The historical `dashboard` reducer stage and `Dashboard.tsx` remain the existing Discovery/result screen; the new `overview` stage renders `Overview.tsx`. Compact shared navigation provides Overview / Card decision (Demo result after simulation). Compare's back label now correctly says Back to decision.
 
-Overview uses the existing warm ivory, ink, violet and Instrument Sans vocabulary in a scoped stylesheet. A two-row account table distinguishes checking balance from the credit-card statement obligation. An ordered list shows the four known dates, with the conditional insight embedded under the planned card payment. There is no new transaction history, account, asset, payroll amount, graph, assistant panel or Hero. Shared `PhoneBill` controls confirm or exclude the predicted expense. Definitions remain intentional, on-demand dialogs.
+Overview uses the existing warm ivory, ink, violet and Instrument Sans vocabulary in a scoped stylesheet. A two-row account table distinguishes checking balance from the credit-card statement obligation. An ordered list shows the four known dates, with the conditional insight embedded under the planned card payment. There is no new transaction history, account, asset, payroll amount, graph, assistant panel or Hero. Shared `PhoneBill` controls confirm or exclude the predicted expense. Definitions remain intentional and on demand (in the product they are anchored notes since December 3, 2026; see the top entry).
 
 All amounts and dates come from the existing `model.ts`; Overview calls its existing calculator and `paymentFor`. Navigation preserves bill state, selection, custom draft, completed payment and local reminder. Drafts do not mutate account data. After simulation, account values are explicitly demo results and the original completion remains accessible. Reset returns to Connect. Native buttons expose the current navigation location; view changes focus the main heading.
 
@@ -245,7 +331,7 @@ Current scope: the approved Interactive Learning & User Control batch, extending
 - Compare still has exactly two columns. Try a different amount replaces B's amount with a labeled whole-dollar field ($35–$485); no third card, slider or preset collection. Use suggested $X restores B and follows the current phone-bill assumption. Invalid input shows errors and no stale consequences. A valid selected A remains usable while B's unselected draft is invalid.
 - Inspecting A/B or editing a custom amount updates the brief explanation independently of payment selection. The brief has one heading, one or two sentences and Understand why. Custom learning describes the difference from the current suggested payment. Review $X names the selected amount. Negative projected cash cannot be simulated.
 - Detailed learning reuses the existing native dialog: one question, one calculation, one short paragraph. The former tabs and repeated paragraphs are removed. Explore a financial term is collapsed by default; its single select replaces the question/calculation with the requested concept. No automatic opening on input or hover.
-- Financial definitions reuse the same intentional dialog pattern instead of floating popovers. Focus returns to the trigger; Escape closes only the top dialog. Tab trapping excludes controls inside collapsed details. Numeric fields, choices and new actions keep 44px minimum targets and visible focus.
+- Financial definitions reuse the same intentional dialog pattern instead of floating popovers (superseded in the product on December 3, 2026 by anchored notes; study sessions keep the dialog). Focus returns to the trigger; Escape closes only the top dialog. Tab trapping excludes controls inside collapsed details. Numeric fields, choices and new actions keep 44px minimum targets and visible focus.
 - The brief change highlight uses the existing lavender token and respects reduced motion. Shared white/navy/blue-violet, mint and warm warning tokens remain unchanged. Mobile Compare scrolls while its action bar remains reachable; its final content clears the footer.
 
 See `design-qa.md` for actual verification and limitations. This batch adds no personalization, decision memory, new scenario, integration or real financial action. It is ready for user review; no screenshot baseline was promoted.

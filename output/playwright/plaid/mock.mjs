@@ -1,5 +1,6 @@
-// Smoke check of the local Plaid mock (PLAID_MOCK=1 npm run dev): the mock labels, the stand-in for Plaid Link and
-// its scenarios, an error and a close without connecting, and the connected Overview. Real dev server, no stubs.
+// Smoke check of the local Plaid mock (PLAID_MOCK=1 npm run dev): Nudge's connection sheet, the stand-in for Plaid
+// Link and its four simulated returns (two date orders, an old statement, an error), the reading state, the dates in
+// date order, and the connected Overview with its welcome note. Real dev server, no stubs.
 //   PLAID_MOCK=1 npx vite --port 4183 --strictPort
 //   PLAYWRIGHT_PATH=… node output/playwright/plaid/mock.mjs [http://127.0.0.1:4183/]
 import fs from 'node:fs';
@@ -21,6 +22,7 @@ const checks = [];
 const assert = (ok, label) => { if (!ok) throw new Error(`FAILED: ${label}`); checks.push(label); console.log(`PASS  ${label}`); };
 const shot = name => page.screenshot({ path: path.join(OUT, `1440-${String(++n).padStart(2, '0')}-${name}.png`) });
 const button = name => page.getByRole('button', { name, exact: true });
+const norm = v => v.replace(/\s+/g, ' ').trim();
 const text = async sel => (await page.locator(sel).first().innerText()).replace(/\s+/g, ' ').trim();
 const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const openMock = async () => {
@@ -30,42 +32,61 @@ const openMock = async () => {
 };
 
 await page.goto(BASE, { waitUntil: 'networkidle' });
-await button('Try the interactive demo').first().click();
-await button('Continue').waitFor({ timeout: 10000 });
-await button('Continue').click();
+await button('Try sample data').click();
 await page.locator('.overview').waitFor();
 await page.locator('.accounts-source').waitFor();
 assert((await text('.accounts-source')) === 'Plaid mock · Local only Connect your accounts', 'Entry is labeled as the local mock');
 await page.locator('.accounts-source').getByRole('button', { name: 'Connect your accounts' }).click();
 const intro = await text('.plaid-dialog');
-assert(intro.startsWith('Plaid mock · Local development only Connect your accounts') && intro.includes('Plaid isn’t contacted') && await page.locator('.plaid-details').count() === 0, 'Intro: mock label, no test sign-in details');
+assert(intro.startsWith('Connect your accounts') && intro.includes('Plaid isn’t contacted') && await page.locator('.plaid-dialog .plaid-tag, .plaid-dialog .cred-box').count() === 0, 'Intro: heading first, mock copy, no pill and no test sign-in details');
+assert(await page.locator('.plaid-dialog .step-dots .is-cur').evaluate(el => [...el.parentElement.children].indexOf(el)) === 0, 'Intro: first of three steps');
 await shot('intro');
 await button('Continue to Plaid').click();
 await page.locator('#plaid-mock-title').waitFor();
-assert(/Like the sample demo.*No recurring bill or payroll.*Cents, and a due date on the statement.*Can’t be compared/.test(await text('[aria-labelledby="plaid-mock-title"]')), 'Stand-in lists the four fixture scenarios');
+const standIn = await text('[aria-labelledby="plaid-mock-title"]');
+assert(standIn.startsWith('Plaid Link runs here') && /Due before payday.*Payday before due.*Old statement.*Connection error/.test(standIn) && await page.locator('.pm-card').count() === 4, 'Stand-in: “Plaid Link runs here” with the four simulated returns');
 await shot('stand-in');
 
-await button('Close without connecting').click();
-assert((await text('.plaid-dialog')).includes('Plaid closed before any accounts were connected.'), 'Close without connecting returns to the intro');
+await button('← Back').click();
+assert((await text('.plaid-dialog')).includes('Plaid closed before any accounts were connected.'), 'Back returns to the intro');
 await button('Continue to Plaid').click();
-await button('Simulate a Plaid error').click();
-assert((await text('.plaid-dialog')).includes('Couldn’t connect Mock error'), 'A simulated Plaid error shows the error state');
+await page.locator('.pm-card', { hasText: 'Connection error' }).click();
+assert((await text('.plaid-dialog')).startsWith('Couldn’t connect Plaid didn’t finish returning account data') && await page.locator('.plaid-dialog .sheet-callout').count() === 1, 'Connection error: the error sheet with its callout');
+await shot('error');
 await button('Close').click();
 
+const order = () => page.locator('.mini-tl .mtl-lbl').allInnerTexts();
 await openMock();
-await button('Like the sample demo').click();
+await page.locator('.pm-card', { hasText: 'Due before payday' }).click();
+await page.locator('.optical-prep').waitFor({ timeout: 5000 });
+assert(norm(await page.locator('.optical-prep').innerText()).includes('Checking balance Reading… Credit card statement Reading… Recurring bills & payday Checking…'), 'Reading: the preparation shows while the accounts are read');
+await shot('reading');
 await page.locator('.plaid-dialog h2', { hasText: 'Accounts connected' }).waitFor({ timeout: 10000 });
-assert((await text('.plaid-dialog')).startsWith('Plaid mock · Local development only Accounts connected First Platypus Bank (mock)'), 'Accounts connected: labeled mock');
-await page.getByLabel('Card due date').fill(day(9));
-await shot('accounts');
+assert(await page.locator('.optical-prep').count() === 0 && (await text('.plaid-dialog')).startsWith('Accounts connected First Platypus Bank (mock) Everyday Checking'), 'Accounts connected: institution under the heading, then the ledger');
+assert((await order()).join(' → ') === 'Today → Card due → Next payday' && await page.locator('.dates-why').count() === 0, 'Due before payday: the card due date comes first (no “Ordered chronologically” label)');
+assert(await page.getByLabel('Card due date').inputValue() === day(2) && await page.getByLabel('Next payday').inputValue() === day(17), 'Mock dates are pre-filled');
+await shot('accounts-due-first');
 await button('Continue').click();
 await page.locator('.overview').waitFor();
 assert((await text('.demo-tag')).startsWith('Mock · Local data') && (await text('.overview-heading .fine')).endsWith('First Platypus Bank (mock)') && (await text('main')).includes('$5 short'), 'Overview: the product UI on mock figures, labeled “Mock · Local data”');
+assert((await text('.onboard-tip')).startsWith('First Platypus Bank (mock) connected. Click any dotted financial term') && await page.locator('.onboard-dot.is-connected').count() === 1, 'Overview: the connected welcome note');
 await shot('overview');
 
 await openMock();
-await button('Can’t be compared (old statement)').click();
+await page.locator('.pm-card', { hasText: 'Payday before due' }).click();
+await page.locator('.plaid-dialog h2', { hasText: 'Accounts connected' }).waitFor({ timeout: 10000 });
+assert((await order()).join(' → ') === 'Today → Next payday → Card due', 'Payday before due: payday moves to the middle');
+await shot('accounts-payday-first');
+await page.getByLabel('Next payday').fill(await page.getByLabel('Card due date').inputValue());
+assert((await text('.dates-head')).endsWith('Same day · ordered automatically'), 'Same date: noted as ordered automatically');
+await page.getByLabel('Card due date').fill('');
+assert((await order()).at(-1) === 'Card due' && (await text('.mini-tl .t-due .mtl-date')) === 'Add date', 'A date not yet entered waits on the right');
+await button('Cancel').click();
+
+await openMock();
+await page.locator('.pm-card', { hasText: 'Old statement' }).click();
 await page.locator('.plaid-dialog h2', { hasText: 'can’t be compared' }).waitFor({ timeout: 10000 });
+assert((await text('.plaid-dialog .problem-list')).includes('too old for this month’s payment'), 'Old statement: explained in the callout');
 await shot('cannot-compare');
 await page.locator('.plaid-dialog').getByRole('button', { name: 'Use sample data' }).click();
 assert((await text('main')).includes('Alex’s demo accounts'), 'Use sample data returns to Alex');

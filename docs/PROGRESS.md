@@ -1,5 +1,30 @@
 # Nudge progress and handoff
 
+## Homepage hero film · December 3, 2026 (uncommitted, awaiting review)
+
+- The approved `nudge-hero-vid.mp4` replaces the window-seat film. It is web-encoded without audio, with a matching WebP poster, at a `52% 50%` crop on desktop and `56% 50%` on mobile. The earlier film's files are kept. Details and results are in `design-qa.md`.
+
+## Connection and learning refinement · December 3, 2026 (branch `feat/aperture-refinement`, uncommitted, awaiting review)
+
+- **Source:** `~/Documents/nudge-connection-learning-handoff/HANDOFF_FOR_CLAUDE_CODE.md`. It supersedes phase 3 below.
+- **Done:**
+  - Nudge's own connection sheet, and the local mock's “Plaid Link runs here” with four scenarios.
+  - Anchored definitions in the product, with dotted terms kept only for consequential concepts.
+  - The Overview welcome note for both journeys, replacing phase 1's chart tip.
+- **Not ours:** item D (dotted terms inside the homepage's embedded preview) belongs to the homepage worktree. `Landing.tsx` and `Homepage.tsx` are untouched.
+- **Review fixes (same day):** date validation at the form and model levels; the reading state resolves before Accounts connected; the mock's read latency is configurable (`PLAID_MOCK_LATENCY`). See `design-qa.md`.
+- **Compare (Mature M1):** built on December 3 as phase 2, awaiting review. `?compare=classic` opens the original Compare; study sessions always use it. See `design-qa.md`.
+- **Details:** `docs/DESIGN_SYSTEM.md` (top entry) and `design-qa.md`.
+
+## Aperture refinement · December 2, 2026 (branch `feat/aperture-refinement` on `feat/plaid-sandbox`, uncommitted)
+
+- **Source:** the approved handoff in `~/Documents/nudge-handoff/` (Mature M1 for Card decision → Compare, Aperture Ribbon for the Overview Cash outlook).
+- **Phases:**
+  1. Overview Cash outlook. **Done, awaiting review.**
+  2. Compare as the Aperture Split, with the Calculation Rail, its first-use tip and the Card decision → Compare transition. **Done, awaiting review** (`CompareSplit.tsx`; the original stays at `?compare=classic`).
+  3. Term popovers, and dotted terms kept only for consequential concepts. **Superseded by the December 3 handoff above.**
+- **Phase 1:** see `docs/DESIGN_SYSTEM.md` (top entry) and `design-qa.md`. The studies' files are untouched.
+
 ## Plaid Sandbox integration · November 29, 2026 (branch `feat/plaid-sandbox`, pull request into `develop`)
 
 - **What it adds:** **Connect your accounts** (Plaid Sandbox, test accounts only) beside the Overview's Accounts heading. It shows only when the server has Sandbox keys, and never in a study.

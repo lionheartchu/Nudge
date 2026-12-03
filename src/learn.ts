@@ -8,8 +8,15 @@ export type TermId =
   | 'infull' | 'afterPayment' | 'creditCard' | 'demoData' | 'sandboxData';
 
 // The product passes the month in view and whether the buffer is the user's own; other callers (Study B) get
-// October and the definitions exactly as before.
-export interface LearnCtx { bill: Bill; payment: number; completed?: boolean; scenario?: Scenario; goalSet?: boolean }
+// October and the definitions exactly as before. `anchored` (the product outside study sessions) opens definitions
+// as an anchored note beside the term instead of a dialog.
+export interface LearnCtx { bill: Bill; payment: number; completed?: boolean; scenario?: Scenario; goalSet?: boolean; anchored?: boolean }
+
+// Inline emphasis for the anchored note, in Nudge's semantic colours: violet for the statement or payment figure,
+// positive for cash kept, caution for due dates and what's left unpaid, ink for neutral emphasis. The dialog
+// (studies) ignores it, so its text is unchanged.
+export type Tone = 'violet' | 'positive' | 'caution' | 'ink';
+export interface Mark { text: string; tone: Tone }
 
 export interface Entry {
   kind: 'term' | 'action';
@@ -17,9 +24,34 @@ export interface Entry {
   body: string;
   math?: string; // one line of Alex's arithmetic, when it helps
   topic?: Topic; // a deeper explanation topic exists
+  marks?: Mark[]; // phrases of `body` to emphasise (first occurrence each)
+  mathTone?: Tone; // the colour of the result after the last "="
 }
 
-export function term(id: TermId, { bill, payment, completed = false, scenario, goalSet = false }: LearnCtx): Entry {
+export function term(id: TermId, ctx: LearnCtx): Entry {
+  const entry = definition(id, ctx);
+  return { ...entry, ...emphasis(id, ctx) };
+}
+
+function emphasis(id: TermId, { bill, payment, scenario }: LearnCtx): Pick<Entry, 'marks' | 'mathTone'> {
+  const s = scenario ?? october;
+  const o = outcome(payment, bill, s);
+  switch (id) {
+    case 'statement': return { marks: [{ text: money(s.statement), tone: 'violet' }] };
+    case 'minimum': return { marks: [{ text: money(s.minimum), tone: 'violet' }, { text: s.dueDate, tone: 'caution' }] };
+    case 'buffer': return { marks: [{ text: money(s.goal), tone: 'positive' }] };
+    case 'projected': return { marks: [{ text: s.payday, tone: 'ink' }, { text: money(payment), tone: 'violet' }], mathTone: o.projected < 0 ? 'caution' : o.vsGoal >= 0 ? 'positive' : 'ink' };
+    case 'unpaid': return { marks: [{ text: money(s.statement), tone: 'ink' }, { text: money(payment), tone: 'violet' }], mathTone: o.remaining > 0 ? 'caution' : 'positive' };
+    case 'overdraft': return { marks: [{ text: 'below $0', tone: 'caution' }] };
+    case 'interest': return { marks: [{ text: 'by the due date', tone: 'ink' }] };
+    case 'apr': return { marks: [{ text: 'yearly interest rate', tone: 'ink' }] };
+    case 'grace': return { marks: [{ text: 'Leaving a balance can end it.', tone: 'caution' }] };
+    case 'predicted': return { marks: [{ text: money(s.phoneBill), tone: 'violet' }, { text: s.phoneDate, tone: 'ink' }] };
+    default: return {};
+  }
+}
+
+function definition(id: TermId, { bill, payment, completed = false, scenario, goalSet = false }: LearnCtx): Entry {
   const demo = scenario ?? october;
   const o = outcome(payment, bill, demo);
   // Plaid Sandbox test accounts belong to no named person; Alex's wording is unchanged.

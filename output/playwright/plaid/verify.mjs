@@ -78,9 +78,7 @@ const shot = async (page, w, name) => {
 };
 
 async function startDemo(page) {
-  await button(page, 'Try the interactive demo').first().click();
-  await button(page, 'Continue').waitFor({ timeout: 10000 });
-  await button(page, 'Continue').click();
+  await button(page, 'Try sample data').first().click();
   await page.locator('.overview').waitFor();
 }
 async function simulateB(page, { reason } = {}) {
@@ -151,11 +149,11 @@ state.fixture = custom;
 await entry(page).click();
 await page.locator('.plaid-dialog').waitFor();
 const intro = await text(page, '.plaid-dialog');
-assert(intro.startsWith('Plaid Sandbox · Test accounts only Connect your accounts') && intro.includes('not a real bank login'), 'Intro: “Connect your accounts”, with Sandbox and test-accounts-only in view');
-assert(await page.locator('.plaid-details').evaluate(d => !d.open) && !(await page.locator('.plaid-dialog').innerText()).includes('user_good'), 'Intro: test sign-in details are collapsed');
+assert(intro.startsWith('Connect your accounts Connect a checking account and a credit card through Plaid Sandbox') && intro.includes('not a real bank login') && await page.locator('.plaid-dialog .plaid-tag').count() === 0, 'Intro: the heading first, then Sandbox and test sign-ins in the sentence (no pill label)');
+assert(await page.locator('.cred-box').evaluate(d => !d.open) && !(await page.locator('.plaid-dialog').innerText()).includes('user_good'), 'Intro: test sign-in details are collapsed');
 await shot(page, w, 'plaid-intro');
-await page.locator('.plaid-details summary').click();
-assert((await text(page, '.plaid-details')).includes('user_nudge') && (await text(page, '.plaid-details')).includes('user_good'), 'Intro: test sign-in details open on demand');
+await page.locator('.cred-box summary').click();
+assert((await text(page, '.cred-box')).includes('user_nudge') && (await text(page, '.cred-box')).includes('user_good'), 'Intro: test sign-in details open on demand');
 await beat();
 await button(page, 'Continue to Plaid').click();
 await page.locator('#plaid-stub').waitFor();
@@ -166,13 +164,15 @@ const review = await text(page, '.plaid-dialog');
 assert(review.includes('Everyday Checking Checking ••4821 $540') && review.includes('Student Rewards Card Credit card ••7392 $485 owed'), 'Accounts connected: accounts with their balances (a card shows what’s owed)');
 assert(review.includes('One date to add') && await page.getByLabel('Card due date').count() === 1 && await page.getByLabel('Next payday').count() === 0, 'Accounts connected: asks only for the due date, which the accounts don’t include');
 assert(!/Inferred|Test bank data|Assumption|What Nudge will use/.test(review), 'Accounts connected: no provenance audit before entering the product');
+const order = () => page.locator('.mini-tl .mtl-lbl').allInnerTexts().then(l => l.join(' → '));
+assert(review.startsWith('Accounts connected First Platypus Bank') && await order() === 'Today → Next payday → Card due' && (await text(page, '.mini-tl .t-due')).endsWith('Add date'), 'Accounts connected: the bank under the heading; the date to add waits at the end of the timeline');
 await button(page, 'Continue').click();
-assert(norm(await page.locator('.plaid-field .field-error').innerText()).startsWith('Enter the due date'), 'Continuing without the due date says what’s needed');
+assert(norm(await page.locator('.df-err').innerText()).startsWith('Enter the due date'), 'Continuing without the due date says what’s needed');
 await page.getByLabel('Card due date').fill(day(-1));
-assert(/or later, the payment date/.test(norm(await page.locator('.plaid-field .field-error').innerText())), 'A due date before the payment date is refused');
+assert(norm(await page.locator('.df-err').innerText()) === `${short(-1)} has passed. Enter the next due date.`, 'A due date that has passed is refused as passed');
 await page.getByLabel('Card due date').fill(day(9));
 await settle(page);
-assert(await page.locator('.plaid-field .field-error').count() === 0, 'A valid due date clears the error');
+assert(await page.locator('.df-err').count() === 0 && await order() === 'Today → Card due → Next payday', 'A valid due date clears the error and takes its place in date order');
 await shot(page, w, 'plaid-accounts');
 await beat();
 await button(page, 'Continue').click();
@@ -208,7 +208,7 @@ await page.locator('.calculation-context summary').click();
 await button(page, 'Explore my options').click();
 await page.locator('.workspace').waitFor();
 await beat();
-assert(norm(await page.locator('.option[data-option="A"] .option-pay').innerText()).includes('$485') && await page.locator('#option-b-amount').inputValue() === '280', 'Compare: A pays $485; B starts at $280');
+assert(norm(await page.locator('[data-option="A"] .wing-pay').innerText()).includes('$485') && await page.locator('#option-b-amount').inputValue() === '280', 'Compare: A pays $485; B starts at $280');
 await page.getByRole('radio', { name: /Option B/ }).check();
 await settle(page);
 await shot(page, w, 'plaid-compare');
@@ -270,9 +270,9 @@ try {
   await startDemo(page);
   await connect(page, state, noBill);
   const dialog = await text(page, '.plaid-dialog');
-  assert(dialog.includes('Two dates to add') && dialog.includes('No regular payroll deposits were found'), 'No payroll: the user is asked for the next payday (no guess)');
+  assert(dialog.includes('Two dates to add') && dialog.includes('No regular payroll deposits found.'), 'No payroll: the user is asked for the next payday (no guess)');
   await button(page, 'Continue').click();
-  assert((await page.locator('.plaid-field .field-error').allInnerTexts()).length === 2, 'Both missing dates are asked for');
+  assert((await page.locator('.df-err').allInnerTexts()).length === 2, 'Both missing dates are asked for');
   await page.getByLabel('Card due date').fill(day(6));
   await page.getByLabel('Next payday').fill(day(1));
   await button(page, 'Continue').click();
@@ -284,7 +284,8 @@ try {
   assert(!o.includes('Phone bill') && o.includes('No recurring bills were found before payday. Other spending isn’t included.'), 'No bill: no phone bill row; the Overview says no recurring bills were found');
   await page.locator('.outlook-source summary').click();
   const how = await text(page, '.outlook-source');
-  assert(o.includes('Paying your card in full would leave $55 before payday, below a $200 buffer.') && how.includes('No recurring bills were found before payday.') && how.includes('$540 − $485 = $55 before payday'), 'No bill: the comparison works on checking and the statement ($540 − $485 = $55)');
+  assert(o.includes('Paying your card in full would leave $55 before payday, below a $200 buffer.') && how.includes('No recurring bills were found before payday.') && (await text(page, '.ribbon-foot')).includes('Full payment: $540 − $485 = $55'), 'No bill: the comparison works on checking and the statement ($540 − $485 = $55)');
+  assert(await page.locator('.ribbon-svg .rb-date').count() === 3 && !(await text(page, '.ribbon-box')).includes('Phone'), 'No bill: the Cash outlook plots today, the card payment and payday only');
   await page.locator('.outlook-source summary').click();
   assert(o.includes('Entered by you') && (await page.locator('.overview-agenda .agenda-row').count()) === 3, 'No bill: payday entered by you; three dated rows');
   await shot(page, 1440, 'nobill-overview');
@@ -318,7 +319,7 @@ try {
   // A new connection replaces the earlier one and its decisions; due date and payday come from the accounts.
   await connect(page, state, rounded);
   const dialog = await text(page, '.plaid-dialog');
-  assert(await page.locator('.plaid-field').count() === 0 && dialog.includes('This replaces the accounts in view and their saved decisions.'), 'Due date and payday from the accounts: nothing to add; replacing is stated');
+  assert(await page.locator('.df, .dates-block').count() === 0 && dialog.includes('This replaces the accounts in view and their saved decisions.'), 'Due date and payday from the accounts: nothing to add; replacing is stated');
   await button(page, 'Continue').click();
   const o = await text(page);
   assert(o.includes('$812') && o.includes('$641') && o.includes('Paying your card in full would leave $98 before payday, below a $200 buffer.'), 'Calculations: $812 − $641 − $73 = $98, below the $200 buffer');
@@ -333,7 +334,7 @@ try {
   await page.keyboard.press('Escape');
 
   await button(page, 'Reset demo').click();
-  await page.getByRole('button', { name: 'Try the interactive demo' }).first().waitFor();
+  await page.getByRole('button', { name: 'Try sample data' }).first().waitFor();
   await startDemo(page);
   assert((await text(page)).includes('Alex’s demo accounts') && (await stored(page)).length === 1 && norm(await page.locator('.nav-count').innerText()) === '1', 'Reset: Alex’s sample demo with his one decision; no connected decisions remain');
 
@@ -351,7 +352,7 @@ try {
   await page.evaluate(() => { window.__plaidExit = true; });
   await entry(page).click();
   await button(page, 'Continue to Plaid').click();
-  await page.locator('.plaid-note').waitFor({ timeout: 10000 });
+  await page.locator('.plaid-dialog .sheet-note[role="status"]').waitFor({ timeout: 10000 });
   assert(/Plaid closed before any accounts were connected/.test(await text(page, '.plaid-dialog')), 'Plaid exit: back to the intro with a plain note');
   await page.keyboard.press('Escape');
   assert(state.external.length === 0, `No requests outside the app and Plaid’s script (${state.external.join(', ') || 'none'})`);

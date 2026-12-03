@@ -163,18 +163,10 @@ async function noCredentialFields(page, label) {
 // 1. Existing demo path, financial logic and Connect entry (no study).
 {
   const { context, page } = await open();
-  assert(norm(await page.locator('h1').innerText()) === 'Understand your money while you decide', 'Entry: headline unchanged');
-  // The product homepage (Nov 22): one primary action into the demo; the source list now belongs to the demo's setup.
-  assert(norm(await page.locator('.lp-lede').innerText()) === 'Nudge spots what’s due before payday, lays out your options side by side, and shows what each one leaves you.', 'Entry: homepage lede');
-  await inViewport(page, button(page, 'Try the interactive demo').first(), 'Entry: Try the interactive demo');
-  assert(await page.evaluate(() => getComputedStyle(document.querySelector('.lp-start')).backgroundColor) === 'rgb(91, 76, 181)', 'Entry: primary action keeps the Connect violet');
-  assert(norm(await page.locator('.lp-fineprint').innerText()) === 'An interactive demo with sample data. No sign-up.', 'Entry: demo disclosure');
-  await button(page, 'Try the interactive demo').first().click();
-  assert(await page.locator('.source-list li').count() === 4, 'Demo setup: four demo sources retained');
-  assert(await page.getByRole('button', { name: /Connecting \d of 4/ }).isDisabled(), 'Demo path: existing source-by-source connection runs');
-  await button(page, 'Continue').waitFor({ timeout: 10000 });
-  assert((await h1(page)).includes('Your demo accounts are connected'), 'Demo path: existing connected state');
-  await button(page, 'Continue').click();
+  assert(norm(await page.locator('h1').innerText()) === 'Understand your money while you decide.', 'Entry: editorial headline');
+  await inViewport(page, button(page, 'Connect accounts'), 'Entry: primary connection');
+  assert((await page.locator('.lp-foot').innerText()).includes('Plaid Sandbox test accounts'), 'Entry: sandbox disclosure');
+  await button(page, 'Try sample data').click();
   await page.locator('#overview-title').waitFor();
   const overview = await pageText(page);
   assert(overview.includes('$540') && overview.includes('$485') && overview.includes('$5 short'), 'Overview: $540 checking, $485 statement, $5 short');
@@ -194,7 +186,7 @@ async function noCredentialFields(page, label) {
   assert((await pageText(page)).includes('At least the $35 minimum.'), 'Compare: custom amount below the minimum is rejected');
   await page.getByLabel('Option B payment amount').fill('340');
   await page.getByRole('radio', { name: /Option B/ }).check();
-  const b340 = norm(await page.locator('.option').nth(1).innerText());
+  const b340 = norm(await page.locator('[data-option="B"]').innerText()); // either Compare (the product shows the Aperture Split)
   assert(b340.includes('$140') && b340.includes('$145'), 'Compare: $340 gives $140 before payday and $145 unpaid');
   await page.getByLabel('Option B payment amount').fill('280');
   await page.getByRole('radio', { name: /Option B/ }).check();
@@ -206,7 +198,7 @@ async function noCredentialFields(page, label) {
   await page.locator('.page-nav').getByRole('button', { name: 'Overview' }).click();
   assert((await pageText(page)).includes('$205 remains unpaid'), 'Overview after simulation: $205 remains unpaid');
   await page.getByRole('button', { name: 'Reset demo' }).click();
-  assert(await button(page, 'Try the interactive demo').first().isVisible(), 'Reset returns to the homepage');
+  assert(await button(page, 'Try sample data').first().isVisible(), 'Reset returns to the homepage');
   await context.close();
 }
 

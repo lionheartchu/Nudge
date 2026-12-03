@@ -1,0 +1,87 @@
+/* An ordinary page section. The glass, its lighting and the empty reading area
+   share one frame; the type stays in normal document space. */
+.v4-home .v4-reflect.undertow-chapter {
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  align-items: stretch;
+  min-height: clamp(640px, 100svh, 1120px);
+  margin: 0;
+  background: #172024;
+}
+.undertow-field {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.undertow-field[data-room="plum"] { background: var(--inkroom); }
+.undertow-field[data-room="forward-fold"] { background: #191c2a; }
+.undertow-field img, .undertow-field canvas {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.undertow-field canvas:not([data-drawn]) { visibility: hidden; }
+.undertow-chapter.v4-reflect .v4-reflect-copy {
+  box-sizing: content-box;
+  width: min(46%, 720px);
+  min-height: inherit;
+  margin: 0 0 0 var(--inset);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+  z-index: 1;
+}
+.undertow-chapter .v4-reflect-copy h2 {
+  color: #faf8fa;
+  max-width: none;
+  font-size: clamp(56px, 5.65vw, 92px);
+  line-height: 1.015;
+  font-weight: 450;
+  letter-spacing: -.048em;
+  text-wrap: initial;
+}
+.undertow-chapter .v4-reflect-copy h2 span { display: block; }
+.undertow-chapter .v4-reflect-lede {
+  max-width: 34ch;
+  text-wrap: balance;
+  color: #d6d4da;
+  margin-top: clamp(20px, 2.5svh, 32px);
+  font-size: clamp(17px, 1.32vw, 21px);
+  line-height: 1.48;
+}
+.undertow-chapter .v4-saved-reason {
+  position: absolute;
+  bottom: clamp(36px, 6.8svh, 78px);
+  margin: 0;
+  padding-left: 15px;
+  border-color: #a99bb9;
+}
+.undertow-chapter .v4-saved-reason figcaption { color: #c5c1cb; }
+.undertow-chapter .v4-saved-reason blockquote { color: #efedf2; }
+.undertow-chapter:has(:is([data-room^="mineral-"], [data-room="forward-fold"])) .v4-saved-reason {
+  border: 0;
+  border-top: 1px solid #8d9ba6;
+  padding: 12px 0 0;
+}
+.undertow-chapter:has(:is([data-room^="mineral-"], [data-room="forward-fold"])) .v4-saved-reason blockquote {
+  margin-top: 5px;
+  font-size: clamp(18px, 1.45vw, 23px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .undertow-chapter:has(:is([data-room^="mineral-"], [data-room="forward-fold"]) canvas[data-drawn]) .v4-saved-reason {
+    opacity: var(--reason-reveal, 1);
+    transform: translateY(calc((1 - var(--reason-reveal, 1)) * 8px));
+  }
+}
+@media (max-width: 760px) {
+  .v4-home .v4-reflect.undertow-chapter { min-height: max(540px, 72svh); }
+  .undertow-chapter.v4-reflect .v4-reflect-copy { width: calc(100% - 2 * var(--inset)); }
+  .undertow-chapter .v4-reflect-copy h2 { font-size: clamp(39px, 8.4vw, 58px); }
+  .undertow-field img { object-position: 19% center; }
+}

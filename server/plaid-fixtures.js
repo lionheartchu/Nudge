@@ -23,7 +23,14 @@ export function plaidFixtures(now = new Date()) {
       { accountId: 'chk', date: day(-49), name: 'VERIZON WIRELESS', amount: 60 },
     ],
   };
+  const short = n => { const d = new Date(now); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
+  // Alex's accounts with both dates to add (no due date on the statement, no payroll deposits). The mock pre-fills
+  // them (`mockDates`) so each scenario shows its order; real Plaid data never carries it.
+  const toAdd = (due, payday) => ({ ...alex, transactions: alex.transactions.filter(t => !/PAYROLL/.test(t.name)), mockDates: { due: day(due), payday: day(payday) } });
   return {
+    // The four scenarios the local mock offers in place of Plaid Link (connection-onboarding-final.html).
+    dueFirst: { label: 'Due before payday', desc: `Checking $540 · Card $485 due ${short(2)}, payday ${short(17)}`, mock: true, snapshot: toAdd(2, 17) },
+    paydayFirst: { label: 'Payday before due', desc: `Checking $540 · Payday ${short(3)} before the ${short(12)} due date`, mock: true, snapshot: toAdd(12, 3) },
     alex: { label: 'Like the sample demo', snapshot: alex },
     // No phone-like bill and no payroll: the comparison works without a bill; the user enters payday.
     noBill: { label: 'No recurring bill or payroll', snapshot: { ...alex, transactions: [{ accountId: 'chk', date: day(-2), name: 'TRADER JOES', amount: 38.75 }] } },
@@ -39,7 +46,7 @@ export function plaidFixtures(now = new Date()) {
       ],
     } },
     // Like Plaid's user_good: a card statement from years ago, so the accounts can't be compared.
-    stale: { label: 'Can’t be compared (old statement)', snapshot: {
+    stale: { label: 'Old statement', desc: 'Plaid Credit Card ••3333 · statement from May 2019', mock: true, snapshot: {
       accounts: [
         { id: 'c1', name: 'Plaid Checking', mask: '0000', type: 'depository', subtype: 'checking', available: 100, current: 110, currency: 'USD' },
         { id: 'cc', name: 'Plaid Credit Card', mask: '3333', type: 'credit', subtype: 'credit card', available: null, current: 410, currency: 'USD' },

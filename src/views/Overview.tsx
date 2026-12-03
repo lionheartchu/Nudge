@@ -1,41 +1,58 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ArrowDownLeft, ArrowRight, Bank, CalendarBlank, CreditCard, WarningCircle } from '@phosphor-icons/react';
-import { bufferName, explain, hasBill, insight, money, outcome, signed, simulated, sourceNote } from '../model';
+import { bufferName, bufferPayment, dayOffsets, hasBill, insight, money, outcome, simulated, sourceNote } from '../model';
 import { paymentFor, scenarioOf, type Action, type State } from '../flow';
-import { T } from '../components/Tip';
+import { study } from '../connect/study';
+import { Quiet, T } from '../components/Tip';
 import { PhoneBill } from '../components/PhoneBill';
 import { PlaidConnect } from '../plaid/PlaidConnect';
+import { CashOutlookRibbon, type PathKind } from './CashOutlook';
 import '../styles/overview.css';
+
+const WELCOME_KEY = 'nudge_overview_welcome_dismissed';
+const readWelcomed = (): string[] => { try { return (localStorage.getItem(WELCOME_KEY) ?? '').split(',').filter(Boolean); } catch { return []; } };
+const saveWelcomed = (list: string[]) => { try { localStorage.setItem(WELCOME_KEY, list.join(',')); } catch { /* storage blocked: the tip just hides */ } };
 
 // Overview: the one situation that matters this month comes first, then the accounts, the dated activity it
 // depends on and the cash outlook. Every figure is the month in view (October, or November after the check-in), or
 // the Plaid Sandbox test accounts. With Plaid configured, the Accounts heading offers that optional connection.
+// Hovering (or focusing) a dated row and hovering a date in the Cash outlook inspect the same day.
 export function Overview({ state, dispatch, plaidReady = false, plaidMock = false }: { state: State; dispatch: (action: Action) => void; plaidReady?: boolean; plaidMock?: boolean }) {
   const { bill, paid, choice } = state;
   const s = scenarioOf(state);
   const [connecting, setConnecting] = useState(false);
+  const [hoveredDay, setHoveredDay] = useState<number | null>(null);
+  // First-use guidance, once per journey (sample data, connected accounts); never in study sessions.
+  const journey = s.plaid ? 'plaid' : 'sample';
+  const [welcomed, setWelcomed] = useState(readWelcomed);
+  const welcome = !study().active && !welcomed.includes(journey);
+  const dismissWelcome = () => { if (!welcome) return; const next = [...welcomed, journey]; setWelcomed(next); saveWelcomed(next); };
+  useEffect(() => {
+    if (!welcome) return;
+    const onTerm = (event: MouseEvent) => { if ((event.target as Element | null)?.closest?.('.tm')) dismissWelcome(); };
+    document.addEventListener('click', onTerm, true);
+    return () => document.removeEventListener('click', onTerm, true);
+  });
   const result = paid !== null ? outcome(paid, bill, s) : null;
   const full = insight(bill, s).full;
   const draft = choice ? paymentFor(state, choice) : null;
-  const outlook = result ?? (draft === null ? full : outcome(draft, bill, s));
-  const outlookTitle = result ? `After your ${simulated(s)} payment` : draft !== null ? 'With your draft payment' : 'If you pay in full';
   const note = s.plaid ? sourceNote(s.plaid) : null;
   const here = s.plaid ? 'simulation' : 'demo';
   const buffer = bufferName(s, state.goalSet);
-  // A shared dollar scale keeps the zero and buffer markers aligned across rows.
-  const chartWidth = s.checking + s.phoneBill;
-  const zero = s.phoneBill / chartWidth * 100;
-  const goal = Math.min(100, zero + s.goal / chartWidth * 100);
-  const balances = [
-    { label: 'Starting balance', value: s.checking },
-    { label: 'After card payment', value: outlook.afterPayment },
-    { label: 'Before payday', value: outlook.projected },
-  ];
+  const days = dayOffsets(s);
+  // The Cash outlook's violet path: the simulated payment, else the draft from Compare, else the buffer amount.
+  const primaryPayment = result ? result.payment : draft ?? bufferPayment(bill, s);
+  const primaryKind: PathKind = result ? 'paid' : draft !== null ? 'draft' : 'buffer';
+  const primary = useMemo(() => ({ payment: primaryPayment, kind: primaryKind }), [primaryPayment, primaryKind]);
   const openDecision = () => dispatch({ type: 'show-discovery' });
+  const dayRow = (day: number | null, className: string) => ({
+    className: `${className}${day !== null && hoveredDay === day ? ' is-hilite' : ''}`, 'data-day': day ?? undefined,
+    onMouseEnter: () => setHoveredDay(day), onMouseLeave: () => setHoveredDay(null), onFocus: () => setHoveredDay(day), onBlur: () => setHoveredDay(null),
+  });
   // The dated activity: Alex's rows in their fixed order; Plaid's by date (the due date is the user's own).
-  const agenda: { key: keyof NonNullable<typeof s.plaid>['dates']; row: ReactNode }[] = [
+  const agenda: { key: 'payment' | 'bill' | 'due' | 'payday'; row: ReactNode }[] = [
     { key: 'payment', row: (
-      <li key="payment" className="agenda-row overview-payment">
+      <li key="payment" {...dayRow(days.payment, 'agenda-row overview-payment')}>
         <span className="agenda-date">{s.paymentDate}</span>
         <div className="overview-identity"><CreditCard className="overview-icon" aria-hidden /><div><strong>Card payment</strong><span>{result ? 'No money moved' : draft !== null ? 'Draft from Compare' : 'Not chosen yet'}</span></div></div>
         <span className="agenda-status">{result ? 'Simulated' : draft !== null ? 'Draft' : 'Compare options'}</span>
@@ -43,7 +60,7 @@ export function Overview({ state, dispatch, plaidReady = false, plaidMock = fals
       </li>
     ) },
     { key: 'bill', row: (
-      <li key="bill" className="agenda-row agenda-phone">
+      <li key="bill" {...dayRow(days.bill, 'agenda-row agenda-phone')}>
         <span className="agenda-date">{s.phoneDate}</span>
         {result ? <>
           <div className="overview-identity"><CalendarBlank className="overview-icon" aria-hidden /><div><strong>Phone bill</strong><span>{bill === 'predicted' ? `From past transactions · included in the ${s.plaid ? '' : 'demo '}projection` : bill === 'confirmed' ? `Confirmed by you · included in the ${s.plaid ? '' : 'demo '}projection` : `Removed by you · not included in the ${s.plaid ? '' : 'demo '}projection`}</span></div></div>
@@ -53,7 +70,7 @@ export function Overview({ state, dispatch, plaidReady = false, plaidMock = fals
       </li>
     ) },
     { key: 'due', row: (
-      <li key="due" className="agenda-row">
+      <li key="due" {...dayRow(days.due, 'agenda-row')}>
         <span className="agenda-date">{s.dueDate}</span>
         <div className="overview-identity"><CalendarBlank className="overview-icon" aria-hidden /><div><strong>Credit card due date</strong><span>{result ? result.remaining > 0 ? 'Unpaid statement may accrue interest; no fees or interest estimated.' : `Statement cleared in this ${here}` : note ? note.due : 'From the card statement'}</span></div></div>
         <span className="agenda-status">{result ? result.remaining > 0 ? 'Statement left unpaid' : `Cleared in this ${here}` : <T id="minimum">Minimum payment</T>}</span>
@@ -61,7 +78,7 @@ export function Overview({ state, dispatch, plaidReady = false, plaidMock = fals
       </li>
     ) },
     { key: 'payday', row: (
-      <li key="payday" className="agenda-row">
+      <li key="payday" {...dayRow(days.payday, 'agenda-row')}>
         <span className="agenda-date">{s.payday}</span>
         <div className="overview-identity"><ArrowDownLeft className="overview-icon" aria-hidden /><div><strong>Next payday</strong><span>{result && state.reminder ? s.plaid ? 'Review reminder saved' : 'Review reminder saved in this demo' : note ? note.payday : 'From payroll deposit history'}</span></div></div>
         <span className="agenda-status">Expected income</span>
@@ -70,9 +87,16 @@ export function Overview({ state, dispatch, plaidReady = false, plaidMock = fals
   ];
   // Connected accounts may have no recurring bill before payday: the row goes, and a note says so.
   if (!hasBill(s)) agenda.splice(agenda.findIndex(item => item.key === 'bill'), 1);
-  if (s.plaid) { const dates = s.plaid.dates; agenda.sort((a, b) => dates[a.key].localeCompare(dates[b.key])); }
+  if (s.plaid) agenda.sort((a, b) => (days[a.key] ?? 0) - (days[b.key] ?? 0));
 
   return <section className="overview" aria-labelledby="overview-title">
+    {welcome && <div className="onboard-tip is-welcome" role="note">
+      <span className="onboard-tip-text"><i className={`onboard-dot${s.plaid ? ' is-connected' : ''}`} aria-hidden="true" />
+        <span>{s.plaid
+          ? <><strong>{s.plaid.institution} connected.</strong> Click any dotted financial term to inspect what it means for your numbers, or hover the timeline below.</>
+          : <><strong>Exploring Alex’s sample data.</strong> Click any dotted financial term to see how Nudge explains it, or inspect the cash timeline below.</>}</span></span>
+      <button type="button" className="onboard-dismiss" onClick={dismissWelcome}>Got it</button>
+    </div>}
     <div className="overview-heading">
       <h1 id="overview-title">Your money at a glance</h1>
       <p className="fine">{result ? `After ${simulated(s)} payment · ${s.paymentDate}` : s.snapshot} · {s.plaid ? s.plaid.institution : <>{s.person}’s demo accounts</>}</p>
@@ -112,8 +136,8 @@ export function Overview({ state, dispatch, plaidReady = false, plaidMock = fals
           <tr>
             <th scope="row"><div className="overview-identity"><Bank className="overview-icon" aria-hidden /><div><strong>{s.checkingName}</strong><span>{note ? note.checking : result ? 'After simulated payment' : 'From Chase checking'}</span></div></div></th>
             <td className="account-context">{result
-              ? <><T id="afterPayment">Checking after payment</T><span>If paid {s.paymentDate}</span></>
-              : <><T id="checking">Checking balance</T><span>{s.plaid ? s.plaid.balance : 'Current balance'}</span></>}</td>
+              ? <><Quiet id="afterPayment">Checking after payment</Quiet><span>If paid {s.paymentDate}</span></>
+              : <><Quiet id="checking">Checking balance</Quiet><span>{s.plaid ? s.plaid.balance : 'Current balance'}</span></>}</td>
             <td className="account-amount"><span className="num">{money(result ? result.afterPayment : s.checking)}</span></td>
           </tr>
           <tr>
@@ -132,36 +156,9 @@ export function Overview({ state, dispatch, plaidReady = false, plaidMock = fals
       </ol>
       {!hasBill(s) && <p className="fine agenda-note">No recurring bills were found before payday. Other spending isn’t included.</p>}
     </section>
-    <section className="cash-outlook" aria-labelledby="outlook-title">
-      <h2 id="outlook-title">Cash outlook</h2>
-      <div className="outlook-layout">
-        <div className="outlook-context">
-          <h3>{outlookTitle}</h3>
-          <p>Payment of <span className="num">{money(outlook.payment)}</span> on {s.paymentDate} · Payday {s.payday}</p>
-          <details className="outlook-source disclosure">
-            <summary>How this was calculated</summary>
-            <p>{!hasBill(s) ? 'No recurring bills were found before payday.' : bill === 'predicted' ? 'The expected phone bill comes from past transactions.' : bill === 'confirmed' ? 'You confirmed the phone bill for this projection.' : 'You excluded the phone bill from this projection.'} Future income is excluded until payday.{s.plaid?.rounded && ' Amounts are rounded to whole dollars.'}</p>
-            <p className="num">{explain('projected', outlook.payment, bill, s).math}</p>
-          </details>
-        </div>
-        <div className="outlook-plot">
-          <dl aria-label="Checking balance through payday">
-            {balances.map(({ label, value }) => {
-              const length = Math.abs(value) / chartWidth * 100;
-              return <div className="outlook-row" key={label}>
-                <dt>{label}</dt>
-                <dd><span className="balance-track" aria-hidden="true">
-                  <i className="zero-marker" style={{ left: `${zero}%` }} />
-                  <i className="balance-bar" style={{ left: `${value < 0 ? Math.max(0, zero - length) : zero}%`, width: `${value < 0 ? Math.min(length, zero) : Math.min(length, 100 - zero)}%` }} />
-                  <i className="goal-marker" style={{ left: `${goal}%` }} />
-                </span><span className={value < 0 ? 'num bad' : 'num'}>{signed(value)}</span></dd>
-              </div>;
-            })}
-          </dl>
-          <p className="outlook-key">{state.goalSet ? 'Your buffer' : 'Example buffer'} <span className="num">{money(s.goal)}</span></p>
-        </div>
-      </div>
-    </section>
+    <CashOutlookRibbon s={s} bill={bill} primary={primary} goalSet={state.goalSet}
+      hoveredDay={hoveredDay} onHover={day => { if (day !== null) dismissWelcome(); setHoveredDay(day); }}
+      onAdjust={paid === null ? () => { dispatch({ type: 'show-discovery' }); dispatch({ type: 'open-workspace' }); } : null} />
     {connecting && <PlaidConnect mock={plaidMock} replacing={!!state.plaid?.decisions.length} onClose={() => setConnecting(false)}
       onConnect={session => { setConnecting(false); dispatch({ type: 'plaid-connect', session }); }}
       onUseSample={() => { setConnecting(false); if (s.plaid) dispatch({ type: 'plaid-leave' }); }} />}

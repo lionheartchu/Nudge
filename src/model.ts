@@ -33,7 +33,9 @@ export interface PlaidSource {
   due: SourceKind; // 'bank' (the card statement) or 'entered'
   payday: SourceKind; // 'estimated' (payroll deposits) or 'entered'
   rounded: boolean; // cents rounded to whole dollars, toward caution
-  dates: Record<'payment' | 'bill' | 'due' | 'payday', string>; // ISO days ('' for no bill), to list activity in date order
+  // ISO days ('' for no bill), to list activity in date order. `today` is the snapshot day (absent in sessions
+  // saved before it existed: the payment date is always the day after).
+  dates: Record<'payment' | 'bill' | 'due' | 'payday', string> & { today?: string };
 }
 
 // Alex's month always has his phone bill. Connected accounts may have no recurring bill before payday: the
@@ -73,6 +75,51 @@ export const signed = (n: number) => (n < 0 ? `−${money(-n)}` : money(n));
 
 export const upcoming = (bill: Bill, s: Scenario = demo) => (bill === 'rejected' ? 0 : s.phoneBill);
 const billIn = (bill: Bill, s: Scenario) => bill !== 'rejected' && hasBill(s);
+
+// Calendar days after the snapshot for the dated activity, so the Cash outlook spaces them by the calendar
+// (Alex's month snapshots in data.ts, or the Plaid dates). `bill` is null when there's no bill before payday.
+export interface DayOffsets { start: string; payment: number; bill: number | null; due: number; payday: number }
+const isoDay = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return Date.UTC(y, m - 1, d) / 86_400_000; };
+
+// Connected accounts: the order a scenario's dates must keep, checked when the scenario is built and when it is
+// connected. The payment is after the snapshot day; the due date is on or after the payment; payday comes after the
+// payment (pay that arrives on the snapshot day is already in the balance, so it is never counted again); a bill
+// falls from the payment to before payday. The due date may fall before or after payday.
+const realDay = (iso: string | undefined) => !!iso && /^\d{4}-\d{2}-\d{2}$/.test(iso) && new Date(isoDay(iso) * 86_400_000).toISOString().slice(0, 10) === iso;
+export function plaidDatesProblem(d: PlaidSource['dates']): string | null {
+  if (![d.today, d.payment, d.due, d.payday].every(realDay) || (d.bill && !realDay(d.bill))) return 'A date is missing or isn’t a real date.';
+  if (d.payment <= d.today!) return 'The payment must come after the snapshot day.';
+  if (d.due < d.payment) return 'The due date has to be on or after the payment date.';
+  if (d.payday <= d.payment) return 'Payday has to come after the payment date.';
+  if (d.bill && (d.bill < d.payment || d.bill >= d.payday)) return 'A bill must fall between the payment and payday.';
+  return null;
+}
+export function dayOffsets(s: Scenario): DayOffsets {
+  if (s.plaid) {
+    const d = s.plaid.dates;
+    const start = d.today ? isoDay(d.today) : isoDay(d.payment) - 1;
+    const startDate = new Date(start * 86_400_000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+    return { start: startDate, payment: isoDay(d.payment) - start, bill: d.bill && hasBill(s) ? isoDay(d.bill) - start : null, due: isoDay(d.due) - start, payday: isoDay(d.payday) - start };
+  }
+  const m = months[s.month as MonthId];
+  return { start: dates(m).today, payment: m.paymentDay - m.snapshotDay, bill: hasBill(s) ? m.expectedDay - m.snapshotDay : null, due: m.dueDay - m.snapshotDay, payday: m.paydayDay - m.snapshotDay };
+}
+
+// The checking balance through payday for one payment: each dated step and the balance after it. The last step
+// (payday) holds the same figure as outcome().projected. An excluded bill stays as a step that takes nothing.
+export interface CashStep { key: 'start' | 'payment' | 'bill' | 'payday'; day: number; date: string; title: string; out: number; balance: number }
+export function cashPath(s: Scenario, bill: Bill, payment: number): CashStep[] {
+  const d = dayOffsets(s);
+  const steps: Omit<CashStep, 'balance'>[] = [
+    { key: 'start', day: 0, date: d.start, title: 'Starting balance', out: 0 },
+    { key: 'payment', day: d.payment, date: s.paymentDate, title: 'Card payment', out: payment },
+    ...(d.bill !== null ? [{ key: 'bill' as const, day: d.bill, date: s.phoneDate, title: 'Phone bill', out: upcoming(bill, s) }] : []),
+    { key: 'payday', day: d.payday, date: s.payday, title: 'Before payday', out: 0 },
+  ];
+  const order = { start: 0, payment: 1, bill: 2, payday: 3 };
+  let balance = s.checking;
+  return steps.sort((a, b) => a.day - b.day || order[a.key] - order[b.key]).map(step => ({ ...step, balance: (balance -= step.out) }));
+}
 
 // Projected pre-payday cash = checking − payment − upcoming expenses before payday.
 export function outcome(payment: number, bill: Bill, s: Scenario = demo) {
