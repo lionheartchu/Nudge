@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react';
 import { ArrowRight, CalendarCheck, CheckCircle, ClockCounterClockwise, Warning } from '@phosphor-icons/react';
 import { bufferName, hasBill, insight, money, outcome, signed, sourceNote, type SourceKind } from '../model';
 import { nextMonth } from '../data';
@@ -6,6 +7,7 @@ import { LearnScope, Quiet, T } from '../components/Tip';
 import type { TermId } from '../learn';
 import { PhoneBill } from '../components/PhoneBill';
 import { BufferSetting } from '../components/BufferSetting';
+import { flipBackFromCompare } from './CompareSplit';
 import '../styles/discovery.css';
 
 type Tone = 'chase' | 'derived' | 'predicted' | 'confirmed';
@@ -24,6 +26,9 @@ export function ReasonList({ record }: { record: DecisionRecord }) {
 // Card decision: the one finding with the dates it depends on and where every figure came from. After a
 // simulated payment it becomes the resolution: what was decided, what it leaves, what's still open, and next steps.
 export function Dashboard({ state, dispatch }: { state: State; dispatch: (a: Action) => void }) {
+  // Back from the Aperture Split Compare, the heading eases in from where Option A was (no effect otherwise).
+  const heading = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => { if (!state.workspace) flipBackFromCompare(heading.current); }, [state.workspace]);
   const { bill, paid } = state;
   const s = scenarioOf(state);
   const p = s.plaid;
@@ -72,7 +77,7 @@ export function Dashboard({ state, dispatch }: { state: State; dispatch: (a: Act
           <button type="button" className={next ? 'btn btn-secondary' : 'btn btn-primary'} onClick={() => dispatch({ type: 'show-decisions' })}>My decisions</button>
         </div>
       </article> : <article className={`hero hero-${view.tone}`}>
-        <h1 className="h-large">{full.shortfall
+        <h1 ref={heading} className="h-large">{full.shortfall
           ? <>Paying in full could leave you <span className="bad">{money(-full.projected)} short.</span></>
           : <>Paying in full leaves {money(full.projected)} before payday.</>}</h1>
         <p className="lede">{!hasBill(s)

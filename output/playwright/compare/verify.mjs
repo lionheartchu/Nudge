@@ -23,7 +23,8 @@ async function open(route, viewport) {
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('request', r => { const u = r.url(); if (!u.startsWith(BASE) && !u.startsWith('data:')) external.push(u); });
-  await page.goto(BASE + route, { waitUntil: 'networkidle' });
+  // This suite covers the original Compare (study sessions, and ?compare=classic while the Aperture Split is reviewed).
+  await page.goto(`${BASE}${route}${route.includes('?') ? '&' : '?'}compare=classic`, { waitUntil: 'networkidle' });
   await page.evaluate(() => document.fonts.ready);
   return { context, page };
 }
@@ -33,7 +34,7 @@ const storage = page => page.evaluate(() => ({ local: Object.keys(localStorage),
 const option = (page, key) => page.locator(`.option[data-option="${key}"]`);
 // The demo path from the welcome to the Card decision.
 async function toDecision(page) {
-  await button(page, 'Explore with sample data').click();
+  await button(page, 'Try sample data').click();
   await page.locator('#overview-title').waitFor();
   await button(page, 'Review decision').click();
   await page.locator('.dash').waitFor();
@@ -112,8 +113,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 800
   assert((await tradeoff()) === 'Paying the full statement usually avoids interest. But after the phone bill, checking would fall below $0 before payday, which can mean a declined payment or an overdraft fee.' && sentences(await tradeoff()) <= 2, `${w}: A's trade-off is two sentences covering interest and the shortfall`);
   assert(await option(page, 'B').getByRole('radio').isChecked(), `${w}: explaining A leaves B selected`);
   await dialog.getByRole('button', { name: 'overdraft' }).click();
-  const definition = page.locator('.definition-dialog');
-  assert(norm(await definition.innerText()).startsWith('Overdraft'), `${w}: a term inside the explanation opens its short definition`);
+  const definition = page.locator('.annotation');
+  assert(norm(await definition.innerText()).startsWith('Overdraft') && await page.locator('.definition-dialog').count() === 0, `${w}: a term inside the explanation opens its short definition beside it, not a dialog`);
   await page.screenshot({ path: shot('3-explain-A-term') });
   await definition.getByRole('button', { name: 'Close definition' }).click();
   await button(page, 'Close explanation').click();
@@ -124,16 +125,17 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 800
   assert(explainB.startsWith('Option B: Pay $280') && ['Projected cash before payday $200', 'Statement left unpaid $205', 'Carries to next month’s statement', 'The trade-off'].every(t => explainB.includes(t)) && await dialog.locator('.outcomes dd').first().getAttribute('class') === 'num good', `${w}: Explain option B shows $200 (goal color) and $205 due Oct 23`);
   assert((await tradeoff()) === 'You keep a $200 cash buffer until payday, but the unpaid part may accrue interest.', `${w}: B's trade-off is one sentence`);
   await dialog.getByRole('button', { name: 'cash buffer' }).click();
-  assert(norm(await page.locator('.definition-dialog').innerText()).startsWith('Cash buffer'), `${w}: cash buffer opens its definition`);
-  await page.locator('.definition-dialog').getByRole('button', { name: 'Close definition' }).click();
+  assert(norm(await page.locator('.annotation').innerText()).startsWith('Cash buffer'), `${w}: cash buffer opens its definition`);
+  await page.keyboard.press('Escape');
+  assert(await page.locator('.annotation').count() === 0 && await dialog.isVisible() && await page.evaluate(() => document.activeElement?.textContent) === 'cash buffer', `${w}: Escape closes only the definition and returns focus to the term`);
   await page.screenshot({ path: shot('3-explain-B') });
   await button(page, 'Close explanation').click();
   assert(await page.evaluate(() => document.activeElement?.textContent) === 'Explain option B', `${w}: closing the explanation returns focus to its button`);
 
   // Inline definitions on the Compare rows use that option's numbers.
   await option(page, 'B').getByRole('button', { name: 'Statement left unpaid' }).click();
-  assert(norm(await page.locator('.definition-dialog').innerText()).includes('$485 − $280 = $205'), `${w}: the underlined row label opens a definition with Option B's numbers`);
-  await page.locator('.definition-dialog').getByRole('button', { name: 'Close definition' }).click();
+  assert(norm(await page.locator('.annotation').innerText()).includes('$485 − $280 = $205'), `${w}: the underlined row label opens a definition with Option B's numbers`);
+  await page.locator('.annotation').getByRole('button', { name: 'Close definition' }).click();
 
   // Option B's amount is edited in place, with the existing limits.
   await amountB.fill('340');
@@ -165,14 +167,14 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 800
   assert(kept.local.length === 0 && kept.session.join() === 'nudge-product-session-v1', `${w}: no decision is stored before a simulation; the session keeps only its view for a refresh`);
   await button(page, 'Back').click();
   await page.locator('.workspace').getByRole('button', { name: 'Reset demo' }).click();
-  assert(await button(page, 'Explore with sample data').first().isVisible(), `${w}: Reset demo returns to the homepage`);
+  assert(await button(page, 'Try sample data').first().isVisible(), `${w}: Reset demo returns to the homepage`);
   await context.close();
 }
 
 // The other entries are unchanged.
 {
   const { context, page } = await open('', { width: 1280, height: 800 });
-  assert(norm(await page.locator('main h1').innerText()) === 'Understand your money while you decide.' && await button(page, 'Explore with sample data').count() === 1, '/ opens the homepage with its sample entry');
+  assert(norm(await page.locator('main h1').innerText()) === 'Understand your money while you decide.' && await button(page, 'Try sample data').count() === 1, '/ opens the homepage with its sample entry');
   await context.close();
 }
 {

@@ -165,8 +165,8 @@ async function noCredentialFields(page, label) {
   const { context, page } = await open();
   assert(norm(await page.locator('h1').innerText()) === 'Understand your money while you decide.', 'Entry: editorial headline');
   await inViewport(page, button(page, 'Connect accounts'), 'Entry: primary connection');
-  assert((await page.locator('#entry small').innerText()).includes('Plaid Sandbox test accounts'), 'Entry: sandbox disclosure');
-  await button(page, 'Explore with sample data').click();
+  assert((await page.locator('.lp-foot').innerText()).includes('Plaid Sandbox test accounts'), 'Entry: sandbox disclosure');
+  await button(page, 'Try sample data').click();
   await page.locator('#overview-title').waitFor();
   const overview = await pageText(page);
   assert(overview.includes('$540') && overview.includes('$485') && overview.includes('$5 short'), 'Overview: $540 checking, $485 statement, $5 short');
@@ -186,7 +186,7 @@ async function noCredentialFields(page, label) {
   assert((await pageText(page)).includes('At least the $35 minimum.'), 'Compare: custom amount below the minimum is rejected');
   await page.getByLabel('Option B payment amount').fill('340');
   await page.getByRole('radio', { name: /Option B/ }).check();
-  const b340 = norm(await page.locator('.option').nth(1).innerText());
+  const b340 = norm(await page.locator('[data-option="B"]').innerText()); // either Compare (the product shows the Aperture Split)
   assert(b340.includes('$140') && b340.includes('$145'), 'Compare: $340 gives $140 before payday and $145 unpaid');
   await page.getByLabel('Option B payment amount').fill('280');
   await page.getByRole('radio', { name: /Option B/ }).check();
@@ -198,7 +198,7 @@ async function noCredentialFields(page, label) {
   await page.locator('.page-nav').getByRole('button', { name: 'Overview' }).click();
   assert((await pageText(page)).includes('$205 remains unpaid'), 'Overview after simulation: $205 remains unpaid');
   await page.getByRole('button', { name: 'Reset demo' }).click();
-  assert(await button(page, 'Explore with sample data').first().isVisible(), 'Reset returns to the homepage');
+  assert(await button(page, 'Try sample data').first().isVisible(), 'Reset returns to the homepage');
   await context.close();
 }
 

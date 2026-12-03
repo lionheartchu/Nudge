@@ -31,6 +31,10 @@
   --ribbon-date: #4f4c58;
   --ribbon-off: #b7b5ad;
   --ribbon-off-soft: #cccac2;
+  /* Compare (Aperture Split): the statement allocation belt (paid now, left unpaid) and the centre column. */
+  --belt-paid: #cbc8c0;
+  --belt-unpaid: #8e81d1;
+  --bridge-width: 228px;
 
   color-scheme: light;
 
