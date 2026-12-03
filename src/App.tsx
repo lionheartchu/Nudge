@@ -65,7 +65,7 @@ export function App() {
 
   const page = view === 'overview' ? 'overview' : view === 'decision' ? 'decision' : view === 'decisions' ? 'decisions' : view === 'revisit' ? 'revisit' : undefined;
   const reset = () => { dispatch({ type: 'reset' }); if (!studying) history.replaceState(null, ''); };
-  return <LearnProvider value={{ bill: state.bill, payment: state.paid ?? s.statement, completed: state.paid !== null, scenario: s, goalSet: state.goalSet }}>
+  return <LearnProvider value={{ bill: state.bill, payment: state.paid ?? s.statement, completed: state.paid !== null, scenario: s, goalSet: state.goalSet, anchored: !studying }}>
     <div className="app">
       {!showLanding(state) && <div inert={state.workspace}><Header onReset={reset} showReset={view !== null || state.stage === 'connected'}
         page={page} month={s.monthName} completed={state.paid !== null} saved={recordsOf(state).length} sandbox={!!state.plaid} mock={!!state.plaid?.mock}

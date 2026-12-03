@@ -16,11 +16,8 @@ const PAD = { l: 68, r: 16, t: 22, b: 46 };
 const MOVE_MS = 380;
 const COUNT_MS = 360;
 const DELTA_MS = 2600;
-const TIP_KEY = 'nudge_outlook_tip_dismissed';
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const easeOut = (raw: number) => 1 - (1 - raw) ** 3;
-const tipDismissed = () => { try { return localStorage.getItem(TIP_KEY) === '1'; } catch { return false; } };
-const rememberTip = () => { try { localStorage.setItem(TIP_KEY, '1'); } catch { /* storage blocked: the tip just hides */ } };
 
 interface Model { full: CashStep[]; part: CashStep[]; split: boolean; fullEnd: number; partEnd: number; kept: number; payment: number }
 function modelOf(s: Scenario, bill: Bill, primary: PrimaryPath): Model {
@@ -124,8 +121,8 @@ const standing = (v: number, goal: number) => (v < 0 ? 'is-bad' : v >= goal ? 'i
 
 interface Causal { id: number; payDelta: number; fullDelta: number; billOn: boolean }
 
-export function CashOutlookRibbon({ s, bill, primary, goalSet, canToggleBill, allowTip, hoveredDay, onHover, onAdjust }: {
-  s: Scenario; bill: Bill; primary: PrimaryPath; goalSet: boolean; canToggleBill: boolean; allowTip: boolean;
+export function CashOutlookRibbon({ s, bill, primary, goalSet, hoveredDay, onHover, onAdjust }: {
+  s: Scenario; bill: Bill; primary: PrimaryPath; goalSet: boolean;
   hoveredDay: number | null; onHover: (day: number | null) => void; onAdjust: (() => void) | null;
 }) {
   const m = useMemo(() => modelOf(s, bill, primary), [s, bill, primary]);
@@ -157,10 +154,6 @@ export function CashOutlookRibbon({ s, bill, primary, goalSet, canToggleBill, al
     return () => window.clearTimeout(timer);
   }, [causal]);
 
-  const [tip, setTip] = useState(() => allowTip && !tipDismissed());
-  const dismissTip = () => { if (tip) { rememberTip(); setTip(false); } };
-  useEffect(() => { if (causal) dismissTip(); }, [causal]);
-
   const target = useMemo(() => layout(s, m, W), [s, m, W]);
   const g = useGeometry(target, bill);
 
@@ -180,7 +173,7 @@ export function CashOutlookRibbon({ s, bill, primary, goalSet, canToggleBill, al
   const hoveredDate = exact ? exact.date : hoveredDay === days.due ? s.dueDate : '';
 
   const nearestDay = (sx: number) => g.pts.reduce((best, p) => (Math.abs(p.x - sx) < Math.abs(best.x - sx) ? p : best), g.pts[0]).day;
-  const inspect = (day: number | null) => { if (day !== null) dismissTip(); if (day !== hoveredDay) onHover(day); };
+  const inspect = (day: number | null) => { if (day !== hoveredDay) onHover(day); };
   const onKey = (event: KeyboardEvent) => {
     const list = g.pts.map(p => p.day);
     const i = hoveredDay === null ? -1 : list.indexOf(hoveredDay);
@@ -224,10 +217,6 @@ export function CashOutlookRibbon({ s, bill, primary, goalSet, canToggleBill, al
       <h2 id="outlook-title">Cash outlook</h2>
       <p className="outlook-verdict">{verdict}</p>
     </div>
-    {tip && <div className="onboard-tip" role="note">
-      <span className="onboard-tip-text"><i className="onboard-dot" aria-hidden="true" />{hasBill(s) && canToggleBill ? 'Hover any date on the timeline to inspect daily balances, or include/exclude bills above.' : 'Hover any date on the timeline to inspect daily balances.'}</span>
-      <button type="button" className="onboard-dismiss" onClick={dismissTip}>Got it</button>
-    </div>}
     <div className="outlook-stage">
       <div className="stage-bar">
         <p className="probe-readout" id="outlook-probe" aria-live="polite">{inRange && hoveredTitle

@@ -1,13 +1,17 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ArrowDownLeft, ArrowRight, Bank, CalendarBlank, CreditCard, WarningCircle } from '@phosphor-icons/react';
 import { bufferName, bufferPayment, dayOffsets, hasBill, insight, money, outcome, simulated, sourceNote } from '../model';
 import { paymentFor, scenarioOf, type Action, type State } from '../flow';
 import { study } from '../connect/study';
-import { T } from '../components/Tip';
+import { Quiet, T } from '../components/Tip';
 import { PhoneBill } from '../components/PhoneBill';
 import { PlaidConnect } from '../plaid/PlaidConnect';
 import { CashOutlookRibbon, type PathKind } from './CashOutlook';
 import '../styles/overview.css';
+
+const WELCOME_KEY = 'nudge_overview_welcome_dismissed';
+const readWelcomed = (): string[] => { try { return (localStorage.getItem(WELCOME_KEY) ?? '').split(',').filter(Boolean); } catch { return []; } };
+const saveWelcomed = (list: string[]) => { try { localStorage.setItem(WELCOME_KEY, list.join(',')); } catch { /* storage blocked: the tip just hides */ } };
 
 // Overview: the one situation that matters this month comes first, then the accounts, the dated activity it
 // depends on and the cash outlook. Every figure is the month in view (October, or November after the check-in), or
@@ -18,6 +22,17 @@ export function Overview({ state, dispatch, plaidReady = false, plaidMock = fals
   const s = scenarioOf(state);
   const [connecting, setConnecting] = useState(false);
   const [hoveredDay, setHoveredDay] = useState<number | null>(null);
+  // First-use guidance, once per journey (sample data, connected accounts); never in study sessions.
+  const journey = s.plaid ? 'plaid' : 'sample';
+  const [welcomed, setWelcomed] = useState(readWelcomed);
+  const welcome = !study().active && !welcomed.includes(journey);
+  const dismissWelcome = () => { if (!welcome) return; const next = [...welcomed, journey]; setWelcomed(next); saveWelcomed(next); };
+  useEffect(() => {
+    if (!welcome) return;
+    const onTerm = (event: MouseEvent) => { if ((event.target as Element | null)?.closest?.('.tm')) dismissWelcome(); };
+    document.addEventListener('click', onTerm, true);
+    return () => document.removeEventListener('click', onTerm, true);
+  });
   const result = paid !== null ? outcome(paid, bill, s) : null;
   const full = insight(bill, s).full;
   const draft = choice ? paymentFor(state, choice) : null;
@@ -75,6 +90,13 @@ export function Overview({ state, dispatch, plaidReady = false, plaidMock = fals
   if (s.plaid) agenda.sort((a, b) => (days[a.key] ?? 0) - (days[b.key] ?? 0));
 
   return <section className="overview" aria-labelledby="overview-title">
+    {welcome && <div className="onboard-tip is-welcome" role="note">
+      <span className="onboard-tip-text"><i className={`onboard-dot${s.plaid ? ' is-connected' : ''}`} aria-hidden="true" />
+        <span>{s.plaid
+          ? <><strong>{s.plaid.institution} connected.</strong> Click any dotted financial term to inspect what it means for your numbers, or hover the timeline below.</>
+          : <><strong>Exploring Alex’s sample data.</strong> Click any dotted financial term to see how Nudge explains it, or inspect the cash timeline below.</>}</span></span>
+      <button type="button" className="onboard-dismiss" onClick={dismissWelcome}>Got it</button>
+    </div>}
     <div className="overview-heading">
       <h1 id="overview-title">Your money at a glance</h1>
       <p className="fine">{result ? `After ${simulated(s)} payment · ${s.paymentDate}` : s.snapshot} · {s.plaid ? s.plaid.institution : <>{s.person}’s demo accounts</>}</p>
@@ -114,8 +136,8 @@ export function Overview({ state, dispatch, plaidReady = false, plaidMock = fals
           <tr>
             <th scope="row"><div className="overview-identity"><Bank className="overview-icon" aria-hidden /><div><strong>{s.checkingName}</strong><span>{note ? note.checking : result ? 'After simulated payment' : 'From Chase checking'}</span></div></div></th>
             <td className="account-context">{result
-              ? <><T id="afterPayment">Checking after payment</T><span>If paid {s.paymentDate}</span></>
-              : <><T id="checking">Checking balance</T><span>{s.plaid ? s.plaid.balance : 'Current balance'}</span></>}</td>
+              ? <><Quiet id="afterPayment">Checking after payment</Quiet><span>If paid {s.paymentDate}</span></>
+              : <><Quiet id="checking">Checking balance</Quiet><span>{s.plaid ? s.plaid.balance : 'Current balance'}</span></>}</td>
             <td className="account-amount"><span className="num">{money(result ? result.afterPayment : s.checking)}</span></td>
           </tr>
           <tr>
@@ -134,8 +156,8 @@ export function Overview({ state, dispatch, plaidReady = false, plaidMock = fals
       </ol>
       {!hasBill(s) && <p className="fine agenda-note">No recurring bills were found before payday. Other spending isn’t included.</p>}
     </section>
-    <CashOutlookRibbon s={s} bill={bill} primary={primary} goalSet={state.goalSet} canToggleBill={paid === null} allowTip={!study().active}
-      hoveredDay={hoveredDay} onHover={setHoveredDay}
+    <CashOutlookRibbon s={s} bill={bill} primary={primary} goalSet={state.goalSet}
+      hoveredDay={hoveredDay} onHover={day => { if (day !== null) dismissWelcome(); setHoveredDay(day); }}
       onAdjust={paid === null ? () => { dispatch({ type: 'show-discovery' }); dispatch({ type: 'open-workspace' }); } : null} />
     {connecting && <PlaidConnect mock={plaidMock} replacing={!!state.plaid?.decisions.length} onClose={() => setConnecting(false)}
       onConnect={session => { setConnecting(false); dispatch({ type: 'plaid-connect', session }); }}

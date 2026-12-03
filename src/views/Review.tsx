@@ -3,7 +3,7 @@ import { CalendarCheck, CheckCircle } from '@phosphor-icons/react';
 import { bufferName, hasBill, learningSummary, money, outcome, signed } from '../model';
 import { reasonTags, type ReasonTag } from '../data';
 import { recordsOf, scenarioOf, type Action, type State } from '../flow';
-import { T } from '../components/Tip';
+import { Quiet, T } from '../components/Tip';
 import { Dialog } from '../components/Dialog';
 
 // Review, then the simulated result in the same dialog. Review shows the amount, the two consequences and the
@@ -41,7 +41,7 @@ export function Review({ state, payment, dispatch }: { state: State; payment: nu
       <div><dt>To</dt><dd>{s.cardName}</dd></div>
     </dl>}
     <dl className="outcomes">
-      {done && <div><dt><T id="afterPayment">Checking after payment</T></dt><dd className="num">{money(o.afterPayment)}</dd></div>}
+      {done && <div><dt><Quiet id="afterPayment">Checking after payment</Quiet></dt><dd className="num">{money(o.afterPayment)}</dd></div>}
       <div><dt><T id="projected">Projected cash before payday</T></dt><dd className={`num${o.vsGoal >= 0 ? ' good' : ''}`}>{signed(o.projected)}</dd>
         <span className="fine">{o.vsGoal === 0 ? `Keeps ${buffer}` : o.vsGoal > 0 ? `${money(o.vsGoal)} above ${buffer}` : `${money(-o.vsGoal)} under ${buffer}`}</span></div>
       <div><dt><T id="unpaid">Statement left unpaid</T></dt><dd className="num">{money(o.remaining)}</dd><span className="fine">{o.remaining > 0 ? 'Carries to next month’s statement' : 'Statement cleared'}</span></div>
