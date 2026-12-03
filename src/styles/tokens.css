@@ -11,7 +11,30 @@
   --entry-rule: #dcdcd7;
   --entry-panel: color-mix(in srgb, var(--entry-ivory) 24%, var(--color-surface));
   --entry-selection: color-mix(in srgb, var(--entry-lavender) 26%, var(--entry-panel));
+  /* Completed progress: between lavender and violet, so done reads apart from both upcoming (rule) and current. */
+  --entry-violet-muted: color-mix(in srgb, var(--entry-violet) 45%, var(--entry-lavender));
+  /* Text-field borders: 3:1 against the panel, as non-text contrast needs. */
+  --entry-field-border: color-mix(in srgb, var(--entry-muted) 72%, #fff);
+  /* The Connect source-plane mix, reused by the Connect flow's quiet panels. */
+  --entry-plane: color-mix(in srgb, var(--entry-neutral), var(--entry-ivory));
+  /* The warm apricot of the Connect source plane and the Hero ribbon, as a soft accent. */
+  --entry-peach: #f3e7dc;
   --entry-atmosphere: linear-gradient(110deg, #e9e3f6 0%, #e8edf8 50%, #e4f3f2 100%);
+  /* Quieter supporting text (dates, captions, sub-lines): darker than the handoff's #8d8a96 so it keeps 4.5:1 on ivory. */
+  --entry-soft: #6f6b79;
+  --entry-rule-strong: #c4c3bb;
+  /* Cash outlook (Aperture Ribbon): the chart's zero line, the full-payment path, ticks, axis, dates, excluded items. */
+  --ribbon-zero: #2e3142;
+  --ribbon-full: #7b7785;
+  --ribbon-tick: #c9c8c0;
+  --ribbon-axis: #e3e2dc;
+  --ribbon-date: #4f4c58;
+  --ribbon-off: #b7b5ad;
+  --ribbon-off-soft: #cccac2;
+  /* Compare (Aperture Split): the statement allocation belt (paid now, left unpaid) and the centre column. */
+  --belt-paid: #cbc8c0;
+  --belt-unpaid: #8e81d1;
+  --bridge-width: 228px;
 
   color-scheme: light;
 

@@ -1,0 +1,116 @@
+/* Connect your accounts (Plaid Sandbox): Nudge's own connection sheet (connection-onboarding-final.html) and the
+   entry beside the Overview's Accounts heading. Existing tokens only; Plaid Link's own frame is untouched. */
+.dialog.plaid-dialog {
+  --color-primary: var(--entry-violet);
+  --color-primary-dark: var(--entry-violet-hover);
+  position: fixed; width: min(540px, calc(100% - 32px)); padding: 0; gap: 0; overflow: hidden auto; /* scrolls when many accounts outgrow the window (the base .dialog's max-height) */
+  border: 1px solid var(--entry-rule); border-radius: var(--radius-workspace); background: var(--entry-panel);
+  box-shadow: 0 22px 54px rgb(12 11 45 / 14%), var(--shadow-soft);
+  color: var(--entry-ink); font-family: 'Instrument Sans', var(--font-family);
+  animation: sheet-in 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.dialog.plaid-dialog::before { content: ''; position: absolute; inset: 0 0 auto; height: 2.5px; background: var(--nudge-signature); z-index: 5; }
+.dialog.plaid-dialog::backdrop { background: var(--color-scrim); backdrop-filter: blur(6px); }
+@keyframes sheet-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.plaid-dialog :focus-visible { outline: 3px solid var(--entry-violet); outline-offset: 2px; }
+.plaid-dialog .sheet-h2:focus { outline: none; }
+
+.sheet-body { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-7) 32px 28px; }
+.sheet-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-4); }
+.step-dots { display: inline-flex; align-items: center; gap: 5px; flex: none; margin-top: 10px; }
+.step-dots i { width: 16px; height: 2.5px; border-radius: 2px; background: var(--entry-rule); transition: background 200ms ease; }
+.step-dots i.is-done { background: var(--entry-violet-muted); }
+.step-dots i.is-cur { background: var(--entry-violet); }
+.plaid-dialog .sheet-h2 { color: var(--entry-ink); font-size: 26px; font-weight: 500; letter-spacing: -0.025em; line-height: 1.16; }
+.sheet-inst { margin-top: 4px; color: var(--entry-soft); font-size: var(--font-small); }
+.sheet-sub { color: var(--entry-muted); font-size: 15px; line-height: 1.5; }
+.sheet-note { color: var(--entry-muted); font-size: 13.5px; }
+.sheet-callout { padding: var(--space-3) var(--space-4); border-left: 3px solid var(--color-deadline-text); background: var(--entry-peach); color: var(--entry-ink); font-size: var(--font-small); line-height: 1.45; }
+.problem-list { display: flex; flex-direction: column; gap: 6px; list-style: none; }
+.sheet-actions { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding-top: var(--space-2); }
+.plaid-dialog .btn { min-height: var(--touch-target); padding: 0 20px; border-radius: var(--radius-small); font-size: 15px; font-weight: 550; }
+.plaid-dialog .btn-quiet { padding: 0 8px; color: var(--entry-muted); }
+.plaid-dialog .btn-quiet:hover { color: var(--entry-ink); background: none; }
+
+/* Test sign-in details, collapsed. */
+.cred-box { padding: var(--space-3) 0; border-block: 1px solid var(--entry-rule); }
+.cred-box summary { display: flex; justify-content: space-between; align-items: center; min-height: 24px; color: var(--entry-ink); font-size: var(--font-small); font-weight: 550; list-style: none; cursor: pointer; }
+.cred-box summary::-webkit-details-marker { display: none; }
+.cred-box summary::after { content: '+'; color: var(--entry-soft); font-size: 16px; font-weight: 400; }
+.cred-box[open] summary::after { content: '−'; }
+.cred-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; padding-left: 18px; list-style: disc; color: var(--entry-muted); font-size: 13.5px; }
+.cred-list strong { color: var(--entry-ink); font-weight: 600; }
+.cred-note { margin-top: 10px; color: var(--entry-soft); font-size: 13px; }
+
+/* Reading: the optical preparation while Plaid's data is in flight (no added waiting). When the data arrives
+   (.is-resolved), every row comes into focus from wherever it is, the light fades, and the statuses read “Read”;
+   about 280 ms later (RESOLVE_MS in PlaidConnect.tsx) the accounts sheet rises in. */
+.optical-prep { position: relative; overflow: hidden; padding: var(--space-7) 32px 28px; background: radial-gradient(360px 220px at 88% 12%, rgb(91 76 181 / 7.5%), transparent 72%), radial-gradient(320px 200px at 14% 92%, rgb(236 180 135 / 9.5%), transparent 74%), var(--entry-panel); }
+.prep-sub { margin-top: 6px; }
+.prep-light { position: absolute; inset: 0; pointer-events: none; transition: opacity 220ms ease; }
+.optical-prep.is-resolved .prep-light { opacity: 0; }
+.prep-beam { position: absolute; top: 0; bottom: 0; left: -12%; width: 22%; pointer-events: none; background: linear-gradient(90deg, transparent 0%, rgb(91 76 181 / 8%) 44%, rgb(91 76 181 / 36%) 50%, rgb(236 180 135 / 14%) 58%, transparent 100%); animation: beam-sweep 1.85s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+@keyframes beam-sweep { 0% { left: -24%; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { left: 106%; opacity: 0; } }
+.prep-signals { display: flex; flex-direction: column; margin-top: var(--space-5); border-top: 1px solid var(--entry-rule); }
+.prep-row { display: flex; justify-content: space-between; align-items: center; padding: 13px 0; border-bottom: 1px solid var(--entry-rule); color: var(--entry-soft); font-size: var(--font-small); opacity: .45; filter: blur(1.2px); animation: prep-focus 340ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+@keyframes prep-focus { to { opacity: 1; filter: none; color: var(--entry-ink); } }
+.prep-left { display: inline-flex; align-items: center; gap: 10px; }
+.prep-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--entry-violet); }
+.prep-val { color: var(--entry-muted); font-size: 13.5px; font-weight: 540; }
+.optical-prep.is-resolved .prep-row { animation: none; opacity: 1; filter: none; color: var(--entry-ink); transition: opacity 200ms cubic-bezier(0.16, 1, 0.3, 1), filter 200ms cubic-bezier(0.16, 1, 0.3, 1), color 200ms ease; }
+.prep-val.is-done { display: inline-flex; align-items: center; gap: 5px; color: var(--color-positive-text); animation: prep-val-in 180ms ease both; }
+@keyframes prep-val-in { from { opacity: 0; } to { opacity: 1; } }
+.sheet-body.is-entering { animation: sheet-enter 200ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes sheet-enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* Accounts connected: the ledger and, when needed, the dates to add in date order. */
+.acct-ledger { border-top: 1px solid var(--entry-rule); list-style: none; }
+.acct-ledger li { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-4); padding: 13px 0; border-bottom: 1px solid var(--entry-rule); }
+.acct-name { display: block; color: var(--entry-ink); font-size: 15px; font-weight: 560; }
+.acct-meta { display: block; margin-top: 1px; color: var(--entry-soft); font-size: 12.5px; }
+.acct-bal { color: var(--entry-ink); font-size: 17px; font-weight: 540; white-space: nowrap; }
+.acct-bal.is-owed { color: var(--entry-muted); }
+.dates-block { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-5); border: 1px solid var(--entry-rule); border-radius: var(--radius-small); background: var(--entry-plane); }
+.dates-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
+.dates-title { color: var(--entry-ink); font-size: var(--font-small); font-weight: 600; }
+.dates-why { color: var(--entry-soft); font-size: 12.5px; }
+.mini-tl { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); padding: 2px 0 4px; }
+.mini-tl::before { content: ''; position: absolute; top: 7px; left: 8px; right: 8px; height: 1px; background: var(--entry-rule-strong); }
+.mtl-node { position: relative; display: flex; flex-direction: column; gap: 3px; }
+.mtl-node:nth-child(2) { align-items: center; text-align: center; }
+.mtl-node:nth-child(3) { align-items: flex-end; text-align: right; }
+.mtl-dot { position: relative; z-index: 2; width: 9px; height: 9px; border: 1.75px solid var(--entry-rule-strong); border-radius: 50%; background: var(--color-surface); transition: border-color 180ms ease, background 180ms ease; }
+.mtl-node.is-set.t-today .mtl-dot { border-color: var(--entry-ink); background: var(--entry-ink); }
+.mtl-node.is-set.t-due .mtl-dot { border-color: var(--entry-violet); background: var(--entry-violet); }
+.mtl-node.is-set.t-payday .mtl-dot { border-color: var(--color-positive); background: var(--color-positive); }
+.mtl-lbl { color: var(--entry-soft); font-size: var(--font-caption); }
+.mtl-date { color: var(--entry-muted); font-size: 13px; font-weight: 580; }
+.mtl-node.is-set .mtl-date { color: var(--entry-ink); }
+.date-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--space-3); }
+.df { display: flex; flex-direction: column; gap: 5px; }
+.df label { color: var(--entry-ink); font-size: 13.5px; font-weight: 550; }
+.df input[type="date"] { width: 100%; min-height: var(--touch-target); padding: 0 var(--space-3); border: 1px solid var(--entry-field-border); border-radius: var(--radius-small); background: var(--color-surface); color: var(--entry-ink); font: inherit; font-size: 14.5px; }
+.df input[aria-invalid="true"] { border-color: var(--color-deadline-text); }
+.df-hint { color: var(--entry-soft); font-size: 12.5px; line-height: 1.4; }
+.df-err { color: var(--color-deadline-text); font-size: 12.5px; font-weight: 520; }
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog.plaid-dialog, .prep-beam, .sheet-body.is-entering, .prep-val.is-done { animation: none; }
+  .prep-light { display: none; }
+  .prep-row { filter: none; opacity: 1; color: var(--entry-ink); animation: none; }
+}
+@media (max-width: 680px) {
+  .sheet-body, .optical-prep { padding: var(--space-6) var(--space-5); }
+}
+/* Phones: a shorter heading, and the primary action full width with the quiet one beneath it. */
+@media (max-width: 420px) {
+  .plaid-dialog .sheet-h2 { font-size: 23px; }
+  .sheet-actions { flex-direction: column-reverse; align-items: stretch; gap: var(--space-1); }
+}
+
+/* The Overview entry beside the Accounts heading. */
+.plaid-tag { align-self: flex-start; padding: 2px var(--space-3); border-radius: var(--radius-pill); background: var(--entry-neutral); color: var(--entry-muted); font-size: var(--font-small); font-weight: var(--weight-medium); white-space: nowrap; }
+.accounts-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-3); }
+.overview .accounts-head h2 { margin-bottom: 0; }
+.accounts-source { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-3); }
+.agenda-note { margin-top: var(--space-2); }

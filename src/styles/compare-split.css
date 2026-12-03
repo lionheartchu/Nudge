@@ -1,0 +1,128 @@
+/* Compare as the Aperture Split (Mature M1): src/views/CompareSplit.tsx. The original Compare's type scale and
+   generous spacing, on one hairline ledger instead of two cards: Option A | the statement allocation belt |
+   Option B, with the calculation rail beneath. Existing tokens; the belt's two tones are in tokens.css. */
+.workspace-split .workspace-inner { gap: var(--space-4); }
+.split-tip { padding: 0; }
+
+.split { display: grid; grid-template-columns: minmax(0, 1fr) var(--bridge-width) minmax(0, 1fr); row-gap: 0; border-block: 1px solid var(--entry-rule); }
+
+/* Wings: Option A and Option B share their rows (head, payment, controls, figures, note). */
+.wing { position: relative; display: grid; grid-row: span 5; grid-template-rows: subgrid; min-width: 0; padding: var(--space-5) var(--space-7) var(--space-6); background: var(--entry-ivory); transition: background 180ms ease; }
+.wing.is-selected { background: var(--entry-panel); }
+.wing::before { content: ''; position: absolute; inset: -1px 0 auto; height: 2.5px; background: transparent; transition: background 200ms ease; }
+.wing.is-selected::before { background: var(--nudge-signature); }
+.wing-head { display: flex; align-items: center; gap: var(--space-3); min-height: var(--touch-target); cursor: pointer; }
+.wing-name { flex: 1; min-width: 0; color: var(--entry-muted); font-size: var(--font-small); font-weight: 550; transition: color 140ms ease; }
+.wing-kind { font-weight: 400; }
+.wing.is-selected .wing-name { color: var(--entry-ink); }
+.wing-selected { color: var(--entry-violet); font-size: var(--font-caption); font-weight: 600; opacity: 0; transform: translateX(-3px); transition: opacity 160ms ease, transform 160ms cubic-bezier(0.16, 1, 0.3, 1); }
+.wing.is-selected .wing-selected { opacity: 1; transform: none; }
+.wing-head input { width: var(--icon-small); height: var(--icon-small); margin: 0; flex: none; accent-color: var(--entry-violet); cursor: pointer; }
+
+.wing-pay { display: flex; align-items: center; gap: var(--space-3); min-height: 68px; margin: var(--space-2) 0 0; }
+.wing-verb { font-size: var(--font-title); font-weight: var(--weight-medium); color: var(--entry-muted); }
+.wing-amount { padding-left: 1px; font-size: var(--font-payment); font-weight: var(--weight-semibold); line-height: 1; }
+/* Option B's amount set exactly like Option A's, in a hairline frame that hugs the figure: editable, not a block. */
+.pay-field { display: inline-flex; align-items: baseline; margin: -7px 0 -7px -9px; padding: 6px 8px 7px; border: 1px solid var(--entry-rule); border-radius: var(--radius-small); background: transparent; font-size: var(--font-payment); font-weight: var(--weight-semibold); line-height: 1; cursor: text; transition: border-color 140ms ease, box-shadow 140ms ease, background 140ms ease; }
+.pay-field > span { color: var(--entry-ink); }
+.pay-field input { width: calc(var(--chars, 3) * 1ch + 2px); padding: 0; border: 0; background: transparent; color: var(--entry-ink); font: inherit; outline: none; }
+.pay-field:hover { border-color: var(--entry-rule-strong); }
+.pay-field:focus-within { border-color: var(--entry-violet); background: var(--entry-panel); box-shadow: 0 0 0 3px rgb(91 76 181 / 11%); }
+.pay-field.is-error { border-color: var(--color-deadline-text); box-shadow: 0 0 0 3px rgb(189 63 0 / 10%); }
+
+/* Option B's slider and presets; Option A keeps the same space empty so the figures line up. */
+.wing-controls { display: flex; flex-direction: column; gap: 2px; margin-top: var(--space-3); }
+/* The track fills in violet up to the thumb (--fill, 0–1, from CompareSplit). */
+.scrubber { --thumb: 16px; --filled: color-mix(in srgb, var(--entry-violet) 58%, var(--entry-panel)); --stop: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--fill, 0)); width: 100%; height: var(--touch-target); margin: -8px 0; background: transparent; appearance: none; cursor: pointer; }
+.scrubber::-webkit-slider-runnable-track { height: 2px; border-radius: 1px; background: linear-gradient(to right, var(--filled) 0 var(--stop), var(--entry-rule-strong) var(--stop) 100%); }
+.scrubber::-webkit-slider-thumb { width: 16px; height: 16px; margin-top: -7px; border: 2px solid var(--entry-panel); border-radius: 50%; background: var(--entry-violet); box-shadow: 0 0 0 1px var(--entry-violet); appearance: none; cursor: grab; transition: transform 120ms ease; }
+.scrubber:hover::-webkit-slider-thumb { transform: scale(1.12); }
+.scrubber:active::-webkit-slider-thumb { cursor: grabbing; transform: scale(1.2); }
+.scrubber::-moz-range-track { height: 2px; border-radius: 1px; background: var(--entry-rule-strong); }
+.scrubber::-moz-range-progress { height: 2px; border-radius: 1px; background: var(--filled); }
+.scrubber::-moz-range-thumb { width: 12px; height: 12px; border: 2px solid var(--entry-panel); border-radius: 50%; background: var(--entry-violet); box-shadow: 0 0 0 1px var(--entry-violet); cursor: grab; }
+.scrubber:focus-visible { outline: 2px solid var(--entry-violet); outline-offset: -6px; border-radius: 8px; }
+.presets { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); min-height: 22px; font-size: 13px; }
+.preset { position: relative; padding: 0; border: 0; border-bottom: 1px solid var(--entry-rule-strong); background: none; color: var(--entry-muted); font: inherit; font-weight: 500; cursor: pointer; transition: color 140ms ease, border-color 140ms ease; }
+.preset::after { content: ''; position: absolute; inset: -12px -6px; } /* a 44px target without a taller row */
+.preset:hover, .preset.is-active { color: var(--entry-violet-hover); border-color: var(--entry-violet); }
+.split-error { display: block; min-height: 20px; margin-top: 2px; color: var(--color-deadline-text); font-size: 13px; font-weight: 500; } /* reserved: no shift */
+
+/* Figures: the value is a button that shows its arithmetic in the rail; the dotted term explains the concept. */
+.wing-metrics { margin-top: var(--space-4); border-top: 1px solid var(--entry-rule); }
+.metric { position: relative; display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); min-height: var(--control-height); margin-left: calc(-1 * var(--space-3)); padding: var(--space-3) 0 var(--space-3) var(--space-3); border-bottom: 1px solid var(--entry-rule); transition: background 140ms ease; }
+.metric:last-child { border-bottom: 0; }
+.metric::before { content: ''; position: absolute; top: 12px; bottom: 12px; left: 0; width: 2.5px; border-radius: 2px; background: transparent; transition: background 150ms ease; }
+.metric:has(.metric-value:not(:disabled)):hover { background: rgb(32 35 50 / 2.5%); }
+.metric:has(.metric-value:not(:disabled)):hover::before { background: var(--entry-rule-strong); }
+.metric.is-inspected::before { background: var(--entry-violet); }
+.metric-label { display: flex; flex-direction: column; gap: 2px; min-width: 0; color: var(--entry-muted); font-size: var(--font-small); }
+.metric.is-inspected .metric-label { color: var(--entry-ink); }
+.metric-label .tm { position: relative; z-index: 1; align-self: flex-start; }
+.metric-sub { font-size: var(--font-caption); color: var(--entry-soft); }
+.metric-value { flex: none; padding: 0; border: 0; background: none; color: var(--entry-ink); font: inherit; font-size: var(--font-section); font-weight: var(--weight-semibold); white-space: nowrap; cursor: pointer; }
+.metric-value::after { content: ''; position: absolute; inset: 0; }
+.metric-value:disabled { color: var(--entry-soft); cursor: default; }
+.metric-value:focus-visible { outline: none; }
+.metric:has(.metric-value:focus-visible) { outline: 2px solid var(--entry-violet); outline-offset: -2px; border-radius: 4px; }
+/* Green only where projected cash keeps the buffer; shortfalls in the deadline tone; everything else ink. */
+.split .tone-bad, .calc-rail .tone-bad { color: var(--color-deadline-text); }
+.split .tone-good, .calc-rail .tone-good { color: var(--color-positive-text); }
+.wing-note { margin-top: var(--space-3); color: var(--entry-muted); font-size: 13px; line-height: 1.5; }
+
+/* The centre: how Option B splits the statement, on the wings' rows: the belt level with Option B's slider. */
+.bridge { display: grid; grid-row: span 5; grid-template-rows: subgrid; min-width: 0; padding: var(--space-5) var(--space-5) var(--space-6); border-inline: 1px solid var(--entry-rule); background: var(--entry-ivory); }
+.bridge-kicker { grid-row: 1; align-self: center; color: var(--entry-muted); font-size: 13px; font-weight: 500; line-height: 1.4; }
+.bridge-value { grid-row: 2; align-self: center; margin-top: var(--space-2); font-size: var(--font-section); font-weight: var(--weight-medium); line-height: 1.1; }
+.belt-block { display: flex; grid-row: 3; flex-direction: column; gap: 12px; margin-top: calc(var(--space-3) + 9px); }
+.belt { display: flex; height: 10px; overflow: hidden; border-radius: 3px; background: var(--entry-neutral); }
+.belt i { display: block; height: 100%; }
+.belt-paid { flex: none; background: var(--belt-paid); transition: width 200ms cubic-bezier(0.16, 1, 0.3, 1); }
+.belt-gap { flex: none; width: 2px; background: var(--entry-ivory); }
+.belt-unpaid { flex: 1; background: var(--belt-unpaid); transition: opacity 160ms ease; }
+.belt .is-hidden { opacity: 0; }
+.split.is-live .belt-paid { transition: none; } /* no lag while typing or dragging */
+.belt-legend { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-2); color: var(--entry-muted); font-size: 12px; line-height: 1.3; }
+.belt-legend span { display: flex; flex-direction: column; gap: 3px; }
+.belt-legend strong { color: var(--entry-ink); font-size: 15px; font-weight: 600; line-height: 1.1; }
+.belt-legend .is-unpaid { text-align: right; }
+.belt-legend .is-unpaid strong { color: var(--entry-violet-hover); }
+/* The cash side of the same split, right under the legend; neutral, since keeping more cash isn't a goal met. */
+.bridge-insight { grid-row: 4; align-self: start; margin-top: var(--space-2); color: var(--entry-muted); font-size: 13px; line-height: 1.45; }
+.bridge-insight strong { color: var(--entry-ink); font-weight: 600; }
+
+/* The calculation rail: the inspected figure's arithmetic, always in place under the ledger. */
+/* The rail: what is inspected on the left; the arithmetic on the right, figures first, their names quieter,
+   operators quietest, and the result set a step larger in its own tone. */
+.calc-rail { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-2) var(--space-8); min-height: 60px; margin-top: calc(-1 * var(--space-4)); padding: 18px 0 17px; border-bottom: 1px solid var(--entry-rule); }
+.rail-left { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); color: var(--entry-muted); font-size: var(--font-small); animation: rail-in 180ms ease; }
+.rail-subject { color: var(--entry-ink); font-weight: 600; }
+.rail-sum { color: var(--entry-ink); font-size: 15px; font-weight: 550; white-space: nowrap; }
+.rail-word { color: var(--entry-muted); font-size: 13px; font-weight: 400; }
+.rail-op { color: var(--entry-soft); font-weight: 400; }
+.rail-result { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+.rail-result.tone-ink { color: var(--entry-ink); }
+@keyframes rail-in { from { opacity: 0.4; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .wing, .wing::before, .wing-selected, .belt-paid, .belt-unpaid, .metric, .metric::before { transition: none; }
+  .rail-left { animation: none; }
+}
+/* Narrower windows: Option A, Option B, then the split. */
+@media (max-width: 960px) {
+  .split { grid-template-columns: minmax(0, 1fr); }
+  .wing, .bridge { display: flex; grid-row: auto; flex-direction: column; }
+  .bridge { gap: var(--space-2); }
+  .belt-block { margin-top: var(--space-3); }
+  .bridge-insight { margin-top: var(--space-1); }
+  .wing[data-option="A"] { order: 1; }
+  .wing[data-option="B"] { order: 2; border-top: 1px solid var(--entry-rule); }
+  .bridge { order: 3; border-inline: 0; border-top: 1px solid var(--entry-rule); }
+}
+@media (max-width: 680px) {
+  .wing { padding: var(--space-4) var(--space-4) var(--space-5); }
+  .bridge { padding: var(--space-5) var(--space-4); }
+  .wing-amount, .pay-field { font-size: var(--font-statement); }
+  .metric-value { font-size: var(--font-summary); }
+  .rail-sum { white-space: normal; }
+}

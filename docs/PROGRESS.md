@@ -1,5 +1,361 @@
 # Nudge progress and handoff
 
+## Homepage hero film · December 3, 2026 (uncommitted, awaiting review)
+
+- The approved `nudge-hero-vid.mp4` replaces the window-seat film. It is web-encoded without audio, with a matching WebP poster, at a `52% 50%` crop on desktop and `56% 50%` on mobile. The earlier film's files are kept. Details and results are in `design-qa.md`.
+
+## Connection and learning refinement · December 3, 2026 (branch `feat/aperture-refinement`, uncommitted, awaiting review)
+
+- **Source:** `~/Documents/nudge-connection-learning-handoff/HANDOFF_FOR_CLAUDE_CODE.md`. It supersedes phase 3 below.
+- **Done:**
+  - Nudge's own connection sheet, and the local mock's “Plaid Link runs here” with four scenarios.
+  - Anchored definitions in the product, with dotted terms kept only for consequential concepts.
+  - The Overview welcome note for both journeys, replacing phase 1's chart tip.
+- **Not ours:** item D (dotted terms inside the homepage's embedded preview) belongs to the homepage worktree. `Landing.tsx` and `Homepage.tsx` are untouched.
+- **Review fixes (same day):** date validation at the form and model levels; the reading state resolves before Accounts connected; the mock's read latency is configurable (`PLAID_MOCK_LATENCY`). See `design-qa.md`.
+- **Compare (Mature M1):** built on December 3 as phase 2, awaiting review. `?compare=classic` opens the original Compare; study sessions always use it. See `design-qa.md`.
+- **Details:** `docs/DESIGN_SYSTEM.md` (top entry) and `design-qa.md`.
+
+## Aperture refinement · December 2, 2026 (branch `feat/aperture-refinement` on `feat/plaid-sandbox`, uncommitted)
+
+- **Source:** the approved handoff in `~/Documents/nudge-handoff/` (Mature M1 for Card decision → Compare, Aperture Ribbon for the Overview Cash outlook).
+- **Phases:**
+  1. Overview Cash outlook. **Done, awaiting review.**
+  2. Compare as the Aperture Split, with the Calculation Rail, its first-use tip and the Card decision → Compare transition. **Done, awaiting review** (`CompareSplit.tsx`; the original stays at `?compare=classic`).
+  3. Term popovers, and dotted terms kept only for consequential concepts. **Superseded by the December 3 handoff above.**
+- **Phase 1:** see `docs/DESIGN_SYSTEM.md` (top entry) and `design-qa.md`. The studies' files are untouched.
+
+## Plaid Sandbox integration · November 29, 2026 (branch `feat/plaid-sandbox`, pull request into `develop`)
+
+- **What it adds:** **Connect your accounts** (Plaid Sandbox, test accounts only) beside the Overview's Accounts heading. It shows only when the server has Sandbox keys, and never in a study.
+  - The path: Plaid Link → Accounts connected (balances, and only the dates the comparison needs) → the same Overview, Card decision, Compare, Review, result and My decisions.
+  - Ported from PR #2 per `docs/plaid-integration.md`; the branch was not merged.
+- **Productization pass:**
+  - Plain product language, with test sign-in details on demand.
+  - No provenance audit before the product.
+  - Short source notes in four kinds: bank, estimated, entered, calculated.
+  - Sandbox identified once, in the header.
+  - "Checking after payment" for simulated balances, in Alex's demo too.
+  - Accounts without a recurring bill can be compared; payday can be entered when payroll can't be read.
+- **Unchanged:** the homepage and its CTA; Alex's demo, its dates and figures; `src/data.ts` and the calculations; Study A and Study B (their in-repo journeys show the corrected "Checking after payment" label).
+- **Data rules:** the statement and minimum come only from the card statement. Nothing is invented: a missing due date or payday is entered by the user, and a missing statement means the accounts can't be compared.
+- **Isolation:** connected decisions live inside the connection (session storage only) and end with Use sample data, a new connection or Reset. "Try next month" is hidden for connected accounts.
+- **Open:**
+  - Sandbox keys and the `user_nudge` custom user, for a live check.
+  - A Vercel project for the Preview (not deployed; no existing project touched).
+
+## Shared development baseline · November 23, 2026 (branch `develop`)
+
+- **What `develop` holds:**
+  - the complete demo journey (homepage, demo entry, Overview, card decision, Compare with the cash buffer, explanations, Review, simulated payment, result, My decisions, November revisit);
+  - Study A (`/link-test`) with its central collection code;
+  - Study B (`/study-b`, the same commit as the review Preview, `review/study-b-rc`);
+  - all test suites.
+- **Not committed:**
+  - the Study B protocol with its answer key;
+  - the local handoff and presentation folders;
+  - screenshot evidence (kept on disk).
+- **Workstreams:**
+  - homepage and visual direction (UI/UX);
+  - Plaid Sandbox as an optional connection, ported from PR #2 per `docs/plaid-integration.md`.
+- **Research:** Study A now runs on a separate Google Apps Script deployment owned by Aarushi. Study B stays on its review Preview.
+- **Setup, routes, tests and what not to touch:** `README.md`.
+
+## Homepage refinement · November 22, 2026 (uncommitted, not deployed, awaiting review)
+
+- **Hero:** a split composition; the headline is about 25% smaller (78 px at 1440, 69 px at 1280); one decision panel with the ribbon behind it replaces the three floating cards and the date strip.
+- **Sections:**
+  - Compare is the large centred showcase;
+  - Understand and Return are compact, with no repeated figures and no defensive line;
+  - the close is smaller.
+- **Small screens:** a simple single column with a "designed for a laptop or desktop" note. The app itself is desktop-only for this phase.
+- **Tests:**
+  - product: 220 (full demo journey from the homepage);
+  - Compare: 88;
+  - Study A: 401;
+  - Study B: 1033.
+- **Evidence:** `output/playwright/homepage/refine/` (before, after and pairs, hero and full page at 1440 and 1280, plus 390 and 360).
+
+## Homepage redesign · November 22, 2026 (uncommitted, not deployed, awaiting review)
+
+- **Built:**
+  - a homepage at `/` with an editorial hero: the ribbon carrying the $485 bill, what each payment leaves before payday, and the dates;
+  - three story panels (Compare, Understand, Return), a closing call to action and a footer disclosure;
+  - "Try the interactive demo" starts the existing demo.
+- **Hero choice:** two directions were compared (`output/playwright/homepage/direction-*`). The ribbon direction was chosen; the editorial-type-over-a-product-window direction was dropped.
+- **Unchanged:**
+  - **Study A:** sessions and the `?variant=` previews keep the existing Connect entry.
+  - **The product app:** all 84 journey screens are unchanged except the entry. The tiny differences elsewhere are the blinking text cursor in a focused field.
+- **Tests:**
+  - product suite: 220 (homepage checks added);
+  - Compare: 88;
+  - Study A: 401 (its product-homepage checks updated);
+  - Study B: 1033 (one `/` route check updated);
+  - Study B journey: 132;
+  - submission: 46;
+  - Study A central: 52;
+  - scorer: 7.
+
+## Product journey completion · November 21, 2026 (uncommitted, not deployed, awaiting review)
+
+- **Built:**
+  - Review with the trade-off.
+  - Resolve with an optional reason (recorded only after a simulated payment).
+  - A resolution page: what's still open, then next steps.
+  - My decisions: saved on this device; reasons can be edited and records deleted.
+  - Try next month: the November check-in and the November decision, using the existing `data.ts` snapshot.
+  - Browser Back/Forward and refresh restore.
+- **Fixed:**
+  - phone overflow (every screen after Connect);
+  - Overview hierarchy (the situation leads);
+  - the $200 buffer as an example until set;
+  - amount and buffer validation beside the field;
+  - focus after Connect and on every view;
+  - one palette at every width;
+  - "Statement left unpaid" everywhere;
+  - the contradictory Overview payment row.
+- **Unchanged:** Study A (its suite passes untouched; Study A sessions keep no product memory) and Study B (50 screens 0 px apart from per-session receipts).
+- **Tests:**
+  - new `output/playwright/product/verify.mjs`: 187;
+  - Compare: 88 (updated for wording and session storage);
+  - Study A: 402;
+  - Study B: 1033;
+  - Study B journey: 132;
+  - submission: 46;
+  - Study A central: 52;
+  - scorer: 7.
+- **Evidence:** `output/playwright/product/before|after|pairs|new/` at 1440, 1280, 390 and 360.
+
+## Study B audit revision · November 21, 2026 (uncommitted, not deployed, awaiting review)
+
+- **Changes:**
+  - Keyboard focus is never hidden behind the action bar (scroll padding on the task page).
+  - "Up to 6 minutes".
+  - Completed progress segments use `--entry-violet-muted` (new token).
+  - Narrow chosen cards show a single selection signal.
+  - Accurate Stop copy.
+  - Sam's situation says the match is fully vested.
+- **Unchanged:** branding (kept by decision), timing (no minimum), quizzes, assignment and scoring. Study A and the product untouched (16 captures, 0 px).
+- **Evidence:** pairs in `output/playwright/study-b/revision/pairs/`.
+- **Tests:**
+  - Study B: 1033;
+  - four-sequence production journey: 132;
+  - submission: 46;
+  - scorer: 7;
+  - Study A: 402;
+  - Compare: 88;
+  - Study A central: 52.
+
+## Study B design pass · November 21, 2026 (uncommitted, not deployed, awaiting review)
+
+- **Scope:** one end-to-end UX and visual pass on `/study-b`.
+  - Welcome, tool intros, final question and end are centred stage pages with stage labels.
+  - The task shows the decision under the title and the facts as figures; the shared scenario no longer explains trade-offs.
+  - The Nudge cards are selectable anywhere, with rows linked across cards and a "Your choice" mark.
+  - The ChatGPT steps are connected, the timer is a pill, and the action bar names the choice.
+- **Unchanged:** quizzes, scoring, data and assignment. Study A and the product are untouched (product captures 0 px).
+- **Evidence:** the full flow at 1440, 1280 and 390, with before/after pairs, is in `output/playwright/study-b/journey/`.
+- **Tests:**
+  - Study B: 1022;
+  - submission: 46;
+  - scorer: 7;
+  - Study A: 402;
+  - Compare: 88;
+  - Study A central: 52.
+
+## Study B, Milestone 5 revision · November 21, 2026 (uncommitted, not deployed, awaiting review)
+
+- **Remote submission:**
+  - Records are submitted automatically on the deployed site (`src/study-b/submit.ts` → `POST /api/study-b`), keeping the furthest-along copy per session.
+  - Researchers retrieve them with `scripts/study-b-export.mjs` (token-protected `GET /api/study-b-export`), and the scorer reads that export directly.
+  - The JSON download stays as the fallback: no collector, a refused record, or a submission still unfinished after 8 s.
+  - Not configured or deployed; the setup steps (the same Upstash and `EXPORT_TOKEN` as Study A) are in `docs/study-b-handoff.md`.
+- **Discoverability:**
+  - One “<Name>’s situation” section per topic replaces the task, fact sheet and assumptions. It is identical in both conditions.
+  - The Nudge comparison's note shows the product's dotted-term sample.
+- **Journey fixes:**
+  - "Set 1 of 2" / "Set 2 of 2" on the baselines.
+  - Open ChatGPT also copies the prompt.
+  - Two tabs on the same link stay in sync.
+  - The end page says when answers are submitted.
+- **Timing:** pilot and QA records carry whole seconds per stage (no clock times). The scorer reports minutes per pilot session. Main participants aren't timed.
+- **Shared rules:** `src/study-b/record-core.js` (assignments, canonical JSON, progress, the allowlist) is used by the browser, server and tests.
+- **Research decisions added:** central submission vs the brief and protocol, pilot timing vs “no timestamps”, and remote unmoderated sessions (handoff items 7–9).
+- **Tests:**
+  - Study B `verify.mjs`: 968;
+  - Study B `central.mjs`: 46;
+  - scorer self-test: 7;
+  - Study A: 402;
+  - Compare: 88;
+  - Study A central: 52;
+  - product captures: 0 px.
+
+## Study B, Experiments 2 & 3 · November 19, 2026 (uncommitted, awaiting review)
+
+- **Built:**
+  - `/study-b` is a separate, self-guided study: welcome and eligibility, two counterbalanced baselines, Nudge or ChatGPT on topic A or B, post-tests, then a Nudge-or-ChatGPT preference.
+  - Assignments are fixed per code: M01–M20 main, P01–P05 pilot, QA1–QA4 QA.
+  - Records are browser-local with JSON/CSV export. Scoring runs offline, and the key never ships.
+  - The earlier `/study-b` Card-decision preview is retired.
+- **Shared code:** `Tip.tsx` exposes `Term`, which `T` uses with unchanged output. `main.tsx` lazy-loads the study on its route. Nothing else in the product or Study A changed.
+- **UX refinement (Nov 20):**
+  - one question at a time with a sticky scenario;
+  - scannable welcome and tool intro;
+  - task and situation side by side;
+  - clarified financial labels;
+  - a Nudge-only difference line;
+  - ChatGPT as numbered steps;
+  - an explicit download-and-send handoff.
+
+  Experiment content, assignment, timing, data and scoring are unchanged. Pairs are in `output/playwright/study-b/refine/pairs/`.
+- **Density pass (Nov 20):** condensed welcome, intro and quiz instructions; assumptions and the full ChatGPT prompt behind disclosures. Pairs are in `output/playwright/study-b/density/pairs/`.
+- **Copy cleanup (Nov 20):**
+  - the welcome is one description plus consent; eligibility is screened by the researcher;
+  - tool intros are the task and Start;
+  - the answer-on-your-own rule appears once per assessment stage;
+  - repeated grading, score and fictional-data lines are gone.
+
+  Pairs are in `output/playwright/study-b/cleanup/pairs/`.
+- **Pending research decisions:** #20 denominator (UNLOCKED), the #20 construct, Topic B's new numbers, the preference wording and its stored values, welcome copy. See `docs/study-b-handoff.md`.
+- **Tests:**
+  - `study-b/verify.mjs`: 904 assertions;
+  - scorer self-test: 7;
+  - Study A: 402;
+  - Compare: 88;
+  - central collection: 52.
+
+## Compare simplification · November 13, 2026 (uncommitted, awaiting review)
+
+- **Compare:**
+  - Options are named “Pay $485” and “Pay $280”.
+  - Option B's amount is editable in place (the separate amount mode is removed).
+  - Row labels are dotted terms.
+  - Each card has one quiet note.
+  - The summary follows the selection.
+- **Explanations:** “Explain option A/B” opens one short dialog (cash, unpaid balance, interest) with optional terms. The nested learning dialog, its calculation box and concept dropdown are removed.
+- **Unchanged:** `outcome()` and all numbers, Review, Card decision (0 px), Study A and its instrumentation.
+- **Tests:**
+  - `compare/verify.mjs`: 88 checks (moved from the retired `/study-b` preview to the product route).
+  - `connect-flow/verify.mjs`: 402 checks, the same list as before.
+  - `central.mjs`: 52 checks.
+- **Evidence:** before/after pairs in `output/playwright/compare-simplify/pairs/`.
+- **Polish pass:**
+  - A plain amount field with a fixed $; the range shows only while editing or when invalid.
+  - One metadata line and a Yes / No phone-bill question.
+  - The simulation note moved to the action bar; the summary is one sentence.
+  - Pairs are in `compare-simplify/polish/pairs/`. Card decision and the Review dialog are 0 px.
+- **Refinement pass:**
+  - The explanation dialog uses the Review dialog's layout: a title with the amount, two outcomes and “The trade-off”.
+  - The phone-bill choice is Include bill / Exclude bill chips beside the question.
+  - Pairs are in `compare-simplify/refine/pairs/`. Card decision and the Review dialog are 0 px.
+
+## Central study collection · November 10, 2026 (branch `feat/central-collection`, awaiting configuration)
+
+- **What's built:** anonymous automatic upload of study events to Upstash (Vercel Functions), a token-protected export, and the local log kept as backup.
+- **Tests:** 52 local checks pass.
+- **Remaining:** live verification after Upstash and `EXPORT_TOKEN` are set in Vercel.
+- **Runner docs:** `docs/runner-instructions.md`.
+
+## Study readiness audit · November 10, 2026 (awaiting review)
+
+- **Data collection:** results are still collected only in the browser used. There is no central collection, and the recommended backend awaits approval.
+- **Exports:** add the #18 funnel denominator, the decline step, the stopping point and a test-session flag.
+- **Participant links:** a 20-link list (Runner A/B) and QA code 999.
+- **Deployment:** prepared for Vercel (Node 22), not done.
+
+## Pre-test readiness · November 10, 2026 (awaiting review)
+
+- **#10:** previews rebalanced.
+- **“Before we begin…”:** new copy and a gentle loop.
+- **Participant links:** `/link-test?p=NN`, with per-participant sessions, restart and a participant download page.
+- **Hosting:** config prepared, not deployed.
+- **Remote results:** come back only as downloaded files. See `docs/connect-flow-handoff.md` §6.
+
+## Study onboarding refinement · November 10, 2026 (awaiting review)
+
+- **New screen:** “Before we begin” appears once, after Get started.
+- **#19 previews:** a dashboard vs separate account screens.
+- **#10 sketches:** mirrored, with no check badges.
+- **Unchanged:** events, order and the Connect flow.
+
+## Study journey refinement · November 9, 2026 (awaiting review)
+
+- **Welcome:** gets a “What Nudge works with” panel.
+- **#10:** sketches are balanced.
+- **Skip:** is quieter on #19 and #10.
+- **Fixed:** an old pre-restructure tab session could skip #19; such tabs now start a fresh session.
+
+## Study journey restructure · November 9, 2026 (awaiting review)
+
+- **Sequence:** study sessions now run Welcome → #19 view choice → #10 decision-support choice → #18 account connection → sample accounts → Overview.
+- **#19:** now a two-card preference before #18, replacing the post-setup task.
+- **#10:** new, with the same layout.
+- **Unchanged:** the Connect flow, consent A/B and the primary event.
+- **Details:** `docs/connect-flow-handoff.md`, `design-qa.md`.
+
+## Final pre-test polish · November 9, 2026 (awaiting review)
+
+- **Logos:** local institution logos in the picker, on Data Access and in the handoff dialog; the generic icon stays where no accurate mark exists.
+- **Copy:** B’s panel is reduced to two points, and Details is shorter in both variants.
+- **Handoff dialog:** restructured around the chosen institution.
+- **Unchanged:** #18/#19 instrumentation and the CTA.
+- **Details:** `design-qa.md`.
+
+## Ready for participant testing · November 9, 2026 (awaiting review)
+
+- **Handoff:** a user-controlled dialog replaces the loader. #18 events are unchanged, and the reveal is logged when it is shown.
+- **#19:** now one exploratory task: choose a combined or separate view, then answer one cross-account question. Every study participant reaches it, including those who decline.
+- **Export:** per-session summary fields and a *Summary CSV*.
+- **Details:** `docs/connect-flow-handoff.md`.
+
+## Connect consent and sample-account spacing · November 8, 2026 (awaiting review)
+
+Data Access has a more relaxed, shared section rhythm. The consent CTA, the fixed card and the A/B copy are unchanged. Sample Accounts has roomier rows, neutral “Required for the card-payment scenario” notes and less repeated “demo” wording. The Intro is untouched.
+
+## Connect flow intro spacing and study copy · November 8, 2026 (awaiting review)
+
+- **Intro:** the card is now sized by its content (about 610 px instead of a fixed 700). The redundant “Connecting is optional” note and divider are removed, and step 3 reads “You’d approve access on your bank’s own site.” Consent keeps its fixed height and identical A/B CTA.
+- **Study sessions:**
+  - **Wording:** the Connect entry through Data Access uses product wording, with *Explore without connecting* and no demo, sample or prototype labels.
+  - **Disclosure:** exploring without connecting immediately discloses fictional sample data, and the header label returns.
+  - **Unchanged outside study mode.**
+- **Experiment:** events, variants, the reveal, export and the financial flows are unchanged.
+
+## Connect flow consent cleanup · November 8, 2026 (awaiting review)
+
+- **Study sessions:** no prototype labels before the reveal; the header demo label is hidden and the consent note is gone. Labels return from the reveal on.
+- **Data Access:** reads “Review access for {Institution}”, with a 26 px title and the name in violet.
+- **Details:** expanding it scrolls inside the fixed-height card, never behind the footer.
+- **Docs:** the spec is consolidated into one current version, and the handoff separates Implemented, Pending for teammate and Research decision required.
+
+Experiment logic and the Dashboard are unchanged.
+
+## Connect flow final desktop polish · November 8, 2026 (awaiting review)
+
+- **Picker:** no longer shows status text, a partnership disclaimer or prototype wording.
+- **Prototype messaging:** the intro drops its prototype line; research consent covers it, and the consent-step note and the reveal remain.
+- **Visual:** the intro is slightly wider, with a lavender/apricot illustration stage. Consent gets lavender summary icons, and variant B’s panel a warm apricot wash.
+
+Behavior, events, variants and the handoff boundary are unchanged. `docs/connect-flow-handoff.md` is rewritten as the teammate guide.
+
+## Connect flow desktop refinement · November 8, 2026 (awaiting review)
+
+*Connect your accounts* now opens a centered introduction: why connecting helps, three steps, optional, with demo data offered. It is identical in A and B.
+
+The institution step is a compact single-select picker: search, five popular institutions, no filters, sidebar or account types. Consent uses progressive disclosure: a summary, *why* and planned permissions, with details on request. Variant B adds a short “How access would work” panel.
+
+Every step is one centered card with actions in its footer; the CTA sits in the same place in A and B. Events, export, the reveal boundary and demo setup are preserved. The only new event is `intro_continued`.
+
+Desktop only (1440 / 1280). Results are in `design-qa.md`; details in `docs/connect-flow-handoff.md`.
+
+## Connect flow skeleton · November 8, 2026 (awaiting review)
+
+The Connect entry now offers **Connect your accounts** (new flow) and **Explore with demo data** (the unchanged demo path). The flow runs: institutions (search, filter, multi-select, optional account types) → consent A/B → `MockAuthorizationHandoff`, which reveals immediately that nothing was linked and no credentials were collected → fictional sample accounts → review → the existing Overview.
+
+Study support adds `?experiment=linking[&variant=A|B]`, a pseudonymous per-tab session, a local event log (primary `continue_to_authorization_clicked`, one per session) and a researcher JSON/CSV export at `?researcher=1`. Nothing is transmitted. Experiment #19 has a hook only.
+
+Overview, Card decision, Compare, Review, completion and all financial logic are unchanged (0 px diffs). Results are in `design-qa.md`; the handoff, decisions and teammate TODOs are in `docs/connect-flow-handoff.md`. Not committed, pushed or deployed.
+
 ## Desktop quality pass · November 6, 2026
 
 Connect now gives greater prominence to the sources and primary action. The demo explanation is available from the header throughout the internal flow. Continue completes the existing discovery state immediately using local data. Production build passed and the Playwright suite passed 325 assertions with zero runtime errors. Evidence and desktop screenshot pairs are in /Users/lionheart/Desktop/Nudge/output/playwright/quality-2026-11-06/QA.md.

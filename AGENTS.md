@@ -20,7 +20,7 @@ One continuous, simulated path from `docs/Nudge_App_MVP_Plan.md` §4:
 - **Return (S5):** the demo payment, what is still unpaid, the follow-up and My decisions.
 - **Try next month (S6):** an explicit switch to the November snapshot: leftover confirmation, look-back, one-tap reuse, optional prediction, then recalculation.
 
-**Out of scope:** real bank data, real payments, AI or chat, background monitoring, interest or fee estimates, investing, and bill types other than the credit card. Do not add dashboards, mascots, authentication, integrations or backend services.
+**Out of scope:** real bank data, real payments, AI or chat, background monitoring, interest or fee estimates, investing, and bill types other than the credit card. Do not add dashboards, mascots, authentication, integrations or backend services. Exception agreed November 23, 2026: an optional Plaid Sandbox connection with test data, as described in `docs/plaid-integration.md` (the Alex demo stays the default and keeps its fixed dates; credentials stay server-side).
 
 ## Implementation
 

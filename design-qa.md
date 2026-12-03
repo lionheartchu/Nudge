@@ -1,3 +1,594 @@
+# Compare · Aperture Split polish pass · December 3, 2026 (branch `feat/aperture-refinement`, uncommitted, awaiting review)
+
+- **Changed** (`CompareSplit.tsx`, `compare-split.css` only):
+  - Option B's amount is set like Option A's, in a hairline frame without a fill.
+  - The slider fills in violet up to the thumb.
+  - The belt is 10px, with a refined legend.
+  - The cash insight sits directly under the belt, in ink.
+  - The rail's arithmetic has a clearer hierarchy.
+  - Green is kept for meeting the buffer.
+- **Unchanged:** the layout, the interactions, the original Compare (`?compare=classic`), and the studies (`Workspace.tsx`, `src/connect`, `src/study-b`).
+- **Checks (actual results):**
+  - `npm run build`: passed.
+  - `compare/split.mjs`: **44**. The polish adds checks for:
+    - the same type on both amounts and no fill;
+    - the slider fill ratio;
+    - the 10px belt, with the insight under 20px from its legend and in ink;
+    - the rail's size hierarchy;
+    - ink, not green, below the buffer.
+  - `plaid/verify.mjs` **67**, `learning/verify.mjs` **24**, Study A **396**.
+  - `compare/verify.mjs` (original Compare): every functional check passes. The last check fails on the known `/api/study` 404.
+- **Scenarios reviewed at 1440 × 900 and 1280 × 800:**
+  - October (B selected);
+  - bill excluded ($340);
+  - a $480 buffer out of reach;
+  - an invalid amount;
+  - Option A selected (shortfall);
+  - November (full payment keeps the buffer; B at the $40 minimum);
+  - connected accounts with no bill before payday (the mock's “Payday before due”).
+- **Evidence** (`output/playwright/compare/split/polish/`):
+  - `compare-polish-side-by-side.mp4` (7.6 s, 60 fps): the same interaction on the build before and after this pass.
+  - The `-before` and `-after` clips and frames.
+- **Hero film:** `output/hero-film-assets/compare-payment-adjust.mp4` re-recorded on the polished design. The earlier take is in `superseded/`.
+
+# Homepage hero film · December 3, 2026 (branch `feat/aperture-refinement`, uncommitted, awaiting review)
+
+- **Film:** `~/Desktop/nudge-hero-vid.mp4` (approved in the Hero previewer) → `public/assets/homepage/hero/nudge-hero.mp4`.
+  - Kept as delivered: 1280 × 720, 24 fps, 240 frames, 10.0 s, the same colour tags (BT.601 matrix, BT.709 primaries, sRGB transfer), no filters.
+  - Changed for the web: the audio track removed; H.264 High at CRF 20 (veryslow, 2 s keyframes, faststart). 4.04 MB → 2.26 MB.
+  - Against the original: VMAF 96.1 (minimum 93.8), SSIM 0.993. CRF 22 (1.70 MB, VMAF 95.1) was set aside to keep the screen detail.
+- **Poster:** `nudge-hero.webp`, the encode's first frame, 1280 × 720, quality 90, 75 KB.
+  - Against the decoded frame: a per-channel bias of −0.01, 0.28 and 0.02, and a mean difference of 1.0 of 255.
+- **Crop:**
+  - From 761px up: `52% 50%`. It was tuned from 56%; at 52% the desk shot's Nudge screen and the sofa shot's laptop are both in frame.
+  - Below 761px: `56% 50%`. The film is only slightly cropped there.
+  - The earlier film used 61% and 62% `center`.
+- **Unchanged:** the composition, copy, navigation, both entries, the control, and the autoplay rules (in view, muted, looping, inline, paused out of view, poster only under reduced motion or Save-Data). `WindowSeat` gained optional `width`, `height` and `alt`, defaulting to the earlier film's.
+- **Earlier film, recoverable:** `public/assets/homepage/editorial-v3/window-seat.mp4` and `.webp` are unchanged. Restore it with `source="/assets/homepage/editorial-v3/window-seat"` (no other props) and the 61% / 62% crop.
+- **Checks:**
+  - `npm run build`: passed.
+  - New `homepage/hero-video.mjs`: **53**, at 1440 × 900, 1280 × 800, 390 × 844 and 360 × 780. It covers:
+    - sources, poster size and description, muted, looping and inline, no decoded audio, the crop;
+    - play and pause, pausing out of view;
+    - reduced motion (poster only, film not loaded);
+    - the poster matching the first frame (colour shift under 1.1 of 255);
+    - the hero layout identical to the earlier film's, element by element;
+    - no overflow, no console errors.
+- **Evidence:**
+  - `output/playwright/homepage/hero-video/pairs/`: the earlier vs new film at four sizes. Only the film differs.
+  - `output/playwright/homepage/hero-video/homepage-hero-loop.mp4`, the review recording: 17 s, 1440 × 900, 60 fps.
+    - The film plays one full loop from its first frame and starts again at 10 s.
+    - From 10.7 s the page scrolls into Product Overview, where the sheet settles. Frames: `-opening`, `-loop-restart`, `-overview`.
+- **Not verified:** Safari and Firefox playback, and a real mobile device or network.
+
+# Compare · Aperture Split (Mature M1) · December 3, 2026 (branch `feat/aperture-refinement`, uncommitted, awaiting review)
+
+- **Checks (actual results):**
+  - `npm run build`: passed.
+  - New `compare/split.mjs`: **40**. It covers:
+    - the ledger, nothing preselected, and the defaults ($280, the slider from $35 to $485);
+    - the belt level with the slider and sized $280 of $485;
+    - the rail's arithmetic;
+    - slider by keyboard and by pointer (live belt);
+    - presets, and selection kept apart from inspection;
+    - the reserved error line (no shift) and three invalid inputs;
+    - Option A's shortfall, an excluded bill, and an unreachable buffer;
+    - Review → simulate → result, dotted terms and Escape;
+    - the FLIP both ways (none under reduced motion);
+    - `?compare=classic`, and no overflow at 1280, 390 and 360.
+  - `plaid/verify.mjs` **67** (now through the Aperture Split: no-bill $340, rounded $539, the $40 minimum).
+  - `learning/verify.mjs` **24**, `plaid/dates.mjs` **35**, `plaid/mock.mjs` **19**, `plaid/loading.mjs` **10**, `overview/outlook.mjs` **34**.
+  - Study A **396**: its product section now reads Option B through `[data-option="B"]`. Study B **1033** and **133**.
+  - `compare/verify.mjs` now opens the original Compare (`?compare=classic`). Every functional check passes. The final console check fails on the known `/api/study` 404 under `vite preview`.
+- **Evidence** (`output/playwright/compare/split/`):
+  - `pairs/`: the original vs the Aperture Split at 1440, 390 and 360, open, Option B selected and an invalid amount.
+  - Also `before/`, `after/` and the suite's screenshots.
+- **Hero film:** `output/hero-film-assets/compare-payment-adjust.mp4` (3.8 s, 1920 × 1080, 60 fps): one slider drag from $400 to $280.
+- **Not verified:** Safari and Firefox (the range input's track and thumb use WebKit and Mozilla pseudo-elements), and a screen reader.
+
+# Connection review fixes · December 3, 2026 (branch `feat/aperture-refinement`, uncommitted, awaiting review)
+
+- **Dates:**
+  - Form: `checkDay`, for typed and picked dates.
+  - Scenario model: `build()` throws on the same rules, and `plaidDatesProblem()` in `model.ts` checks the order of the dates. `flow.ts` won't enter a connection that fails it.
+  - A statement due date that has passed, or is today, is stated as the reason the accounts can't be compared.
+  - The payday estimate never counts pay due today or on the payment date.
+  - “Ordered chronologically” is removed.
+- **Reading state:**
+  - When the data arrives, it resolves over 280 ms, then Accounts connected rises in over 200 ms. There's no artificial wait before that.
+  - The local mock's account read takes `PLAID_MOCK_LATENCY` ms, 1800 by default (measured 1.80 s). It affects the dev server only.
+- **Checks (actual results):**
+  - `npm run build`: passed; the bundle has no mock code.
+  - New `plaid/dates.mjs`: **35**.
+    - Model level: past, today, payment-day and far dates; impossible dates; due dates that have passed or are today; the estimate around today; `build()` refusals; payday before, after and on the due date; the order check and the reducer.
+    - Form level, dates typed on the keyboard: inline errors on leaving a field, the timeline, the same-day note, and payday before the due date through Overview, Card decision and Compare.
+  - New `plaid/loading.mjs`: **10**.
+    - Slow (1.8 s): the preparation lasts the whole read, resolves 1 ms after the data with no flicker, and Accounts connected follows 286 ms later.
+    - Fast: rows that hadn't started come into focus gradually, and Accounts connected arrives 286 ms after the data.
+    - Reduced motion: no resolution step.
+  - `plaid/verify.mjs` **67**, `plaid/mock.mjs` **19**, `learning/verify.mjs` **24**, `overview/outlook.mjs` **34**.
+  - Study A **396**. Study B `study-b/verify.mjs` **1033** and `revision/journey.mjs` **133**.
+- **Evidence:**
+  - `output/playwright/plaid/loading/`: frames of the slow read (reading, resolving, connected).
+- **Not verified:** a real Plaid Link connection, Safari and Firefox.
+
+# Account connection and contextual learning · December 3, 2026 (branch `feat/aperture-refinement`, uncommitted, awaiting review)
+
+- **Checks (actual results):**
+  - `npm run build`: passed. `dist/` has no Plaid key name, no mock stand-in and no mock token.
+  - `learning/verify.mjs` (new): **24**. It covers which terms are dotted, the note's position, size, emphasis and calculation, dismissal, focus, Escape inside Compare, the welcome note, and 390 and 360 (inside the window, flipping above).
+  - `plaid/mock.mjs`: **19**. `plaid/verify.mjs`: **67**. `overview/outlook.mjs`: **34**.
+  - Study A `connect-flow/verify.mjs`: **396**. Study B `study-b/verify.mjs`: **1033**, and `study-b/revision/journey.mjs`: **133**. Studies keep the definition dialog.
+  - `compare/verify.mjs`: every functional check passed. Its final “no console errors” check fails on a 404 from `/api/study` when it opens Study A's `/link-test`: `vite preview` has no study endpoint. `src/connect/` is unchanged.
+- **Tests updated:**
+  - `compare` now expects the anchored note, and that Escape closes only the note.
+  - `plaid/verify` and `plaid/mock` follow the new sheet and stand-in.
+  - `outlook` checks the welcome note, and enters through “Try sample data” after the homepage integration.
+  - The other agent's uncommitted edits in these files are kept.
+- **Not run or out of date, not caused by this change:**
+  - `product/verify.mjs` stops at the homepage: `.lp-title` has been gone since the homepage integration (`b2746ef`).
+  - `verify.js` still targets the v0.2 phone Home: `/` is now the homepage.
+  - Both belong with the homepage work.
+- **Fixed during the check:**
+  - The note's title and bold figures were hidden for about 60 ms after opening. A `visibility` toggle used for measuring was inherited through a transition. The note is now placed before the first paint without it.
+  - On phones, the first term click removed the welcome note above it. Scroll anchoring then fired a scroll that closed the note at once. A scroll now closes the note only when the term actually moves.
+  - Under reduced motion, the note appears at full opacity at once.
+  - At 360 the connection sheet's two actions wrapped. On phones they now stack, primary first.
+  - The welcome dot is centred on the first line when the note wraps.
+- **Evidence** (`output/playwright/connection-learning/`):
+  - `pairs/`: before (`f7a1980` on a mock dev server) and after, at 1440, 390 and 360, for 11 screens: Overview, Overview with a definition, the intro, the Link stand-in, accounts connected, the connected Overview, can't compare, error, Card decision, a Compare definition, Review.
+  - Also `learning/screens/` and `plaid/mock/`.
+- **Not verified:** Safari, Firefox, a screen reader, and real Plaid Link (no keys here; its hosted frame is unchanged).
+
+# Aperture refinement · phase 1: Overview Cash outlook · December 2, 2026 (branch `feat/aperture-refinement`, uncommitted, awaiting review)
+
+- **Checks:**
+  - `npm run build`: passed.
+  - `overview/outlook.mjs` (new): **34**.
+  - `product/verify.mjs`: **220**. `connect-flow/verify.mjs`: **401**. `plaid/verify.mjs`: **66** (its no-bill check now reads the visible full-payment line).
+- **Unchanged screens:** `product/capture.mjs` at 1440, 1280, 390 and 360, comparing `feat/plaid-sandbox` with this branch. 79 of 84 screens are identical. The differences are the two Overview screens at desktop widths, as intended, and the known 25 px anti-aliasing on Compare's invalid-amount screen.
+- **Fixed during the check:**
+  - The chart column could grow to the SVG's initial width on narrow screens and overflow at 360 px. It's now `minmax(0, 1fr)`, with the SVG at `width: 100%`.
+  - Switching to accounts without a bill drew one frame with the old steps and crashed.
+  - Close dates now lean apart instead of colliding, and the last date stays on screen.
+- **Evidence** (`output/playwright/aperture/phase1/`):
+  - `pairs/`: full-page Overview before and after at 1440, 1280, 390 and 360, for October, the bill excluded, November and a simulated result.
+  - `before/`, `after/`: the whole journey.
+  - Also `output/playwright/overview/outlook-*.png`.
+- **Not verified:** Safari (the ripple animates the SVG `r` property), Firefox and a screen reader.
+
+# Plaid Sandbox integration · November 29, 2026 (branch `feat/plaid-sandbox`, not deployed)
+
+- **Productization pass, focused checks:**
+  - `npm run build`: passed; no `PLAID_` value, key or token in `dist/`.
+  - `plaid/verify.mjs` (Plaid stubbed): **65**. `plaid/server.mjs` (Plaid mocked): **16**.
+  - Shared copy changed, so these ran too: `product/verify.mjs` **220**, `compare/verify.mjs` **88**, `connect-flow/verify.mjs` **401**.
+  - Study B suites not rerun this pass: its code and the October figures it reads are unchanged. The bill-less wording applies only when `phoneBill` is 0, which never happens for Alex.
+- **Alex's demo** (`product/capture.mjs`, 1440 and 1280, compared with `develop`):
+  - The only changes are the intended "Checking after payment" label, on Review completed, the result, Overview after payment and the November result.
+  - Pairs: `output/playwright/plaid/alex-label-pairs/`. Also a 7–25 px border anti-aliasing diff on Compare's invalid-amount screen, seen before.
+- **Earlier pass:** the same suites plus `study-b/revision/journey.mjs` **132**, `study-b/central.mjs` **46** and `connect-flow/central.mjs` **52** passed.
+- **Evidence** (`output/playwright/plaid/`):
+  - `screens/`: entry, intro, Link stand-in, accounts connected, Overview, Card decision, Compare, Review, Review completed, result, My decisions, the no-bill/no-payroll case, the "can't be compared" case. At 1440 and 1280.
+  - `video/plaid-journey.mp4`.
+  - `reference-pr2/`: PR #2's original screens.
+- **Not verified:** a live Plaid Sandbox connection (no keys here), a Vercel Preview, Safari, Firefox and a screen reader. The screenshots and recording use a labeled stand-in for Plaid Link.
+
+# Homepage redesign · November 22, 2026 (uncommitted, not deployed)
+
+- **Results:**
+  - `npm run build`: passed.
+  - `product/verify.mjs`: **220**.
+  - `compare/verify.mjs`: **88**.
+  - `connect-flow/verify.mjs`: **401**.
+  - `study-b/verify.mjs`: **1033**.
+  - `study-b/revision/journey.mjs`: **132**.
+  - `study-b/central.mjs`: **46**.
+  - `connect-flow/central.mjs`: **52**.
+  - Scorer: **7/7**.
+- **Homepage checks:**
+  - real figures;
+  - no source inventory;
+  - "See how it works" goes to the story;
+  - the disclosures are in place;
+  - the WebP ribbon loads;
+  - everything is visible under reduced motion;
+  - no overflow at 1440, 1280, 390 or 360;
+  - `?variant=B` keeps the old entry.
+- **Evidence** (`output/playwright/homepage/`):
+  - `before/` and `after/`: first viewport and full page at 1440, 1280, 390 and 360;
+  - `pairs/`: before/after;
+  - `direction-ribbon/` and `direction-editorial/`: the two hero directions at 1440 and 390;
+  - `references/`: Mollie, Copilot and Origin captures.
+- **Not verified:** Safari (`backdrop-filter` with the `-webkit-` prefix is included), Firefox and a real screen reader.
+
+# Product journey completion · November 21, 2026 (uncommitted, not deployed)
+
+- **Results:**
+  - `npm run build`: passed.
+  - `output/playwright/product/verify.mjs`: **187** passed at 1440, 1280, 390 and 360. It covers:
+    - navigation, and Back/Forward and refresh;
+    - October and November figures;
+    - the buffer editor and its errors;
+    - amount errors beside the field;
+    - focus on every view;
+    - saving, editing and deleting decisions, and Reset keeping them;
+    - the check-in;
+    - no overflow, and no focus under the fixed bar;
+    - no product memory in Study A sessions.
+  - `compare/verify.mjs`: **88**.
+  - `connect-flow/verify.mjs` (Study A): **402**.
+  - `study-b/verify.mjs`: **1033**.
+  - `study-b/revision/journey.mjs`: **132**.
+  - `study-b/central.mjs`: **46**.
+  - `connect-flow/central.mjs`: **52**.
+  - Scorer: **7/7**.
+- **Study B pixels:** 50 screens against `study-b/revision/after` are 0 px apart from the two end pages' per-session receipts.
+- **Evidence:** `output/playwright/product/`:
+  - `after/` holds the full journey, 21 screens per width; `after/sheets/` has one sheet per width;
+  - `pairs/` holds 52 before/after pairs;
+  - `new/` holds 32 screens that didn't exist before.
+- **Before:** 114–194 px of horizontal overflow on every screen after Connect at 390 and 360. **After:** none.
+- **Not verified:** Safari, Firefox, a real screen reader. `output/playwright/verify.js` is the stale v0.2 checker (it targets a `device-screen` element the app no longer renders) and was not run; `product/verify.mjs` replaces it for this flow.
+
+# Study B audit revision · November 21, 2026 (uncommitted, not deployed)
+
+- **Keyboard walk** (`output/playwright/study-b/revision/focus.mjs`, both tools at 1440, 1280, 390 and 360):
+  - **Before:** a focused control was hidden behind the action bar at 1440 ChatGPT, 1280 Nudge and ChatGPT, 390 Nudge and ChatGPT, and 360 ChatGPT. See `before-focus/focus-walk.json`.
+  - **After:** 0 hidden.
+- **Results:**
+  - `study-b/verify.mjs`: **1033**.
+  - `study-b/revision/journey.mjs`: **132**, on the production build: all four sequences, ChatGPT tab and return, submitted records.
+  - `study-b/central.mjs`: **46**.
+  - Scorer: **7/7**.
+  - `connect-flow/verify.mjs`: **402**.
+  - `compare/verify.mjs`: **88**.
+  - `connect-flow/central.mjs`: **52**.
+  - Product captures: **0 px** (16).
+- **Pairs:** `output/playwright/study-b/revision/pairs/`. That's 90 changed journey screens and 6 keyboard-focus pairs. The Stop dialog and stopped page are at 1440 and 390.
+- **Not verified:** Safari, Firefox, a real screen reader, and opening the real chatgpt.com (stubbed in the journey).
+
+# Study B design pass · November 21, 2026 (uncommitted, not deployed)
+
+- **Results:**
+  - `npm run build`: passed.
+  - `study-b/verify.mjs`: **1022 passed**.
+  - `study-b/central.mjs`: **46 passed**.
+  - Scorer self-test: **7/7**.
+  - `connect-flow/verify.mjs`: **402**.
+  - `compare/verify.mjs`: **88**.
+  - `connect-flow/central.mjs`: **52**.
+  - Product captures against `compare-simplify/refine/after`: **0 px** (16 captures).
+- **Evidence:**
+  - Every screen and state, in order: `output/playwright/study-b/journey/after/`. That is 25 per code at 1440 and 1280 for QA1 and QA2, plus QA1 at 390.
+  - Contact sheets: `after/sheets/`. Before/after pairs: `journey/pairs/` (125).
+  - The capture uses the production build with the collector stubbed, so the end page shows the submitted state; no page errors.
+- **Not verified:** Safari, Firefox and screen readers.
+
+# Study B, Milestone 5 revision · November 21, 2026 (uncommitted, not deployed)
+
+- **Results:**
+  - `npm run build`: passed.
+  - `output/playwright/study-b/verify.mjs`: **968 passed** (dev server).
+  - `output/playwright/study-b/central.mjs`: **46 passed** (API on an in-memory Upstash emulator; production build at 127.0.0.1:4177 with `/api/*` routed to the real handlers).
+  - `scripts/study-b-score.mjs --self-test`: **7/7**.
+  - Study A `connect-flow/verify.mjs`: **402**.
+  - `compare/verify.mjs`: **88**.
+  - `connect-flow/central.mjs`: **52**.
+- **Pixels:**
+  - **Product:** the 16 product captures are **0 px** against `compare-simplify/refine/after`.
+  - **Study B, unchanged screens:** welcome, tool intro, post-tests and preference are 0 px. The dev end page differs only in the per-session receipt and file name.
+  - **Study B, scenario presentation:** the situation section replaces the task, fact sheet and assumptions. Pairs are in `output/playwright/study-b/situation/pairs/`, at 1440, 390 and 360 for both topics and tools. After that change: Study B 968, submission 46, scorer 7, Study A 402, Compare 88.
+  - **Study B, intentional changes:** baseline set label, term hint and researcher note, at 1440, 390 and 360. Pairs are in `output/playwright/study-b/milestone5/pairs/` and pixel counts in `milestone5/pixel-diff.json`.
+  - **New end-page states:** `output/playwright/study-b/central/` (submitted, submitting, retrying, no collector, 390, researcher).
+- **Not verified:** a live deployment and Upstash, a real tab-close beacon, Safari, Firefox and screen readers.
+
+# Central study collection · November 10, 2026 (branch `feat/central-collection`)
+
+- **What it does:**
+  - Every event is written locally first, then `src/connect/sync.ts` uploads it (production builds only) to `POST /api/study`, a Vercel Function backed by Upstash Redis through its REST API, with no SDK.
+  - The token-protected `GET /api/study-export` returns JSON, Summary CSV or Events CSV in the in-app formats.
+  - `src/connect/study-core.js` holds the event allowlist and the summary logic, shared by the app and the server.
+  - Participant UI, choices, consent A/B and calculations are unchanged.
+  - The end page says “already saved” once uploaded, and keeps the download as a fallback.
+  - The researcher panel separates *This device* from *Central records*.
+- **Local tests:**
+  - `npm run typecheck`, `npm run build`: passed.
+  - `verify.mjs`: **402** (dev server; uploads off there). `stash@{0}` suite: **325/325**.
+  - `central.mjs`: **52 checks**. They run the real function code against an in-memory Upstash emulator, then the production build in Chrome with `/api/*` routed to it.
+  - **API checks:** idempotency, out-of-order and stale replays, write-once identity and closure, a session claimed by another code (409), 17 invalid payloads (422), malformed JSON (400), oversize (413), method (405), rate limit (429), storage outage (503), environment namespacing, no IP storage, and export auth (401, token in URL 400, lockout 429, not configured 503).
+  - **Export checks:** formats, scope and no-store.
+  - **Browser scenarios:**
+    - no backfill;
+    - a new session;
+    - #19, #10 and the #18 funnel;
+    - exact central copy;
+    - refresh;
+    - offline then resync;
+    - late replays;
+    - end page saved state and download;
+    - restart closure;
+    - abandonment;
+    - exit beacon;
+    - two devices and codes;
+    - internal and non-study codes never sent;
+    - collector down: journey still completes and the end page recovers;
+    - QA exclusion.
+- **Not yet done:** live testing against real Upstash, which needs the Vercel storage and `EXPORT_TOKEN` configured; `central-live.mjs` is ready for it.
+
+# Study readiness audit · November 10, 2026
+
+Branch `feat/connect-integration` (upstream is `origin/feat/authorization-study`: push only with an explicit target).
+
+- **Data collection:** browser-local only (`localStorage` log, `sessionStorage` tab session). There is no network call in `src/`, and verify asserts zero external requests. **There is no central collection.**
+- **Summary additions (derived; no new events):**
+  - `testSession` (code 999 or no code);
+  - `reachedConnectIntro` (the overall #18 denominator);
+  - `declinedAt` (`intro` | `providers` | `consent`);
+  - `lastEvent` and `lastEventAt` (where an incomplete session stopped).
+- **Hosting:** `package.json` pins `engines.node` to `22.x` for Vercel.
+- **Links:** `scripts/participant-links.mjs` and `docs/participant-links.md` give Runner A P01–P10, Runner B P11–P20 and the QA code 999.
+- **Docs:**
+  - Corrected the spec branch name and the “Before we begin…” wording.
+  - Corrected the #10 preview layout, test counts and the #18 denominators.
+  - Added the old-session exclusion procedure and the push warning.
+  - The runner guide gets the QA code 999, Runner A/B, export field names and the end-page fallback.
+- `npm run typecheck`, `npm run build`: passed. `verify.mjs`: **402 checks passed**. `stash@{0}` suite: **325/325**.
+- **Production build (vite preview, clean browser):**
+  - `p=01`, `p=02`, `p=999` and `p=999&finish=1` load directly and survive a refresh.
+  - A full 999 run reaches the Overview; the end-page file and the researcher Summary CSV contain all three choices, the variant and the funnel fields.
+  - A new code starts fresh.
+  - No failed or external requests, no errors.
+
+# #10 interaction-model previews · November 10, 2026
+
+Desktop Chrome via Playwright at 1440 × 900 and 1280 × 800.
+
+- **Changes:**
+  - #10 titles and descriptions now sit above the previews.
+  - Understand: two options, a dotted “cash buffer” term with a real tooltip, “Why this matters”, and the user’s pick.
+  - Automate: detect → rules → sending → “Payment sent”, with no human step.
+  - 6 s loops, still under reduced motion.
+  - Card selection now ignores the first 500 ms, so a double-click on #19’s Continue can’t pick a #10 card.
+- **Checked:**
+  - Both cards are 339 × 383 at both sizes.
+  - The #10 card ends at 736 px, so 1280 × 800 has no page scroll.
+  - The cards don’t move while animating.
+  - The tooltip shows on hover and keyboard focus.
+- `npm run typecheck`, `npm run build`: passed. `verify.mjs`: **399 checks passed**. `stash@{0}` suite: **325/325**.
+- Frames: `output/playwright/connect-flow/study-journey/support-previews/` (t = 0, 2.4, 3.4, 4.3 s; hover; selected; reduced motion).
+
+# Pre-test readiness · November 10, 2026
+
+Branch `feat/connect-integration`. Desktop Chrome via Playwright at 1440 × 900 and 1280 × 800.
+
+- **Changes:**
+  - #10 previews rebuilt from the same parts. Understand adds Nudge’s “Why this matters” note; Automate shows preferences → plan → review, with nothing paid.
+  - “Before we begin…” gets new copy and a small CSS loop that is still under reduced motion.
+  - Participant links `/link-test?p=NN`: one session per code, researcher restart, an end page with the participant’s own study file, and `participantId` in exports.
+  - Vercel and Netlify config (not deployed).
+- `npm run typecheck`, `npm run build`: passed.
+- `verify.mjs`: **391 checks passed**, zero page or console errors, zero external requests.
+  - **New checks:**
+    - Missing or invalid codes.
+    - A full journey for code 01.
+    - Reload and reopen keep the session.
+    - Codes 02 and 01 stay isolated in the same tab and in a new tab.
+    - The end page downloads the participant’s own file and records nothing.
+    - Variant change and restart.
+    - Export participant codes in the summaries and the CSV.
+    - #10 fairness: the same parts, accents and size.
+    - Preface reduced motion.
+  - Unchanged and passing: consent A/B, the CTA and the #18 event order.
+- **Production build** (`vite preview`): `/link-test?p=01`, `/link-test/?p=02`, `?experiment=linking` and `/link-test` (notice) load with no failed requests or errors.
+- `stash@{0}` desktop suite: **325/325**.
+- Screenshots: `output/playwright/connect-flow/study-journey/pretest/`.
+
+# Study onboarding refinement · November 10, 2026
+
+Branch `feat/connect-integration`. Desktop Chrome via Playwright at 1440 × 900 and 1280 × 800.
+
+- **Changes:**
+  - “Before we begin” (one compact card, once per session) now sits between Get started and #19.
+  - #19 previews redrawn: an “All accounts” dashboard with three sections, against two separate account screens. Both show exactly the same four facts.
+  - #10 sketches redrawn as mirrors: Nudge’s mark in both, one cursor and one small action each, no check badges or violet borders.
+- `npm run typecheck`, `npm run build`: passed.
+- `verify.mjs`: **365 checks passed**, zero page or console errors.
+  - **New checks:**
+    - Preface copy, single action, once per session, shown again after a reload before Continue.
+    - #19 facts identical in both previews; dashboard vs separate-screen structure; equal size.
+    - #10 structure, Nudge’s mark in both, no badges or violet borders, no payment wording.
+  - Existing checks are unchanged and pass: consent A/B, the CTA, handoff and reveal events, resume and no-repeat.
+- `stash@{0}` desktop suite: **325/325**.
+- Screenshots: `output/playwright/connect-flow/study-journey/onboarding/`.
+
+# Study journey refinement · November 9, 2026
+
+Branch `feat/connect-integration`. Desktop Chrome via Playwright at 1440 × 900 and 1280 × 800.
+
+- **Changes:**
+  - The study welcome gets a “What Nudge works with” panel (four plain rows) under the illustration.
+  - #10’s sketches are redrawn to equal weight: A vs B with a cursor picking B, and preferences → Nudge.
+  - Skip on #19 and #10 uses neutral secondary text.
+  - The session key is now `-v2`.
+- **#19 skip, found and fixed:**
+  - **Cause:** a tab still holding a pre-restructure session (with its old post-setup #19 events) went from Get started straight to #10.
+  - **Fix:** with the new session key, such a tab starts a fresh session at #19.
+  - **Checked:** the new-session sequence Get started → #19 → #10 → intro passes. So do the resume after a reload, and the no-repeat after Back.
+- `npm run typecheck`, `npm run build`: passed.
+- `verify.mjs`: **342 checks passed**, zero page or console errors.
+  - **New checks:**
+    - The welcome panel rows.
+    - #10 sketch structure: equal size, static, no sentences.
+    - Skip color, hover and focus ring at both sizes.
+    - The old-session fresh start.
+  - The no-clipping check now ignores intentional overhangs (badges, cursor) but still catches clipping and anything spilling out of a card.
+- `stash@{0}` desktop suite: **325/325**.
+- Screenshots: `output/playwright/connect-flow/study-journey/refined/`.
+
+# Study journey restructure · November 9, 2026
+
+Branch `feat/connect-integration`. Desktop Chrome via Playwright at 1440 × 900 and 1280 × 800.
+
+- **Changes:**
+  - Study sessions run Welcome (*Get started* only) → #19 view choice → #10 decision-support choice → #18 Connect flow → sample accounts → Overview.
+  - #19 and #10 share one two-card choice layout.
+  - The old post-setup #19 task is removed.
+  - The flow outside study sessions is unchanged.
+- `npm run typecheck`, `npm run build`: passed.
+- `node output/playwright/connect-flow/verify.mjs`: **324 checks passed**, zero page or console errors, zero external requests.
+  - **New checks:**
+    - Welcome copy and a single action.
+    - #19 and #10 copy and previews; whole-card and keyboard selection.
+    - Order, position and change count recorded; double-click safety; skips.
+    - No repeat after Back or a reload; no #19 after demo setup or declining.
+    - Summary and export fields for all three decisions.
+    - Layout, targets, contrast and no page scroll for the welcome, #19 and #10 at both sizes.
+  - Consent A/B, the CTA, the handoff dialog and the reveal checks are unchanged and pass.
+- `stash@{0}` desktop suite: **325/325**.
+- Before/after: `output/playwright/connect-flow/study-journey/{before,after}/` (welcome, #19, #10 at both sizes).
+
+# Connect flow final pre-test polish · November 9, 2026
+
+Branch `feat/connect-integration`. Desktop Chrome via Playwright at 1440 × 900 and 1280 × 800.
+
+- **Changes:**
+  - Institution logos (local Simple Icons marks) in the picker, beside the Data Access title and in the handoff dialog. Capital One, Charles Schwab, Citi, Fidelity and PNC keep the generic icon.
+  - B’s panel is reduced to two points (Bank sign-in, Your choice) with no note.
+  - Details no longer repeats the summary or the purpose sentence.
+  - The handoff dialog is restructured: “Account connection”, Nudge → institution, “Continue to {Institution}”, one sentence, one privacy line, Cancel / Continue.
+- `npm run typecheck`, `npm run build`: passed.
+- `node output/playwright/connect-flow/verify.mjs`: **269 checks passed**, zero page or console errors, zero external requests.
+  - **New checks:**
+    - Logos load from local files, and the fallback icon shows.
+    - The consent and dialog logos are present.
+    - The exact dialog text; no bullets or loaders.
+    - Keyboard: focus starts on the title; Tab goes Cancel → Continue and stays in the dialog; Enter on Continue reaches the reveal at both sizes.
+    - The exact B copy, with no repeated view-only line.
+- **Dialog shift fix:** at window heights below 829 px, the picker and consent pages scrolled by up to 29 px, because of the spacing below the card. On a Mac showing classic scrollbars, the dialog's scroll lock removed that scrollbar and shifted the page 7.5 px. The spacing below fixed-height cards now shrinks to what the viewport leaves. The page no longer scrolls, and nothing moves under the dialog. This was measured with classic scrollbars at 1280 × 800, 1280 × 795 and 1280 × 720. The visible screens are byte-identical at both test sizes. `verify.mjs`: **277 checks passed**.
+- **Consent fit, all 10 institutions at both sizes:** no body scroll. A has 150 px spare and B has 40 px; American Express no longer overflows in B. The CTA is identical in A and B for each institution.
+- Overview, Card decision and Compare: **0 px**. `stash@{0}` desktop suite: **325/325**.
+- Screenshots: `output/playwright/connect-flow/pretest-polish/` (picker, consent A/B, dialog; both sizes).
+
+# Connect flow ready for participant testing · November 9, 2026
+
+Branch `feat/connect-integration`. Desktop Chrome via Playwright at 1440 × 900 and 1280 × 800.
+
+- **Changes:**
+  - The teammate’s timed loader is replaced by a user-controlled handoff dialog (Continue / Cancel / Escape).
+  - The three-round #19 is replaced by one exploratory view-choice task, reached after the reveal or after declining.
+  - In study mode, *Not now* continues with sample data.
+  - Export summary fields and a *Summary CSV* are added.
+- `npm run typecheck`, `npm run build`: passed.
+- `node output/playwright/connect-flow/verify.mjs`: **256 checks passed**, zero page or console errors, zero external requests.
+  - The primary event is stored at the CTA.
+  - `prototype_reveal_shown` is written only after the reveal is in the DOM.
+  - Cancel and Escape return to consent with no reveal; repeats are not conversions.
+  - #19 is reached on all four paths; both views work; the answer is double-click safe; skip works.
+  - Exports pass, and layout, targets and contrast pass for the dialog and #19 at both sizes.
+- Overview, Card decision and Compare: **0 px** against the base commit.
+- `stash@{0}` desktop suite (scratch copy): **325/325**.
+
+# Connect consent and sample-account spacing · November 8, 2026
+
+Desktop Chrome via Playwright at 1440 × 900 and 1280 × 800 only.
+
+- **Changes:**
+  - Data Access uses a 12/20/16/16/12 px section rhythm in both variants; B's panel padding is 12 px vertical.
+  - Sample Accounts has 12 px row padding and more space before the list, uses neutral “Required for the card-payment scenario” notes, and avoids repeated “demo” wording. The Intro and Picker are unchanged.
+- `npm run typecheck`, `npm run build`: passed. `verify.mjs`: **216 checks passed**, zero page or console errors.
+  - **Consent CTA:** identical in A and B for every institution at both sizes.
+  - **Variant B fit:** about 9 px spare for Chase, Capital One, Bank of America and Charles Schwab. With American Express it overflows about 11 px and the body scrolls; the footer is unaffected.
+  - **Variant A:** keeps about 164 px of free space above the footer.
+- Overview, Card decision and Compare: **0 px**.
+- Before/after: `output/playwright/connect-flow/spacing/{before,after}/` and `spacing/REVIEW.html`.
+
+# Connect flow intro spacing and study copy · November 8, 2026
+
+Desktop Chrome via Playwright at 1440 × 900 and 1280 × 800 only.
+
+- `npm run typecheck`, `npm run build`: passed.
+- `node output/playwright/connect-flow/verify.mjs`: **214 checks passed**, zero page or console errors, zero external requests.
+  - **New checks:**
+    - In study sessions there is no “demo”, “sample”, “prototype” or “fictional” text from the entry through Data Access (Details open, A and B), and the header label is hidden.
+    - The intro card is 609 px at both sizes, fits its content and shares its top edge with the picker.
+    - *Explore without connecting* shows the fictional-sample-data disclosure, brings back the label, and reads “Your sample accounts are ready”, never “connected”.
+  - **Still passing:** consent CTA parity in A and B, Details readability, events, export, and the outside-study copy.
+- Overview, Card decision and Compare: **0 px** against the base commit. The non-study entry's diff is unchanged from before this patch.
+- `stash@{0}` desktop suite (scratch copy): **325/325**.
+- **Evidence:** `after/{1440,1280}-link-0-entry-study.png` (new) and `after/{1440,1280}-link-1-intro.png`.
+
+# Connect flow consent cleanup · November 8, 2026
+
+Desktop Chrome via Playwright at 1440 × 900 and 1280 × 800 only.
+
+- **Changes:**
+  - Study sessions hide the header demo label on the intro, picker and Data Access steps and drop the consent footer note; both return or stay outside study mode.
+  - The consent title is now “Review access for {Institution}” (26 px, violet name).
+  - The card is fixed height with a scrolling body.
+- `npm run typecheck`, `npm run build`: passed.
+- `node output/playwright/connect-flow/verify.mjs`: **204 checks passed**, zero page or console errors, zero external requests.
+  - **Labels:** hidden before the reveal and visible from it.
+  - **Consent CTA:** identical in A and B, in study and preview mode, at both sizes.
+  - **Expanded Details:** last line 24 px above the footer, and the footer doesn't move.
+  - **Unchanged:** events, the one conversion per session, the researcher export and the demo path.
+- Overview, Card decision and Compare: **0 px** against the base commit.
+- `stash@{0}` desktop suite (scratch copy): **325/325**.
+- **Known gap:** in variant B, long institution names (Bank of America, Charles Schwab, American Express) make the Data Access body scroll by 15–35 px at default; Chase fits. The footer stays identical.
+- **Bug fixed during verification:** the new consent wrapper first used the class `.consent`, which collides with the entry's disclosure style. It is now `.link-consent`.
+- **Evidence:** only the touched study-mode screens were recaptured: `after/{1440,1280}-link-{1,2,3,4}-*.png`.
+
+# Connect flow final desktop polish · November 8, 2026
+
+Desktop Chrome via Playwright at 1440 × 900 and 1280 × 800 only.
+
+- **Copy and layout changes:** the picker’s status text, partnership disclaimer and prototype no-results copy are removed; the intro’s prototype line is removed; the intro card is widened to 760 px with a lavender/apricot illustration stage; the consent summary gets lavender icon circles; variant B’s panel gets an apricot wash.
+- `npm run typecheck`, `npm run build`: passed.
+- `node output/playwright/connect-flow/verify.mjs`: **191 checks passed**, zero page or console errors, zero external requests.
+  - New: no status note or prototype label on the picker, intro without a prototype label, the one consent note before the reveal.
+  - Still checked: consent B fits the card with the CTA identical to A at both sizes.
+- Overview, Card decision and Compare: **0 px** against the base commit at both sizes.
+- The `stash@{0}` desktop suite (scratch copy, same two entry edits): **325/325**.
+- Only the touched screens were recaptured: intro, picker states, consent A/B (`output/playwright/connect-flow/after/{1440,1280}-link-{1,2,3,4}-*.png`).
+
+# Connect flow desktop refinement · November 8, 2026
+
+Target: `feat/connect-flow`. Desktop Chrome via Playwright at 1440 × 900 and 1280 × 800 only; mobile is out of scope for this refinement and was not captured or tested.
+
+- `npm run typecheck` and `npm run build` passed.
+- `node output/playwright/connect-flow/verify.mjs`: **188 checks passed**, zero page or console errors, zero external requests.
+  - Existing demo path and money checks.
+  - Intro identical in A and B, with its exits.
+  - Picker: five popular rows, search, no-results, single choice, keyboard.
+  - Consent: compact summary, details on request, A/B essentials identical, **CTA rectangle identical in A and B at both sizes**.
+  - Primary event stored before the reveal renders, one conversion per session; reveal without inputs or redirect.
+  - Demo setup, Overview unchanged, event privacy and schema, assignment, researcher export.
+  - Each step fits its card with the footer in view; 44 px targets; rendered contrast ≥ 4.5:1.
+- Pixel diff against the base commit at both sizes: Overview, Card decision and Compare **0 px**. The entry's diff is unchanged from the first round.
+- The `stash@{0}` desktop suite, run from a scratch copy with the two entry-copy edits noted below: **325/325**, zero runtime errors.
+
+Screens: `output/playwright/connect-flow/after/{1440,1280}-link-*.png`. The first round's phone-width flow captures were removed because they showed the superseded layout; its mobile results below no longer describe the flow UI. Details: `docs/connect-flow-handoff.md`.
+
+# Connect flow skeleton · November 8, 2026
+
+Target: `/Users/lionheart/Desktop/Nudge-rev`, branch `feat/connect-flow`. Checks ran on a separate dev server at `127.0.0.1:4173`. The base commit `2372b36` was served from a scratch copy on `4175` to capture the before set. Desktop Chrome via Playwright.
+
+- `npm run typecheck` and `npm run build` passed.
+- `node output/playwright/connect-flow/verify.mjs`: **266 checks passed**, zero page or console errors, zero requests beyond the local server.
+  - Existing demo path and money: $540, $485, $5 short; $55 without the bill; below-zero guard; $35 minimum; $340 → $140/$145; $280 → $260/$200/$205; Reset.
+  - Institution search, filters, multi-select, undo and focus; persistence through Back, Not now and the reveal.
+  - Consent: A and B have identical essentials and the same CTA rectangle; B is phrased as planned.
+  - The primary event is stored before the reveal renders, with one conversion per session.
+  - Reveal has no inputs and no redirect; sample accounts are fictional.
+  - Event privacy and schema; random and fixed assignment; researcher JSON/CSV export.
+  - At 1440, 1280, 1024, 390, 374, 360 and 320 px: no overflow, 44 px targets, rendered text contrast ≥ 4.5:1.
+- Pixel diff with `output/playwright/connect-flow/capture.mjs` at 1440, 1280, 390 and 360 px: Overview, Card decision and Compare **0 px**. Connect and Connected change only in the intended entry buttons and copy.
+  - The first before set was redone because two images were taken in the same frame as a DOM change. The script now waits two animation frames.
+- The Nov 6 desktop regression suite in `stash@{0}` (not applied) was run from a scratch copy: **325/325**, zero runtime errors at 1440 and 1280. The copy targets 4173, writes only to scratch, and has two spec-mandated entry edits (demo button name, disclosure text).
+- The in-repo `output/playwright/verify.js` is the retired v0.2 phone suite. It already fails on the base commit at “Home states the conditional shortfall once”, so it was not updated.
+
+Not verified: Safari, Firefox, real devices, screen readers, participants. Evidence: `output/playwright/connect-flow/` (`before/`, `after/`, `results.json`). Details and limitations: `docs/connect-flow-handoff.md`.
+
 # Desktop quality pass · November 6, 2026
 
 Final production build passed. Playwright passed 325 assertions with zero page or console errors. Full desktop captures cover 1440 × 900 and 1280 × 800. Continue to Overview measured 2613.5ms and 2608.7ms before the change, then 13.6ms and 17ms respectively in the final compact and wide runs. The final source-label and screenshot check reported zero browser errors. Evidence: /Users/lionheart/Desktop/Nudge/output/playwright/quality-2026-11-06/QA.md.

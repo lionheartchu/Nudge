@@ -1,0 +1,18 @@
+# Static hosting for the Vite build. The participant study path /link-test and the Study B preview /study-b
+# serve the same single-page app.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[[redirects]]
+  from = "/link-test"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/study-b"
+  to = "/index.html"
+  status = 200

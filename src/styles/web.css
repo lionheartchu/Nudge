@@ -123,42 +123,46 @@ body:has(dialog[open]) { overflow: hidden; }
 .bill-confirmed p { min-width: 0; }
 .bill-confirmed .btn { flex: none; }
 .evidence .billbar { padding: 0; width: 100%; }
+.bill-choice { justify-content: flex-start; gap: var(--space-2) var(--space-4); }
+.chip-row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.chip { position: relative; display: inline-flex; align-items: center; min-height: var(--touch-target); padding: 0 var(--space-4); border: 1px solid var(--color-track); border-radius: var(--radius-pill); background: var(--color-surface); font-size: var(--font-small); cursor: pointer; }
+.chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.chip.is-on { border-color: var(--color-primary); background: var(--color-lavender); color: var(--color-primary-dark); font-weight: var(--weight-medium); }
+.chip:has(input:focus-visible) { outline: var(--focus-outline); outline-offset: 2px; }
 .options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-5); }
 .option { display: grid; grid-row: span 5; grid-template-rows: subgrid; min-width: 0; padding: var(--space-4) var(--space-6); background: var(--color-surface); border: 1px solid var(--color-track); border-radius: var(--radius-workspace); }
 .option.selected { border-color: var(--color-primary); outline: 1px solid var(--color-primary); outline-offset: -2px; }
 .option-choice { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); min-height: var(--touch-target); cursor: pointer; }
 .option-choice > span { min-width: 0; }
 .option-name { display: block; color: var(--color-text-secondary); font-size: var(--font-small); margin-bottom: var(--space-1); }
-.option-title { display: block; font-size: var(--font-title); font-weight: var(--weight-semibold); letter-spacing: var(--tracking-snug); }
 .option-choice input { width: var(--icon-small); height: var(--icon-small); margin: 0; flex: none; accent-color: var(--color-primary); cursor: pointer; }
 .option-pay { display: flex; align-items: baseline; gap: var(--space-3); padding: var(--space-3) 0; }
 .option-pay .num { font-size: var(--font-payment); line-height: var(--line-tight); font-weight: var(--weight-semibold); }
 .option-pay-label { color: var(--color-text-secondary); font-size: var(--font-small); }
+.option-pay-verb { font-size: var(--font-title); font-weight: var(--weight-medium); color: var(--color-text-secondary); }
+/* Option B's amount is edited in place: a fixed $ and a quiet bordered field set like Option A's amount.
+   The $35–$485 range appears while editing or when the amount is invalid. */
+.option-amount { display: inline-flex; align-items: baseline; gap: var(--space-1); font-size: var(--font-payment); }
+.option-amount input { box-sizing: content-box; width: 3ch; min-width: 0; padding: 0 var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius-small); background: transparent; font: inherit; font-size: inherit; line-height: var(--line-tight); font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; color: var(--color-text); caret-color: var(--color-primary); transition: border-color var(--duration-control), box-shadow var(--duration-control); }
+.option-amount input:hover { border-color: var(--color-icon-muted); }
+.option-amount input:focus-visible { outline: none; border-color: var(--color-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 18%, transparent); }
+.option-amount input[aria-invalid='true'] { border-color: var(--color-deadline-text); }
+.option-pay-range { display: none; }
+.option-pay:focus-within .option-pay-range, .option-pay:has([aria-invalid='true']) .option-pay-range { display: inline; }
 .rows > div { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: var(--control-height); padding: var(--space-2) 0; border-top: 1px solid var(--color-border); }
 .rows dt { color: var(--color-text-secondary); font-size: var(--font-small); }
 .rows dd { font-size: var(--font-section); font-weight: var(--weight-semibold); white-space: nowrap; }
 .option-implication { display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-2) 0; font-size: var(--font-small); line-height: var(--line-relaxed); color: var(--color-text-secondary); }
 .option-implication.bad { color: var(--color-deadline-text); }
-.option-implication svg { flex: none; margin-top: 1px; }
 .option-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-3); border-top: 1px solid var(--color-border); }
 .option-inspect { display: inline-flex; align-items: center; min-height: var(--touch-target); padding: var(--space-2) 0; border: 0; background: transparent; color: var(--color-primary); font-size: var(--font-small); text-align: left; }
 .option-inspect:hover { text-decoration: underline; text-underline-offset: 4px; }
-.option-inspect[aria-pressed='true'] { font-weight: var(--weight-semibold); }
-.amount-editor { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-3) 0; min-width: 0; }
-.amount-editor label { color: var(--color-text-secondary); font-size: var(--font-small); }
-.amount-input { display: flex; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-2); border: 1px solid var(--color-icon-muted); border-radius: var(--radius-small); min-width: 0; width: 144px; flex: none; }
-.amount-input span { color: var(--color-text-secondary); font-size: var(--font-label); }
-.amount-input input { width: 100%; min-width: 0; min-height: var(--touch-target); padding: 0; border: 0; background: transparent; font: inherit; font-size: var(--font-summary); font-variant-numeric: tabular-nums; color: var(--color-text); caret-color: var(--color-primary); }
-.amount-input:focus-within { outline: var(--focus-outline); outline-offset: 2px; }
-.amount-input input:focus-visible { outline: none; }
-.amount-input:has([aria-invalid='true']) { border-color: var(--color-deadline-text); }
+.option-inspect:disabled { color: var(--color-text-secondary); cursor: default; text-decoration: none; }
 .learn { display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); padding: var(--space-4) 0 0; border-top: 1px solid var(--color-track); }
-.learn h3 { font-size: var(--font-label); font-weight: var(--weight-semibold); margin-bottom: var(--space-2); }
-.learn h3 span { font-size: var(--font-small); font-weight: var(--weight-regular); color: var(--color-text-secondary); white-space: nowrap; }
-.learn p { max-width: 70ch; font-size: var(--font-small); line-height: var(--line-relaxed); color: var(--color-text-secondary); }
+.learn p { max-width: 70ch; font-size: var(--font-small); line-height: var(--line-relaxed); }
+.learn p span { color: var(--color-text-secondary); white-space: nowrap; }
 .learn-copy { border-radius: var(--radius-small); animation: explain-change 700ms var(--ease-out); }
 @keyframes explain-change { from { background-color: var(--color-lavender); } to { background-color: transparent; } }
-.learn .btn { flex: none; font-size: var(--font-small); }
 .actionbar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); padding: var(--space-4) max(var(--space-8), calc((100vw - var(--workspace-width)) / 2 + var(--space-8))); padding-bottom: max(var(--space-4), env(safe-area-inset-bottom)); background: var(--color-glass-strong); backdrop-filter: var(--glass-filter); border-top: 1px solid var(--color-glass-edge); }
 .actionbar p { font-size: var(--font-small); font-weight: var(--weight-medium); }
 .actionbar .btn { flex: none; }
@@ -171,16 +175,10 @@ body:has(dialog[open]) { overflow: hidden; }
 .dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
 .icon-button { display: inline-grid; place-items: center; flex: none; width: var(--touch-target); height: var(--touch-target); border: 0; border-radius: var(--radius-small); background: transparent; color: var(--color-text-secondary); }
 .icon-button:hover { background: var(--color-surface-neutral); }
-.learn-answer { display: flex; flex-direction: column; gap: var(--space-4); }
-.learn-answer p { font-size: var(--font-small); line-height: var(--line-relaxed); }
 .math { padding: var(--space-4); background: var(--color-surface-neutral); border-radius: var(--radius-small); font-size: var(--font-small); line-height: var(--line-relaxed); }
-.concept-more { border-top: 1px solid var(--color-border); }
-.concept-more summary { display: list-item; min-height: var(--touch-target); padding: var(--space-3) 0; cursor: pointer; color: var(--color-primary); font-size: var(--font-small); }
-.concept-more label { display: block; margin-bottom: var(--space-2); color: var(--color-text-secondary); font-size: var(--font-small); }
-.concept-more select { width: 100%; min-height: var(--touch-target); padding: var(--space-2); border: 1px solid var(--color-icon-muted); border-radius: var(--radius-small); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: var(--font-small); }
 .definition-dialog > p { font-size: var(--font-body); line-height: var(--line-relaxed); }
 /* Review and result use the same compact amount, transfer and outcome hierarchy. */
-.review-dialog { width: min(var(--dialog-review-width), calc(100% - 32px)); padding: var(--space-7); gap: var(--space-3); }
+.review-dialog, .explain-dialog { width: min(var(--dialog-review-width), calc(100% - 32px)); padding: var(--space-7); gap: var(--space-3); }
 .review-heading { display: flex; align-items: center; gap: var(--space-3); }
 .payment-summary { display: flex; justify-content: space-between; align-items: end; gap: var(--space-4); padding: var(--space-2) 0; }
 .payment-summary p { display: flex; flex-direction: column; gap: var(--space-1); }
@@ -194,6 +192,10 @@ body:has(dialog[open]) { overflow: hidden; }
 .outcomes dd { font-size: var(--font-summary); font-weight: var(--weight-semibold); }
 .outcomes .fine { font-size: var(--font-caption); }
 .callout { padding: var(--space-2) 0; color: var(--color-text-secondary); font-size: var(--font-small); line-height: var(--line-relaxed); }
+/* Explain option A/B: the Review dialog's outcomes, then the trade-off under a label set like a Review dt. */
+.explain-tradeoff { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2) 0; }
+.explain-tradeoff h3 { color: var(--color-text-secondary); font-size: var(--font-small); font-weight: var(--weight-regular); }
+.explain-tradeoff p { font-size: var(--font-body); line-height: var(--line-relaxed); }
 .callout.calm { color: var(--color-positive-text); }
 .reminder { display: flex; align-items: center; gap: var(--space-3); background: var(--color-surface-neutral); border-radius: var(--radius-small); padding: var(--space-3); font-size: var(--font-small); width: 100%; }
 .reminder > span:nth-child(2) { display: flex; flex-direction: column; gap: var(--space-1); flex: 1; min-width: 0; }
@@ -238,19 +240,13 @@ body:has(dialog[open]) { overflow: hidden; }
   .options { column-gap: var(--space-3); }
   .option { padding: var(--space-4) var(--space-3); }
   .option-choice { gap: var(--space-2); align-items: flex-start; }
-  .option-title { font-size: var(--font-body); }
   .option-choice input { margin-top: var(--space-1); }
   .option-pay { flex-direction: column; gap: 0; }
-  .amount-editor { flex-direction: column; align-items: stretch; gap: var(--space-2); }
-  .amount-input { width: 100%; }
   .option-actions { flex-direction: column; align-items: stretch; }
-  .option-pay .num { font-size: var(--font-statement); }
+  .option-pay .num, .option-amount { font-size: var(--font-statement); }
   .rows > div { flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--space-2); min-height: 104px; }
   .option-implication { font-size: var(--font-small); }
-  .option-implication svg { display: none; }
   .learn { flex-direction: column; align-items: flex-start; gap: var(--space-2); }
-  .learn h3 { font-size: var(--font-body); }
-  .learn .btn { padding-left: 0; }
   .actionbar { padding: var(--space-3) var(--space-4); gap: var(--space-3); }
   .actionbar .btn { padding: 0 var(--space-4); min-height: var(--touch-target); font-size: var(--font-small); }
   .actionbar p { font-size: var(--font-caption); }
@@ -265,8 +261,7 @@ body:has(dialog[open]) { overflow: hidden; }
 /* Desktop hierarchy only: supporting context recedes, financial values keep their scale. */
 @media (min-width: 961px) {
   .workspace .workspace-context { font-size: var(--font-small); }
-  .workspace .workspace-head > .fine, .workspace .option-name { font-size: var(--font-caption); }
-  .workspace .learn h3 { font-size: var(--font-body); font-weight: var(--weight-medium); margin-bottom: var(--space-1); }
+  .workspace .option-name { font-size: var(--font-caption); }
 }
 
 /* Desktop surface continuity with the approved Overview. Structure and flow stay intact. */
@@ -291,8 +286,8 @@ body:has(dialog[open]) { overflow: hidden; }
   body:has(.hero-done) > .definition-dialog { background: var(--entry-panel); }
   .workspace .option.selected { background: var(--entry-selection); border-color: var(--entry-violet); outline: none; }
   .workspace .h-large, .hero-done .h-large { font-weight: var(--weight-medium); }
-  .workspace .option-title, .workspace .dialog h2 { font-weight: 550; }
-  .workspace .option-pay .num, .workspace .rows dd,
+  .workspace .dialog h2 { font-weight: 550; }
+  .workspace .option-pay .num, .workspace .option-amount input, .workspace .rows dd,
   .workspace .payment-summary strong, .workspace .outcomes dd,
   .hero-done .outcomes dd { font-weight: var(--weight-medium); }
   .workspace .btn, .hero-done .btn { font-weight: 550; }
@@ -303,7 +298,7 @@ body:has(dialog[open]) { overflow: hidden; }
   .workspace .actionbar { background: var(--entry-ivory); border-top-color: var(--entry-rule); backdrop-filter: none; }
   .workspace .dialog::backdrop,
   body:has(.hero-done) > .definition-dialog::backdrop { background: color-mix(in srgb, var(--entry-ink) 22%, transparent); }
-  .workspace :focus-visible, .workspace .amount-input:focus-within,
+  .workspace :focus-visible,
   .app:has(.hero-done) :focus-visible,
   body:has(.hero-done) > .definition-dialog :focus-visible { outline-color: var(--entry-violet); }
   .workspace ::selection { background: var(--entry-lavender); color: var(--entry-ink); }
