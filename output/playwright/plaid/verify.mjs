@@ -282,7 +282,8 @@ try {
   assert(!o.includes('Phone bill') && o.includes('No recurring bills were found before payday. Other spending isn’t included.'), 'No bill: no phone bill row; the Overview says no recurring bills were found');
   await page.locator('.outlook-source summary').click();
   const how = await text(page, '.outlook-source');
-  assert(o.includes('Paying your card in full would leave $55 before payday, below a $200 buffer.') && how.includes('No recurring bills were found before payday.') && how.includes('$540 − $485 = $55 before payday'), 'No bill: the comparison works on checking and the statement ($540 − $485 = $55)');
+  assert(o.includes('Paying your card in full would leave $55 before payday, below a $200 buffer.') && how.includes('No recurring bills were found before payday.') && (await text(page, '.ribbon-foot')).includes('Full payment: $540 − $485 = $55'), 'No bill: the comparison works on checking and the statement ($540 − $485 = $55)');
+  assert(await page.locator('.ribbon-svg .rb-date').count() === 3 && !(await text(page, '.ribbon-box')).includes('Phone'), 'No bill: the Cash outlook plots today, the card payment and payday only');
   await page.locator('.outlook-source summary').click();
   assert(o.includes('Entered by you') && (await page.locator('.overview-agenda .agenda-row').count()) === 3, 'No bill: payday entered by you; three dated rows');
   await shot(page, 1440, 'nobill-overview');

@@ -2,6 +2,29 @@
 
 > **Authority (2026-11-08).** The current product is the **desktop web implementation** (`src/views/`, `src/connect/`, `src/styles/web.css`, `connect.css`, `link.css`, `tokens.css`), described by the dated desktop entries below, newest first. Older phone-oriented sections are **historical** context only: the v1.1 system from “Product principles” on, the phone frame, `ui.tsx`, `data.ts`, `app.css`, the 390 px layouts and mobile QA. Where they conflict with the code or a newer entry, the code and the newer entry win.
 
+## Overview Cash outlook · Aperture Ribbon · December 2, 2026 (phase 1 of the approved handoff, awaiting review)
+
+- **Source:** `~/Documents/nudge-handoff/overview-cash-outlook-final.html`, as described in its `HANDOFF_FOR_CLAUDE_CODE.md`.
+- **Component:** `src/views/CashOutlook.tsx` replaces only the Cash outlook's balance bars. The heading, banner, Accounts, Upcoming activity (with `PhoneBill`) and the Plaid entry are unchanged.
+- **Chart:**
+  - The y-axis is strictly linear from min($0, the lowest balance).
+  - Days are spaced by the calendar: `dayOffsets()` in `model.ts`, from Alex's month snapshots or the Plaid dates.
+  - Balances come from `cashPath()` in `model.ts`.
+  - Two step paths: the lower one pays the statement in full; the violet one pays the buffer-keeping amount, or the draft from Compare, or the simulated payment.
+  - The band between them is cash kept and left unpaid. Below $0 is tinted, the buffer is a dashed mint line, and $0 is the ink line.
+  - When the violet payment equals the statement, there's one path and no band.
+- **Readouts:** the top bar names the inspected day (“On Oct 22 · Phone bill”). The right column is always labelled “Before payday · {payday}”.
+- **Inspection:**
+  - Hovering a chart date or an Upcoming activity row inspects the same day, using `hoveredDay` in `Overview.tsx`.
+  - The keyboard steps through dates with the arrow keys, Home, End and Escape on the chart group. Focusing inside a row also inspects it.
+- **Including or excluding the bill:**
+  - The paths move (380 ms) and the affected nodes ripple.
+  - The figures count to their new values (360 ms).
+  - The column shows the change inline (“+$60 payment”, “+$60 available cash”) for 2.6 s.
+  - All of it is skipped under reduced motion.
+- **First-use tip:** one dismissible line (`nudge_outlook_tip_dismissed` in `localStorage`). It isn't shown in study sessions.
+- **Tokens added** (`tokens.css`): `--entry-soft` (#6f6b79, darker than the handoff's #8d8a96 so small text keeps 4.5:1 on ivory), `--entry-rule-strong`, and `--ribbon-zero|full|tick|axis|date|off|off-soft`. The shared `.onboard-tip` lives in `product.css`.
+
 ## Connect flow · November 8, 2026 (desktop refinement)
 
 The Connect flow (`src/connect/`, `src/styles/link.css`) reuses the Connect shell by carrying `connect--warm`: oyster ivory, ink, violet, Instrument Sans and the 1280 px header. It adds no new palette, fonts or icon sets.

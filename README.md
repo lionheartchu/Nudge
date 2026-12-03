@@ -120,6 +120,7 @@ node output/playwright/product/verify.mjs        # the demo journey, homepage to
 node output/playwright/compare/verify.mjs        # Compare and the cash buffer
 node output/playwright/connect-flow/verify.mjs   # Study A
 node output/playwright/study-b/verify.mjs        # Study B
+node output/playwright/overview/outlook.mjs      # Overview Cash outlook (Aperture Ribbon)
 node output/playwright/plaid/verify.mjs          # Plaid Sandbox path (Plaid stubbed; no keys needed)
 node output/playwright/plaid/server.mjs          # Plaid API functions (Plaid mocked; no server needed)
 ```

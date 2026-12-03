@@ -32,6 +32,11 @@ body:has(:is(.overview, .dash, .decisions, .revisit, .workspace)),
 .app:has(:is(.decisions, .revisit)) .main { max-width: 1280px; padding: var(--space-2) var(--space-12) var(--space-16); }
 
 /* Shared pieces: text fields, field errors, static chips, reasons. */
+.onboard-tip { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); padding-bottom: 10px; color: var(--entry-muted); font-size: 13px; }
+.onboard-tip-text { display: inline-flex; align-items: center; gap: var(--space-2); }
+.onboard-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--entry-violet); flex: none; }
+.onboard-dismiss { flex: none; min-height: var(--touch-target); margin-block: -12px; padding: 0 6px; border: 0; border-radius: 4px; background: none; color: var(--entry-muted); font: inherit; font-size: 12.5px; font-weight: 550; cursor: pointer; }
+.onboard-dismiss:hover { color: var(--entry-ink); background: var(--entry-neutral); }
 .field-error { flex-basis: 100%; margin: 0; color: var(--color-deadline-text); font-size: var(--font-small); line-height: var(--line-relaxed); }
 .workspace .option-amount input, .buffer-field input, .reason-input input { border: 1px solid var(--entry-field-border); background: var(--entry-panel); }
 .workspace .option-amount input:focus-visible, .buffer-field input:focus-visible, .reason-input input:focus-visible { outline: var(--focus-outline); outline-color: var(--entry-violet); outline-offset: 2px; box-shadow: none; }
@@ -170,8 +175,6 @@ body:has(:is(.overview, .dash, .decisions, .revisit, .workspace)),
   .agenda-phone .billbar-activity > .agenda-amount { grid-column: 2; grid-row: 1; }
   .agenda-phone .billbar-activity > .bill-answers, .agenda-phone .billbar-activity > .btn { grid-column: 1 / -1; grid-row: 2; justify-self: start; }
   .billbar-activity .bill-answers { flex-wrap: wrap; }
-  .outlook-row { grid-template-columns: 6.5rem minmax(0, 1fr); }
-  .outlook-row dd { grid-template-columns: minmax(0, 1fr) 4rem; font-size: var(--font-label); }
   .row-note { text-align: left; margin-top: 0; }
   .workspace .actionbar p, .actionbar-hint { font-size: var(--font-small); }
   .workspace-settings { flex-direction: column; align-items: stretch; }

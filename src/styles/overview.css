@@ -60,24 +60,107 @@
 
 .overview-insight { position: relative; }
 .overview-insight::before { content: ''; position: absolute; inset: -1px auto auto 0; width: 3rem; height: 2px; background: var(--nudge-signature); }
-.cash-outlook h2 { margin-bottom: var(--space-4); }
-.outlook-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); gap: var(--space-12); padding: var(--space-6) 0; border-block: 1px solid var(--entry-rule); }
-.outlook-context h3 { font-size: var(--font-label); font-weight: 550; letter-spacing: var(--tracking-snug); }
-.outlook-context p, .outlook-row dt { color: var(--entry-muted); font-size: var(--font-small); }
-.outlook-context > p { margin: var(--space-1) 0 var(--space-3); }
+/* Upcoming activity rows and the Cash outlook inspect the same day (hover or keyboard focus). */
+.overview-agenda > li.agenda-row { position: relative; transition: background 200ms ease; }
+.overview-agenda > li.agenda-row.is-hilite { background: color-mix(in srgb, var(--entry-violet) 4.5%, transparent); }
+.overview-agenda > li.agenda-row.is-hilite::before { content: ''; position: absolute; left: calc(-1 * var(--space-3)); top: var(--space-2); bottom: var(--space-2); width: 2px; background: var(--entry-violet); }
+
+/* Cash outlook · Aperture Ribbon (src/views/CashOutlook.tsx): a borderless stage between hairlines. */
+.outlook-section { display: flex; flex-direction: column; }
+.outlook-top { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin-bottom: var(--space-3); }
+.overview .outlook-top h2 { margin-bottom: 0; }
+.outlook-verdict { font-size: var(--font-small); color: var(--entry-muted); }
+.outlook-verdict strong { color: var(--entry-ink); font-weight: 600; }
+.outlook-verdict strong.bad { color: var(--color-deadline-text); }
+.outlook-stage { border-block: 1px solid var(--entry-rule); padding: 18px 0; }
+.stage-bar { display: flex; align-items: center; min-height: 26px; margin-bottom: var(--space-3); }
+.probe-readout { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-5); font-size: 13px; color: var(--entry-muted); }
+.probe-tag { padding: 2px var(--space-2); border-radius: 4px; background: color-mix(in srgb, var(--entry-violet) 8%, transparent); color: var(--entry-violet-hover); font-size: 11.5px; font-weight: 600; }
+.probe-date { font-weight: 600; color: var(--entry-ink); }
+.probe-item { display: inline-flex; align-items: center; gap: 6px; }
+.probe-val { font-weight: 600; color: var(--entry-ink); }
+.probe-val.v-violet { color: var(--entry-violet-hover); }
+.probe-val.v-bad { color: var(--color-deadline-text); }
+.probe-idle { color: var(--entry-soft); }
+.probe-dot, .po-dot { width: 6px; height: 6px; border-radius: 50%; flex: none; }
+.po-dot { width: 7px; height: 7px; }
+.dot-violet { background: var(--entry-violet); }
+.dot-full { background: var(--ribbon-full); }
+.dot-bad { background: var(--color-deadline-text); }
+.outlook-body { display: grid; grid-template-columns: minmax(0, 1fr) 204px; gap: 28px; align-items: center; }
+.ribbon-box { min-width: 0; border-radius: 4px; cursor: default; }
+.ribbon-box:focus-visible { outline: 2px solid var(--entry-violet); outline-offset: 4px; }
+.ribbon-svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+.rb-shortfall { fill: var(--color-deadline-text); fill-opacity: .045; }
+.rb-floor { fill: var(--entry-ink); fill-opacity: .032; }
+.rb-band-top { stop-color: var(--entry-violet); stop-opacity: .14; }
+.rb-band-bottom { stop-color: var(--entry-violet); stop-opacity: .025; }
+.rb-band-kept { fill: var(--entry-violet-hover); font-size: 13px; font-weight: 600; }
+.rb-band-unpaid { fill: var(--entry-muted); font-size: 11px; }
+.rb-goal { stroke: var(--color-positive-text); stroke-opacity: .45; stroke-width: 1; stroke-dasharray: 3 4; }
+.rb-goal-label { fill: var(--color-positive-text); font-size: 11px; font-weight: 550; }
+.rb-goal-caption { fill: var(--entry-soft); font-size: 9.5px; }
+.rb-zero { stroke: var(--ribbon-zero); stroke-width: 1.25; }
+.rb-axis-label { fill: var(--entry-ink); font-size: 11.5px; font-weight: 600; }
+.rb-start-label { fill: var(--entry-ink); font-size: 12px; font-weight: 600; }
+.rb-guide { stroke: var(--entry-violet); stroke-opacity: .35; stroke-width: 1; }
+.rb-path, .rb-path-full { fill: none; stroke-linejoin: miter; }
+.rb-path { stroke: var(--entry-violet); stroke-width: 2.4; }
+.rb-path-full { stroke-width: 1.5; }
+.rb-path-full.rb-full, .rb-node-ring-full.rb-full { stroke: var(--ribbon-full); }
+.rb-path-full.rb-bad, .rb-node-ring-full.rb-bad { stroke: var(--color-deadline-text); }
+.rb-node { fill: var(--entry-violet); }
+.rb-node-start { fill: var(--entry-ink); }
+.rb-node-full.rb-full { fill: var(--ribbon-full); }
+.rb-node-full.rb-bad { fill: var(--color-deadline-text); }
+.rb-node-ring { fill: var(--entry-ivory); stroke: var(--entry-violet); stroke-width: 1.8; }
+.rb-node-ring-full { fill: var(--entry-ivory); stroke-width: 1.5; }
+.rb-node-off { fill: var(--entry-ivory); stroke: var(--entry-rule-strong); stroke-width: 1.2; }
+.rb-bill-amount { fill: var(--ribbon-full); font-size: 11px; font-weight: 550; }
+.rb-bill-amount.is-hover { fill: var(--entry-ink); }
+.rb-axis { stroke: var(--ribbon-axis); stroke-width: 1; }
+.rb-tick { stroke: var(--ribbon-tick); stroke-width: 1; }
+.rb-tick.is-hover { stroke: var(--entry-violet); }
+.rb-date { fill: var(--ribbon-date); font-size: 11.5px; font-weight: 500; }
+.rb-date.is-hover, .rb-date.is-payday { font-weight: 600; }
+.rb-date.is-hover { fill: var(--entry-ink); }
+.rb-date.is-off { fill: var(--ribbon-off); }
+.rb-date-caption { fill: var(--entry-soft); font-size: 10.5px; }
+.rb-date-caption.is-off { fill: var(--ribbon-off-soft); }
+@keyframes causal-ripple { from { r: 4.5; opacity: .85; stroke-width: 2; } to { r: 22; opacity: 0; stroke-width: .5; } }
+.ripple-ring { fill: none; pointer-events: none; animation: causal-ripple 640ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.rb-ring-bad { stroke: var(--color-deadline-text); }
+.rb-ring-mint { stroke: var(--color-positive-text); }
+.rb-ring-violet { stroke: var(--entry-violet); }
+
+/* The projection before payday, always labelled so it's never confused with the day being inspected. */
+.payday-col { display: flex; flex-direction: column; gap: var(--space-4); padding: 0 0 22px var(--space-6); border-left: 1px solid var(--entry-rule); }
+.payday-eyebrow { padding-bottom: 6px; border-bottom: 1px solid var(--entry-rule); color: var(--entry-soft); font-size: 11.5px; font-weight: 600; letter-spacing: .02em; }
+.po-item { display: flex; flex-direction: column; gap: 2px; margin: -6px -8px; padding: 6px 8px; border-radius: 5px; transition: background 900ms ease; }
+.po-item.is-flash-pos { background: color-mix(in srgb, var(--color-positive-text) 7.5%, transparent); }
+.po-item.is-flash-neg { background: color-mix(in srgb, var(--color-deadline-text) 6.5%, transparent); }
+.po-item.is-flash-vio { background: color-mix(in srgb, var(--entry-violet) 7.5%, transparent); }
+.po-label { display: inline-flex; align-items: center; gap: 7px; color: var(--entry-muted); font-size: 12px; font-weight: 550; }
+.po-val { color: var(--entry-ink); font-size: 26px; font-weight: 500; letter-spacing: -.025em; line-height: 1.12; }
+.po-val.is-violet { color: var(--entry-violet-hover); }
+.po-val.is-bad { color: var(--color-deadline-text); }
+.po-val.is-mint { color: var(--color-positive-text); }
+.po-sub { color: var(--entry-soft); font-size: 12px; }
+.po-delta { min-height: 18px; margin-top: 2px; font-size: 12px; font-weight: 600; opacity: 0; transform: translateY(2px); transition: opacity 380ms ease, transform 240ms cubic-bezier(0.16, 1, 0.3, 1); }
+.po-delta.is-show { opacity: 1; transform: none; }
+.po-delta.is-pos { color: var(--color-positive-text); }
+.po-delta.is-neg { color: var(--color-deadline-text); }
+.po-delta.is-vio { color: var(--entry-violet-hover); }
+
+.ribbon-foot { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin-top: 14px; padding-top: var(--space-3); border-top: 1px solid var(--entry-rule); color: var(--entry-muted); font-size: 13px; }
+.ribbon-foot-math { display: flex; flex-direction: column; align-items: flex-start; }
+.ribbon-foot .outlook-source summary { min-height: var(--touch-target); padding: var(--space-2) 0 0; font-size: 13px; }
 .outlook-source { border: 0; }
-.outlook-source p { max-width: 44ch; margin-bottom: var(--space-2); }
-.outlook-row { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); align-items: center; border-bottom: 1px solid var(--entry-rule); padding: var(--space-3) 0; }
-.outlook-row:first-child { padding-top: 0; }
-.outlook-row dd { display: grid; grid-template-columns: minmax(0, 1fr) 4.5rem; gap: var(--space-4); align-items: center; text-align: right; font-size: var(--font-title); font-weight: 500; }
-.balance-track { position: relative; height: .45rem; background: var(--entry-neutral); }
-.balance-bar { position: absolute; inset-block: 0; background: var(--entry-muted); }
-.outlook-row:last-child .balance-bar { background: var(--entry-violet); }
-.balance-track:has(+ .bad) .balance-bar { background: var(--color-deadline-text); }
-.zero-marker, .goal-marker { position: absolute; inset-block: -3px; border-left: 1px solid var(--entry-muted); }
-.goal-marker { border-left: 1px dashed var(--entry-ink); }
-.outlook-key { display: flex; align-items: center; gap: var(--space-1); font-size: var(--font-caption); color: var(--entry-muted); margin-top: var(--space-3); }
-.outlook-key::before { content: ''; height: .9em; border-left: 1px dashed var(--entry-ink); margin-right: var(--space-1); }
-@media (max-width: 850px) {
-  .outlook-layout { grid-template-columns: 1fr; gap: var(--space-4); }
+.outlook-source p { max-width: 60ch; margin-bottom: var(--space-2); }
+.ribbon-foot-link { min-height: var(--touch-target); margin-top: -12px; padding: 0; border: 0; background: none; color: var(--entry-violet); font: inherit; font-weight: 550; cursor: pointer; }
+.ribbon-foot-link:hover { color: var(--entry-violet-hover); text-decoration: underline; }
+@media (max-width: 900px) {
+  .outlook-body { grid-template-columns: minmax(0, 1fr); }
+  .payday-col { padding: var(--space-4) 0 0; border-left: 0; border-top: 1px solid var(--entry-rule); }
 }

@@ -1,5 +1,14 @@
 # Nudge progress and handoff
 
+## Aperture refinement · December 2, 2026 (branch `feat/aperture-refinement` on `feat/plaid-sandbox`, uncommitted)
+
+- **Source:** the approved handoff in `~/Documents/nudge-handoff/` (Mature M1 for Card decision → Compare, Aperture Ribbon for the Overview Cash outlook).
+- **Phases:**
+  1. Overview Cash outlook. **Done, awaiting review.**
+  2. Compare as the Aperture Split, with the Calculation Rail, its first-use tip and the Card decision → Compare transition.
+  3. Term popovers, and dotted terms kept only for consequential concepts.
+- **Phase 1:** see `docs/DESIGN_SYSTEM.md` (top entry) and `design-qa.md`. The studies' files are untouched.
+
 ## Plaid Sandbox integration · November 29, 2026 (branch `feat/plaid-sandbox`, pull request into `develop`)
 
 - **What it adds:** **Connect your accounts** (Plaid Sandbox, test accounts only) beside the Overview's Accounts heading. It shows only when the server has Sandbox keys, and never in a study.

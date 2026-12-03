@@ -117,7 +117,7 @@ export function readSnapshot(snap: PlaidSnapshot, institution: string, now = new
           due: dueIso === bankDue ? 'bank' : 'entered',
           payday: paydayIso === estimatedPayday ? 'estimated' : 'entered',
           rounded: raw.some(n => !Number.isInteger(n)),
-          dates: { payment: isoDay(payment), bill: bill ? isoDay(bill.date) : '', due: dueIso, payday: paydayIso },
+          dates: { today: isoDay(today), payment: isoDay(payment), bill: bill ? isoDay(bill.date) : '', due: dueIso, payday: paydayIso },
         },
       };
     },

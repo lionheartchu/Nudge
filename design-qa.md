@@ -1,3 +1,20 @@
+# Aperture refinement · phase 1: Overview Cash outlook · December 2, 2026 (branch `feat/aperture-refinement`, uncommitted, awaiting review)
+
+- **Checks:**
+  - `npm run build`: passed.
+  - `overview/outlook.mjs` (new): **34**.
+  - `product/verify.mjs`: **220**. `connect-flow/verify.mjs`: **401**. `plaid/verify.mjs`: **66** (its no-bill check now reads the visible full-payment line).
+- **Unchanged screens:** `product/capture.mjs` at 1440, 1280, 390 and 360, comparing `feat/plaid-sandbox` with this branch. 79 of 84 screens are identical. The differences are the two Overview screens at desktop widths, as intended, and the known 25 px anti-aliasing on Compare's invalid-amount screen.
+- **Fixed during the check:**
+  - The chart column could grow to the SVG's initial width on narrow screens and overflow at 360 px. It's now `minmax(0, 1fr)`, with the SVG at `width: 100%`.
+  - Switching to accounts without a bill drew one frame with the old steps and crashed.
+  - Close dates now lean apart instead of colliding, and the last date stays on screen.
+- **Evidence** (`output/playwright/aperture/phase1/`):
+  - `pairs/`: full-page Overview before and after at 1440, 1280, 390 and 360, for October, the bill excluded, November and a simulated result.
+  - `before/`, `after/`: the whole journey.
+  - Also `output/playwright/overview/outlook-*.png`.
+- **Not verified:** Safari (the ripple animates the SVG `r` property), Firefox and a screen reader.
+
 # Plaid Sandbox integration · November 29, 2026 (branch `feat/plaid-sandbox`, not deployed)
 
 - **Productization pass, focused checks:**
