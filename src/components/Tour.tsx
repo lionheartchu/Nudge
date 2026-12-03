@@ -7,8 +7,8 @@ import '../styles/tour.css';
 // breaking the tour. The page stays usable: the tour only dims it and moves focus to its own card.
 export interface TourStep { target: string; title: string; body: string }
 
-const GAP = 12; // px between the highlighted element and the card
-const PAD = 6; // px of breathing room around the highlighted element
+const GAP = 18; // px between the highlighted element and the card
+const PAD = 24; // px of breathing room around the highlighted element
 const CARD = 340; // card width, px
 
 type Box = { top: number; left: number; width: number; height: number };
@@ -35,7 +35,10 @@ export function Tour({ steps, onClose }: { steps: TourStep[]; onClose: (finished
     const el = step && find(step.target);
     if (!el) return;
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    el.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+    // A tall section scrolls to its top so its heading stays in view; a short one is centred.
+    const tall = el.getBoundingClientRect().height > window.innerHeight * 0.55;
+    el.style.scrollMarginTop = tall ? '96px' : '';
+    el.scrollIntoView({ block: tall ? 'start' : 'center', behavior: reduce ? 'auto' : 'smooth' });
     measure();
     const frame = window.setInterval(measure, 120); // covers smooth scrolling and late layout
     const stop = window.setTimeout(() => window.clearInterval(frame), 900);
@@ -61,20 +64,30 @@ export function Tour({ steps, onClose }: { steps: TourStep[]; onClose: (finished
 
   const last = index === shown.length - 1;
   const next = () => (last ? onClose(true) : setIndex(index + 1));
-  // The card sits below the element when there is room, otherwise above it; it never leaves the window.
+  // Where the card goes: just below a short section (pointing up at it), just above it when there's no room
+  // below, and over the top-right corner of a section too tall for either, so it always reads as attached.
   const vw = window.innerWidth, vh = window.innerHeight;
   const width = Math.min(CARD, vw - 32);
+  const CARD_H = 230; // room the card needs, px
   let style: CSSProperties = { width, left: 16, bottom: 16 };
+  let place: 'below' | 'above' | 'inside' = 'inside';
+  let arrow = 32;
   if (box) {
-    const below = box.top + box.height + GAP;
-    const fitsBelow = below + 200 < vh;
-    const left = Math.max(16, Math.min(box.left, vw - width - 16));
-    style = fitsBelow ? { width, left, top: Math.max(16, below) } : { width, left, bottom: Math.max(16, vh - box.top + GAP) };
+    const left = Math.max(16, Math.min(box.left + 24, vw - width - 16));
+    arrow = Math.max(20, Math.min(width - 28, box.left + Math.min(box.width / 2, 120) - left));
+    if (box.top + box.height + GAP + CARD_H < vh) {
+      place = 'below'; style = { width, left, top: box.top + box.height + GAP };
+    } else if (box.top - GAP - CARD_H > 0) {
+      place = 'above'; style = { width, left, bottom: vh - box.top + GAP };
+    } else {
+      place = 'inside'; style = { width, left: Math.max(16, Math.min(box.left + box.width - width - 20, vw - width - 16)), top: Math.max(16, box.top + 20) };
+    }
   }
 
   return <div className="tour" data-testid="tour">
     {box && <div className="tour-spotlight" aria-hidden="true" style={box} />}
-    <div className="tour-card" role="dialog" aria-modal="false" aria-labelledby="tour-title" aria-describedby="tour-body" style={style}>
+    <div className={`tour-card is-${place}`} role="dialog" aria-modal="false" aria-labelledby="tour-title" aria-describedby="tour-body" style={style}>
+      {place !== 'inside' && <span className="tour-arrow" aria-hidden="true" style={{ left: arrow }} />}
       <div className="tour-top">
         <p className="tour-count">Tour · {index + 1} of {shown.length}</p>
         <button type="button" className="tour-close" aria-label="Skip tour" onClick={() => onClose(false)}><X size={16} aria-hidden /></button>
