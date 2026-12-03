@@ -3,6 +3,7 @@ import { ArrowDown } from '@phosphor-icons/react';
 import { reasonTags } from '../data';
 import { bufferPayment, demo, explain, money, outcome, scenarios, signed } from '../model';
 import { WindowSeat } from './WindowSeat';
+import EditorialContextLens from './EditorialContextLens';
 import { UndertowField } from './UndertowField';
 import '../styles/editorial-v4.css';
 import '../styles/editorial-v4-refined.css';
@@ -138,23 +139,24 @@ function Growth() {
   </section>;
 }
 
-export function Homepage({ entry, lens, closing }: { entry: ReactNode; lens: ReactNode; closing: ReactNode }) {
+export function Homepage({ entry, closing }: { entry: ReactNode; closing: ReactNode }) {
   useEffect(() => {
     const id = location.hash.slice(1);
     if (['feature', 'how', 'entry', 'optical-field'].includes(id)) document.getElementById(id)?.scrollIntoView();
   }, []);
   return <div className="v4-home v4-refined v4-spatial v4-composed rp-story">
     <section className="v4-opening" aria-labelledby="v4-title">
-      <div className="v4-film"><WindowSeat source="/assets/homepage/editorial-v3/window-seat" /></div>
+      {/* The approved hero film (December 3, 2026). The earlier film: source="/assets/homepage/editorial-v3/window-seat", no other props. */}
+      <div className="v4-film"><WindowSeat source="/assets/homepage/hero/nudge-hero" width={1280} height={720} alt="Hands typing on a laptop on a small round table." /></div>
       <div className="v4-hero-copy">
         <h1 id="v4-title"><span>Understand</span> <span>your money</span> <span>while you decide.</span></h1>
         <div className="v4-invite"><p>See what’s due, what you could pay, and what you’d have left.</p>{entry}</div>
       </div>
-      <a className="v4-scroll" href="#how"><ArrowDown size={16} aria-hidden /> Explore the decision</a>
+      <a className="v4-scroll" href="#how" aria-label="Scroll to product overview"><ArrowDown size={18} aria-hidden /></a>
     </section>
     <div className="v4-passage">
       <CompareStage />
-      {lens}
+      <EditorialContextLens />
       <section className="v4-reflect undertow-chapter" id="optical-field" aria-labelledby="v4-reason">
         <UndertowField room="mineral-teal-refined" />
         <div className="v4-reflect-copy">
@@ -169,7 +171,7 @@ export function Homepage({ entry, lens, closing }: { entry: ReactNode; lens: Rea
     </div>
     <Growth />
     <section className="v4-close v4-measure" aria-labelledby="v4-close-title">
-      <div><h2 id="v4-close-title">Decide with your own numbers.</h2><p>Connect test accounts or explore the same workspace with sample data.</p></div>{closing}
+      <h2 id="v4-close-title">Decide with your own numbers.</h2>{closing}
     </section>
   </div>;
 }

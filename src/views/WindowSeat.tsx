@@ -1,6 +1,8 @@
 import { useRef, useEffect, useState } from 'react';
 import { Pause, Play } from '@phosphor-icons/react';
-export function WindowSeat({ source }: { source: string }) {
+// The homepage film: a poster (<source>.webp), then the muted looping film (<source>.mp4) while it is in view.
+// The defaults describe the earlier window-seat film, which stays in public/assets/homepage/editorial-v3/.
+export function WindowSeat({ source, width = 1600, height = 700, alt = 'Hands on a laptop beside a sunlit window.' }: { source: string; width?: number; height?: number; alt?: string }) {
   const video = useRef<HTMLVideoElement>(null);
   const userPaused = useRef(false);
   const [motion, setMotion] = useState(false);
@@ -51,8 +53,7 @@ export function WindowSeat({ source }: { source: string }) {
   };
 
   return <div className="ed-film">
-    <img src={source + '.webp'} width="1600" height="700" fetchPriority="high"
-      alt="Hands on a laptop beside a sunlit window." />
+    <img src={source + '.webp'} width={width} height={height} fetchPriority="high" alt={alt} />
     {motion && !failed && <>
       <video ref={video} aria-hidden="true" muted playsInline loop preload="none" poster={source + '.webp'}
         onPlaying={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={() => setFailed(true)}

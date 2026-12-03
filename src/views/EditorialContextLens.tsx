@@ -126,8 +126,8 @@ export default function EditorialContextLens() {
         <div><p><strong>{money(result.remaining)}</strong> of the {money(demo.statement)} statement would remain unpaid.</p>
           <small>Interest may apply under the card’s terms.</small></div>
         <button type="button" id="elens-disclose" aria-expanded={open} aria-controls="elens-evidence"
-          aria-label={(open ? 'Close' : 'See') + ' calculation for ' + signed(result.projected) + ' projected cash before payday'} onClick={toggleCalculation}>
-          {open ? 'Close calculation' : 'See calculation'}<span aria-hidden="true">{open ? '−' : '+'}</span>
+          aria-label={(open ? 'Close calculation' : 'Trace this estimate') + ' for ' + signed(result.projected) + ' projected cash before payday'} onClick={toggleCalculation}>
+          {open ? 'Close calculation' : 'Trace this estimate'}<span aria-hidden="true">{open ? '−' : '+'}</span>
         </button>
       </footer>
     </div>

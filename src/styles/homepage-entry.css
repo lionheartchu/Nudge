@@ -24,6 +24,6 @@
 .ed-play { position: absolute; bottom: 20px; right: 22px; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid #ffffff72; border-radius: 50%; background: #241f28db; color: #fff; cursor: pointer; }
 .ed-play:hover { background: #211a30; }
 .ed-play:focus-visible { outline: 3px solid white; outline-offset: 3px; }
-.v4-invite .entry-actions { display:flex; align-items:center; flex-wrap:wrap; gap:10px 18px; }
-.entry-actions .entry-link { color:var(--entry-violet-hover); background:none; border:0; text-decoration:underline; text-underline-offset:3px; font:inherit; font-size:15px; cursor:pointer; min-height:44px; }
+.v4-invite .entry-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px 24px; }
+.entry-actions .entry-link { color:var(--entry-violet-hover); background:none; border:0; padding-inline:0; text-decoration:underline; text-underline-offset:3px; font:inherit; font-size:15px; cursor:pointer; min-height:44px; }
 .entry-actions :focus-visible { outline:2px solid var(--entry-violet); outline-offset:3px; }
