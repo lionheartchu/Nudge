@@ -78,9 +78,7 @@ const shot = async (page, w, name) => {
 };
 
 async function startDemo(page) {
-  await button(page, 'Try the interactive demo').first().click();
-  await button(page, 'Continue').waitFor({ timeout: 10000 });
-  await button(page, 'Continue').click();
+  await button(page, 'Explore with sample data').first().click();
   await page.locator('.overview').waitFor();
 }
 async function simulateB(page, { reason } = {}) {
@@ -333,7 +331,7 @@ try {
   await page.keyboard.press('Escape');
 
   await button(page, 'Reset demo').click();
-  await page.getByRole('button', { name: 'Try the interactive demo' }).first().waitFor();
+  await page.getByRole('button', { name: 'Explore with sample data' }).first().waitFor();
   await startDemo(page);
   assert((await text(page)).includes('Alex’s demo accounts') && (await stored(page)).length === 1 && norm(await page.locator('.nav-count').innerText()) === '1', 'Reset: Alex’s sample demo with his one decision; no connected decisions remain');
 
