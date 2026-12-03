@@ -111,13 +111,18 @@ export function readSnapshot(snap: PlaidSnapshot, institution: string, now = new
   else if (credit.statement <= 0) problems.push(`${label(card)} has nothing to pay on its last statement.`);
   else if (credit.minimum === null || credit.minimum <= 0) problems.push(`${label(card)} has no minimum payment on its statement.`);
   else if (credit.minimum > credit.statement) problems.push(`${label(card)}’s minimum payment is larger than its statement balance.`);
-  const tooOld = !!credit?.issueDate && between(parse(credit.issueDate), today) > MAX_STATEMENT_AGE;
+  const stale = !!credit?.issueDate && between(parse(credit.issueDate), today) > MAX_STATEMENT_AGE;
+  // Plaid Sandbox can't set a credit card's statement dates for test users, custom ones included: they come back as
+  // Plaid's fixed sample dates (a May 2019 statement). In Sandbox only, those dates are set aside and the person
+  // enters the due date; the statement balance and minimum are still used. Real statements keep the rule below.
+  const sandboxDates = stale && snap.sandbox === true;
+  const tooOld = stale && !sandboxDates;
   if (tooOld) {
     problems.push(`${card ? label(card) : 'The card'}’s last statement is from ${long(parse(credit!.issueDate!))}, too old for this month’s payment.`);
   }
 
   // A statement due date that has passed, or is today (before the payment date), is stated rather than replaced.
-  const bankDueDate = credit?.dueDate ? parse(credit.dueDate) : null;
+  const bankDueDate = credit?.dueDate && !sandboxDates ? parse(credit.dueDate) : null;
   if (card && bankDueDate && bankDueDate < payment && !tooOld) {
     problems.push(bankDueDate < today
       ? `${label(card)}’s payment was due ${long(bankDueDate)}. Nudge compares a payment before an upcoming due date.`
@@ -131,7 +136,8 @@ export function readSnapshot(snap: PlaidSnapshot, institution: string, now = new
 
   const usableDue = bankDueDate && bankDueDate >= payment && between(today, bankDueDate) <= MAX_AHEAD;
   const bankDue = usableDue ? credit!.dueDate : null;
-  const dueNote = bankDueDate && bankDueDate >= payment && !usableDue ? `The statement shows ${short(bankDueDate)}, more than two months away.` : null;
+  const dueNote = sandboxDates ? `Plaid’s test card has sample statement dates from ${parse(credit!.issueDate!).getFullYear()}. Enter a due date to try the comparison.`
+    : bankDueDate && bankDueDate >= payment && !usableDue ? `The statement shows ${short(bankDueDate)}, more than two months away.` : null;
   const estimatedPayday = estimated ? isoDay(estimated) : null;
 
   const reading: PlaidReading = {
