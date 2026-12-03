@@ -36,6 +36,17 @@ export interface PlaidSource {
   // ISO days ('' for no bill), to list activity in date order. `today` is the snapshot day (absent in sessions
   // saved before it existed: the payment date is always the day after).
   dates: Record<'payment' | 'bill' | 'due' | 'payday', string> & { today?: string };
+  // Investment accounts from the same connection, shown in Accounts for the full picture. They are never cash for
+  // this payment: no calculation reads them. Absent in sessions saved before investments were added.
+  investments?: InvestmentAccount[];
+}
+
+export interface InvestmentAccount {
+  name: string; // "Plaid IRA ••4321"
+  kind: string; // "IRA", "401(k)", "Brokerage"
+  value: number; // whole dollars, rounded down
+  holdings: { name: string; ticker: string | null; value: number }[]; // largest first
+  more: number; // holdings not listed
 }
 
 // Alex's month always has his phone bill. Connected accounts may have no recurring bill before payday: the

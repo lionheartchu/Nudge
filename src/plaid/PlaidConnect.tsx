@@ -3,7 +3,7 @@ import { ArrowRight, Check } from '@phosphor-icons/react';
 import { Dialog } from '../components/Dialog';
 import { money } from '../model';
 import type { PlaidSession } from '../flow';
-import { checkDay, readSnapshot, type PlaidReading } from './adapter';
+import { checkDay, investmentKind, readSnapshot, type PlaidReading } from './adapter';
 import { prepareLink, readAccounts, type PlaidAccount } from './link';
 import '../styles/plaid.css';
 
@@ -16,10 +16,11 @@ type Step =
   | { name: 'review'; reading: PlaidReading; entering?: boolean }
   | { name: 'error'; message: string };
 
-const kind = (a: PlaidAccount) => `${a.subtype ? `${a.subtype[0].toUpperCase()}${a.subtype.slice(1)}` : a.type}${a.mask ? ` ••${a.mask}` : ''}`;
+const isInvestment = (a: PlaidAccount) => a.type === 'investment' || a.type === 'brokerage';
+const kind = (a: PlaidAccount) => `${isInvestment(a) ? investmentKind(a.subtype) : a.subtype ? `${a.subtype[0].toUpperCase()}${a.subtype.slice(1)}` : a.type}${a.mask ? ` ••${a.mask}` : ''}`;
 // Cash accounts show what's available; a card shows what's owed (Plaid's `available` is the unused credit).
 function amount(a: PlaidAccount) {
-  const value = a.type === 'credit' ? a.current : a.available ?? a.current;
+  const value = a.type === 'credit' || isInvestment(a) ? a.current : a.available ?? a.current;
   return value === null ? '—' : a.type === 'credit' ? `${money(value)} owed` : money(value);
 }
 const isoValid = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v);
@@ -135,7 +136,7 @@ export function PlaidConnect({ mock = false, replacing, onClose, onConnect, onUs
         <li><strong>user_nudge</strong>, any password: a month like the sample data, when your team has set it up.</li>
         <li><strong>user_good</strong> / <strong>pass_good</strong>: Plaid’s standard test user.</li>
       </ul>
-      <p className="cred-note">Nudge reads balances, the card statement and recent transactions once, and doesn’t keep the connection.</p>
+      <p className="cred-note">Nudge reads balances, the card statement, recent transactions and any investment holdings once, and doesn’t keep the connection. user_good includes test retirement accounts.</p>
     </details>}
     {step.name === 'intro' && step.note && <p className="sheet-note" role="status">{step.note}</p>}
     <div className="sheet-actions">

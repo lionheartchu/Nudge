@@ -44,7 +44,7 @@ await shot('intro');
 await button('Continue to Plaid').click();
 await page.locator('#plaid-mock-title').waitFor();
 const standIn = await text('[aria-labelledby="plaid-mock-title"]');
-assert(standIn.startsWith('Plaid Link runs here') && /Due before payday.*Payday before due.*Old statement.*Connection error/.test(standIn) && await page.locator('.pm-card').count() === 4, 'Stand-in: “Plaid Link runs here” with the four simulated returns');
+assert(standIn.startsWith('Plaid Link runs here') && /Due before payday.*Payday before due.*With a brokerage and a 401\(k\).*Old statement.*Connection error/.test(standIn) && await page.locator('.pm-card').count() === 5, 'Stand-in: “Plaid Link runs here” with the five simulated returns (including Investments)');
 await shot('stand-in');
 
 await button('← Back').click();
@@ -82,6 +82,19 @@ assert((await text('.dates-head')).endsWith('Same day · ordered automatically')
 await page.getByLabel('Card due date').fill('');
 assert((await order()).at(-1) === 'Card due' && (await text('.mini-tl .t-due .mtl-date')) === 'Add date', 'A date not yet entered waits on the right');
 await button('Cancel').click();
+
+// Investments (PR #5): shown beside checking and the card, never counted as cash for this payment.
+await openMock();
+await page.locator('.pm-card', { hasText: 'With a brokerage and a 401(k)' }).click();
+await page.locator('.plaid-dialog h2', { hasText: 'Accounts connected' }).waitFor({ timeout: 10000 });
+assert((await text('.acct-ledger')).includes('Robinhood Individual Brokerage ••6214 $1,312'), 'Investments: the brokerage account appears in the connected ledger');
+await page.getByLabel('Card due date').fill(day(9));
+await button('Continue').click();
+await page.locator('.overview').waitFor();
+const accounts = await text('.overview-accounts');
+assert(accounts.includes('Robinhood Individual ••6214 VTI · AAPL · Cash sweep Brokerage balance Not used for this payment $1,312') && accounts.includes('Acme 401(k) ••0918 VLXVX · FXAIX 401(k) balance Not used for this payment $2,744') && accounts.includes('only checking counts as cash before payday'), 'Investments: listed in Accounts with their largest holdings, marked “Not used for this payment”');
+assert((await text('main')).includes('$5 short'), 'Investments: the payment comparison is unchanged ($5 short on checking alone)');
+await shot('overview-investments');
 
 await openMock();
 await page.locator('.pm-card', { hasText: 'Old statement' }).click();
