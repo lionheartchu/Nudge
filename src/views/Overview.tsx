@@ -7,11 +7,25 @@ import { Quiet, T } from '../components/Tip';
 import { PhoneBill } from '../components/PhoneBill';
 import { PlaidConnect } from '../plaid/PlaidConnect';
 import { CashOutlookRibbon, type PathKind } from './CashOutlook';
+import { Tour, type TourStep } from '../components/Tour';
 import '../styles/overview.css';
 
 const WELCOME_KEY = 'nudge_overview_welcome_dismissed';
 const readWelcomed = (): string[] => { try { return (localStorage.getItem(WELCOME_KEY) ?? '').split(',').filter(Boolean); } catch { return []; } };
 const saveWelcomed = (list: string[]) => { try { localStorage.setItem(WELCOME_KEY, list.join(',')); } catch { /* storage blocked: the tip just hides */ } };
+
+// The Overview tour: shown once, the first time the Overview opens in this browser, and on request after that.
+const TOUR_KEY = 'nudge_overview_tour_done';
+const readTourDone = () => { try { return localStorage.getItem(TOUR_KEY) === '1'; } catch { return true; } };
+const saveTourDone = () => { try { localStorage.setItem(TOUR_KEY, '1'); } catch { /* storage blocked: it may show again */ } };
+const TOUR: TourStep[] = [
+  { target: 'attention', title: 'Start with what needs attention', body: 'Nudge picks the one decision that matters this month and says what could go wrong, like a card payment that could leave you short before payday.' },
+  { target: 'accounts', title: 'Your accounts, together', body: 'Checking and your card statement side by side, with where each number comes from. You can connect test accounts here too.' },
+  { target: 'terms', title: 'Dotted terms explain themselves', body: 'Click any dotted term, like “Statement amount due”, to see what it means with your own numbers.' },
+  { target: 'upcoming', title: 'What’s coming before payday', body: 'Bills, the card due date and payday in date order. Confirm or remove a predicted bill and every number updates.' },
+  { target: 'outlook', title: 'Where your cash goes', body: 'Your checking balance day by day until payday. Hover a day to inspect it; the buffer is the cash you want to keep.' },
+  { target: 'decide', title: 'Compare before you pay', body: 'Open the decision to compare paying in full with a smaller amount. Nothing is paid: Nudge only simulates it.' },
+];
 
 // "VTI · Apple Inc. · +4 more": the largest holdings, by ticker when there is one.
 function holdingsLine(inv: InvestmentAccount) {
@@ -33,6 +47,12 @@ export function Overview({ state, dispatch, plaidReady = false, plaidMock = fals
   const [welcomed, setWelcomed] = useState(readWelcomed);
   const welcome = !study().active && !welcomed.includes(journey);
   const dismissWelcome = () => { if (!welcome) return; const next = [...welcomed, journey]; setWelcomed(next); saveWelcomed(next); };
+  // The tour starts by itself on the first visit and replaces the welcome note. Never in study sessions. Automated
+  // browsers (the Playwright suites and the product recordings) start without it, so they see the page as before;
+  // ?tour=1 starts it anyway.
+  const [touring, setTouring] = useState(() => !study().active && !readTourDone()
+    && (!navigator.webdriver || new URLSearchParams(location.search).has('tour')));
+  const endTour = () => { setTouring(false); saveTourDone(); dismissWelcome(); };
   useEffect(() => {
     if (!welcome) return;
     const onTerm = (event: MouseEvent) => { if ((event.target as Element | null)?.closest?.('.tm')) dismissWelcome(); };
@@ -97,7 +117,7 @@ export function Overview({ state, dispatch, plaidReady = false, plaidMock = fals
   if (s.plaid) agenda.sort((a, b) => (days[a.key] ?? 0) - (days[b.key] ?? 0));
 
   return <section className="overview" aria-labelledby="overview-title">
-    {welcome && <div className="onboard-tip is-welcome" role="note">
+    {welcome && !touring && <div className="onboard-tip is-welcome" role="note">
       <span className="onboard-tip-text"><i className={`onboard-dot${s.plaid ? ' is-connected' : ''}`} aria-hidden="true" />
         <span>{s.plaid
           ? <><strong>{s.plaid.institution} connected.</strong> Click any dotted financial term to inspect what it means for your numbers, or hover the timeline below.</>
@@ -106,10 +126,11 @@ export function Overview({ state, dispatch, plaidReady = false, plaidMock = fals
     </div>}
     <div className="overview-heading">
       <h1 id="overview-title">Your money at a glance</h1>
-      <p className="fine">{result ? `After ${simulated(s)} payment · ${s.paymentDate}` : s.snapshot} · {s.plaid ? s.plaid.institution : <>{s.person}’s demo accounts</>}</p>
+      <p className="fine">{result ? `After ${simulated(s)} payment · ${s.paymentDate}` : s.snapshot} · {s.plaid ? s.plaid.institution : <>{s.person}’s demo accounts</>}
+        {!study().active && <> · <button type="button" className="tour-replay" onClick={() => setTouring(true)}>Take the tour</button></>}</p>
     </div>
 
-    <section className="overview-attention" aria-labelledby="attention-title">
+    <section className="overview-attention" aria-labelledby="attention-title" data-tour="attention">
       <h2 id="attention-title" className="sr-only">{result ? s.plaid ? 'Result' : 'Demo result' : full.shortfall ? 'Needs attention' : 'Decision to review'}</h2>
       <div className={`overview-insight${full.shortfall && !result ? ' is-alert' : ''}`} aria-live="polite">
         <WarningCircle className="overview-icon" aria-hidden />
@@ -122,11 +143,11 @@ export function Overview({ state, dispatch, plaidReady = false, plaidMock = fals
                 ? <>With the phone bill excluded, a full payment would leave <strong className="num">{money(full.projected)}</strong> before payday, below {buffer}.</>
                 : <>Paying your card in full would leave <strong className="num">{money(full.projected)}</strong> before payday, {full.vsGoal === 0 ? `exactly ${buffer}` : full.vsGoal > 0 ? `above ${buffer}` : `below ${buffer}`}.</>}</p>
         </div>
-        <button type="button" className="btn btn-primary" onClick={openDecision}>{result ? s.plaid ? 'View result' : 'View demo result' : 'Review decision'} <ArrowRight size={18} aria-hidden /></button>
+        <button type="button" className="btn btn-primary" onClick={openDecision} data-tour="decide">{result ? s.plaid ? 'View result' : 'View demo result' : 'Review decision'} <ArrowRight size={18} aria-hidden /></button>
       </div>
     </section>
 
-    <section className="overview-accounts" aria-labelledby="accounts-title">
+    <section className="overview-accounts" aria-labelledby="accounts-title" data-tour="accounts">
       {plaidReady || s.plaid ? <div className="accounts-head">
         <h2 id="accounts-title">Accounts</h2>
         <div className="accounts-source">
@@ -149,7 +170,7 @@ export function Overview({ state, dispatch, plaidReady = false, plaidMock = fals
           </tr>
           <tr>
             <th scope="row"><div className="overview-identity"><CreditCard className="overview-icon" aria-hidden /><div><strong>{s.cardName}</strong><span>{result ? `Original statement: ${money(s.statement)}` : note ? note.card : 'From Chase card statement'}</span></div></div></th>
-            <td className="account-context">{result ? <T id="unpaid">Statement left unpaid</T> : <T id="statement">Statement amount due</T>}<span>{result?.remaining === 0 ? `Cleared in this ${here}` : `Due ${s.dueDate}`}</span></td>
+            <td className="account-context" data-tour="terms">{result ? <T id="unpaid">Statement left unpaid</T> : <T id="statement">Statement amount due</T>}<span>{result?.remaining === 0 ? `Cleared in this ${here}` : `Due ${s.dueDate}`}</span></td>
             <td className="account-amount"><span className="num">{money(result ? result.remaining : s.statement)}</span></td>
           </tr>
           {investments.map(inv => <tr key={inv.name}>
@@ -162,7 +183,7 @@ export function Overview({ state, dispatch, plaidReady = false, plaidMock = fals
       {investments.length > 0 && <p className="fine agenda-note">Investments are shown for the full picture. Selling them takes days and can have taxes or penalties, so only checking counts as cash before payday.</p>}
     </section>
 
-    <section className="overview-upcoming" aria-labelledby="upcoming-title">
+    <section className="overview-upcoming" aria-labelledby="upcoming-title" data-tour="upcoming">
       <h2 id="upcoming-title">Upcoming activity</h2>
       <ol className="overview-agenda">
         {agenda.map(item => item.row)}
@@ -175,5 +196,6 @@ export function Overview({ state, dispatch, plaidReady = false, plaidMock = fals
     {connecting && <PlaidConnect mock={plaidMock} replacing={!!state.plaid?.decisions.length} onClose={() => setConnecting(false)}
       onConnect={session => { setConnecting(false); dispatch({ type: 'plaid-connect', session }); }}
       onUseSample={() => { setConnecting(false); if (s.plaid) dispatch({ type: 'plaid-leave' }); }} />}
+    {touring && !connecting && <Tour steps={TOUR} onClose={endTour} />}
   </section>;
 }

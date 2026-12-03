@@ -212,7 +212,7 @@ export function CashOutlookRibbon({ s, bill, primary, goalSet, hoveredDay, onHov
       : <>Paying in full leaves <strong className={`num${fullBad ? ' bad' : ''}`}>{signed(m.fullEnd)}</strong> before payday.</>;
   const fullMath = `Full payment: ${money(s.checking)} − ${money(s.statement)}${hasBill(s) && billIn ? ` − ${money(s.phoneBill)} bill` : ''} = ${signed(m.fullEnd)}`;
 
-  return <section className="cash-outlook outlook-section" aria-labelledby="outlook-title">
+  return <section className="cash-outlook outlook-section" aria-labelledby="outlook-title" data-tour="outlook">
     <div className="outlook-top">
       <h2 id="outlook-title">Cash outlook</h2>
       <p className="outlook-verdict">{verdict}</p>
