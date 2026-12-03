@@ -30,9 +30,7 @@ const openMock = async () => {
 };
 
 await page.goto(BASE, { waitUntil: 'networkidle' });
-await button('Try the interactive demo').first().click();
-await button('Continue').waitFor({ timeout: 10000 });
-await button('Continue').click();
+await button('Explore with sample data').click();
 await page.locator('.overview').waitFor();
 await page.locator('.accounts-source').waitFor();
 assert((await text('.accounts-source')) === 'Plaid mock · Local only Connect your accounts', 'Entry is labeled as the local mock');

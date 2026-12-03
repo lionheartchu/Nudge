@@ -80,7 +80,7 @@ export const initial: State = {
 };
 
 export type Action =
-  | { type: 'connect' } | { type: 'link-next' } | { type: 'continue' } | { type: 'analysis-done' }
+  | { type: 'sample-start' } | { type: 'connect' } | { type: 'link-next' } | { type: 'continue' } | { type: 'analysis-done' }
   | { type: 'show-overview' } | { type: 'show-discovery' } | { type: 'show-decisions' } | { type: 'go'; view: View }
   | { type: 'bill'; bill: Bill } | { type: 'goal'; goal: number }
   | { type: 'open-workspace' } | { type: 'close-workspace' }
@@ -132,6 +132,7 @@ const sourceReset = { ...monthReset, month: 'oct', bill: 'predicted', goal: DEFA
 export function reducer(state: State, action: Action): State {
   const afterConnect = !['welcome', 'connecting', 'connected', 'analyzing'].includes(state.stage);
   switch (action.type) {
+    case 'sample-start': return state.stage === 'welcome' && !state.link.step ? { ...state, ...sourceReset, plaid: null } : state;
     case 'connect': return { ...state, stage: 'connecting', linked: 0 };
     case 'link-next': {
       if (state.stage !== 'connecting') return state;
@@ -213,7 +214,7 @@ export function reducer(state: State, action: Action): State {
       return state.stage === 'welcome' && state.link.step === 'review' ? { ...state, stage: 'overview', link: { ...state.link, step: null } } : state;
     // Plaid Sandbox, from the Overview: the new accounts replace whatever was in view, including an earlier
     // connection and its decisions. Leaving returns to Alex's October Overview with his history.
-    case 'plaid-connect': return afterConnect ? { ...state, ...sourceReset, plaid: action.session } : state;
+    case 'plaid-connect': return (afterConnect || (state.stage === 'welcome' && !state.link.step)) ? { ...state, ...sourceReset, plaid: action.session } : state;
     case 'plaid-leave': return state.plaid ? { ...state, ...sourceReset, plaid: null } : state;
   }
 }

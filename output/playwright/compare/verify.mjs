@@ -33,9 +33,7 @@ const storage = page => page.evaluate(() => ({ local: Object.keys(localStorage),
 const option = (page, key) => page.locator(`.option[data-option="${key}"]`);
 // The demo path from the welcome to the Card decision.
 async function toDecision(page) {
-  await button(page, 'Try the interactive demo').first().click();
-  await button(page, 'Continue').waitFor({ timeout: 10000 });
-  await button(page, 'Continue').click();
+  await button(page, 'Explore with sample data').click();
   await page.locator('#overview-title').waitFor();
   await button(page, 'Review decision').click();
   await page.locator('.dash').waitFor();
@@ -167,14 +165,14 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 800
   assert(kept.local.length === 0 && kept.session.join() === 'nudge-product-session-v1', `${w}: no decision is stored before a simulation; the session keeps only its view for a refresh`);
   await button(page, 'Back').click();
   await page.locator('.workspace').getByRole('button', { name: 'Reset demo' }).click();
-  assert(await button(page, 'Try the interactive demo').first().isVisible(), `${w}: Reset demo returns to the homepage`);
+  assert(await button(page, 'Explore with sample data').first().isVisible(), `${w}: Reset demo returns to the homepage`);
   await context.close();
 }
 
 // The other entries are unchanged.
 {
   const { context, page } = await open('', { width: 1280, height: 800 });
-  assert(norm(await page.locator('main h1').innerText()) === 'Understand your money while you decide' && await button(page, 'Try the interactive demo').count() === 2, '/ opens the homepage with the demo entry (hero and closing call to action)');
+  assert(norm(await page.locator('main h1').innerText()) === 'Understand your money while you decide.' && await button(page, 'Explore with sample data').count() === 1, '/ opens the homepage with its sample entry');
   await context.close();
 }
 {

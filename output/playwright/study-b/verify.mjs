@@ -550,7 +550,7 @@ assert(tRow[tHead.indexOf('checksum_ok')] === 'false', 'Scorer: an edited record
 {
   const { context, page } = await newPage({ width: 1280, height: 800 });
   await page.goto(BASE, { waitUntil: 'networkidle' });
-  assert(norm(await page.locator('main h1').innerText()) === 'Understand your money while you decide' && await button(page, 'Try the interactive demo').count() > 0, '/ still opens the product homepage');
+  assert(norm(await page.locator('main h1').innerText()) === 'Understand your money while you decide.' && await button(page, 'Explore with sample data').count() > 0, '/ still opens the product homepage');
   await page.goto(`${BASE}link-test?p=999`, { waitUntil: 'networkidle' });
   assert(await button(page, 'Get started').count() === 1 && await page.evaluate(() => localStorage.getItem('nudge-study-b-v1') === null), 'The Study A link opens its own welcome and never touches Study B storage');
   await context.close();

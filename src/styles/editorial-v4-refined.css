@@ -1,0 +1,101 @@
+/* The refinement shares v4's layout and content. All overrides belong to this preview. */
+.v4-refined .v4-hero-copy h1 span { background: none; padding: 0; }
+.v4-refined .v4-pin { background: var(--entry-neutral); padding-top: 0; }
+.v4-refined .v4-pin::before, .v4-refined .v4-pin::after { content: none; }
+.v4-refined .v4-aperture { background: var(--entry-ivory); }
+.v4-refined .v4-stage-rail {
+  position: relative; inset: auto; min-height: 50px; margin: 0;
+  padding: 1px max(4%, 20px); border-bottom: 1px solid var(--entry-rule);
+}
+.v4-refined .v4-stage-rail .tm { color: var(--entry-violet-hover); }
+.v4-refined .v4-reflect { align-items: center; background: radial-gradient(ellipse at 83% 43%, #362c40, var(--inkroom) 63%); }
+.v4-refined .v4-art { width: min(99%, 1910px); right: -37%; top: 46%; transform: translateY(-50%) rotate(-13deg); }
+.v4-refined .v4-reflect-copy { width: min(44%, 690px); margin-block: 48px; }
+.v4-refined .v4-reflect-copy h2 { font-size: clamp(48px, 4.85vw, 78px); max-width: 14ch; }
+.v4-reflect-lede { margin-top: 20px; color: #e0dbe6; max-width: 32ch; font-size: clamp(17px, 1.32vw, 21px); line-height: 1.5; }
+.v4-saved-reason { margin: clamp(32px, 5svh, 58px) 0 0; padding-left: 15px; border-left: 1px solid #82758c; }
+.v4-saved-reason figcaption { font-size: 13px; color: #c9c0d0; }
+.v4-saved-reason blockquote { margin: 4px 0 0; font-size: 17px; font-weight: 450; color: var(--entry-ivory); }
+@media (min-width: 761px) {
+  .v4-refined .v4-opening { min-height: clamp(565px, 77svh, 875px); }
+  .v4-refined .v4-film { inset: 0 0 0 46.8%; }
+  .v4-refined .v4-film :is(img, video) { object-position: 61% center; }
+  .v4-refined .v4-hero-copy { min-height: inherit; display: flex; flex-direction: column; justify-content: center; padding-block: 26px 70px; }
+  .v4-refined .v4-hero-copy h1 { font-size: clamp(42px, 5.35vw, 92px); letter-spacing: -.052em; line-height: 1.046; }
+  .v4-refined .v4-invite { width: min(35vw, 365px); margin-top: clamp(22px, 3.2svh, 40px); }
+  .v4-refined .v4-scroll { bottom: 12px; }
+  .v4-refined .v4-month { --row-top: 24px; --row-bottom: 14px; padding-block: var(--row-top) var(--row-bottom); align-items: stretch; }
+  .v4-refined .v4-plot { position: relative; --bar-height: clamp(50px, 4.1vw, 72px); }
+  .v4-refined .v4-bar { height: var(--bar-height); }
+  /* Continue the buffer boundary through the gap, at the same dollar position as both bars. */
+  .v4-refined .v4-month:first-of-type .v4-plot::after {
+    content: ''; position: absolute; top: var(--bar-height); bottom: calc(0px - var(--row-top) - var(--row-bottom));
+    right: var(--cash-share); border-left: 1px dashed #81719d; pointer-events: none;
+  }
+}
+@media (min-width: 761px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) {
+  .v4-refined .v4-track { height: 154svh; }
+  .v4-refined .v4-aperture {
+    width: min(100%, 161svh, 1700px); transform-origin: 50% 62%;
+    transform: translateY(var(--sheet-y, 0px)) perspective(2000px) translateZ(var(--sheet-depth, 0px)) rotateX(var(--recline, 0deg));
+  }
+  .v4-refined .v4-plane { transform: none; }
+  .v4-refined .v4-reflect { margin-top: -12svh; }
+}
+@media (max-width: 760px) {
+  .v4-refined .v4-hero-copy h1 span:last-child { margin-top: .03em; }
+  .v4-refined .v4-stage-rail { padding-inline: var(--inset); }
+  .v4-refined .v4-reflect { align-items: end; min-height: 580px; }
+  .v4-refined .v4-art { width: 154%; right: -44%; top: 10%; }
+  .v4-refined .v4-reflect-copy { width: calc(100% - 2 * var(--inset)); margin: 0 var(--inset) 32px; }
+  .v4-refined .v4-reflect-copy h2 { font-size: clamp(37px, 8.7vw, 58px); }
+  .v4-reflect-lede { margin-top: 12px; }
+  .v4-saved-reason { margin-top: 24px; }
+}
+
+.v4-passage { display: contents; }
+@media (min-width: 761px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) {
+  /* A single stationary room behind both chapters. The sheet uncovers the actual
+     reflection artwork through its side margins and under its approaching edge. */
+  .v4-spatial .v4-passage {
+    position: relative; isolation: isolate; display: block; overflow: clip;
+    background:
+      linear-gradient(to bottom, var(--entry-ivory) 11%, #e9e6e6 23%, #a49ba9 37%, #574b60 48%, transparent 64%),
+      radial-gradient(ellipse at 83% 83%, #362c40, var(--inkroom) 63%);
+  }
+  .v4-spatial .v4-track { height: 174svh; z-index: 1; }
+  .v4-spatial .v4-pin { background: transparent; overflow: visible; }
+  .v4-spatial .v4-aperture {
+    transform-origin: 50% 56%;
+    transform: translateY(var(--sheet-y, 0px)) perspective(clamp(960px, 85vw, 1500px))
+               translateZ(var(--sheet-depth, 0px)) rotateX(var(--recline, 0deg));
+  }
+  .v4-spatial .v4-reflect {
+    margin-top: -27svh; isolation: auto; overflow: visible; background: transparent;
+  }
+}
+
+@media (min-width: 761px) {
+  .v4-composed .v4-aperture {
+    width: min(83%, 139svh, 1700px);
+    border: 1px solid color-mix(in srgb, var(--entry-ink) 22%, transparent);
+    border-radius: 6px; overflow: hidden;
+    box-shadow: 0 20px 56px -34px #211a2d55;
+  }
+  .v4-composed .v4-plane { aspect-ratio: 1280 / 752; }
+}
+@media (min-width: 761px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) {
+  .v4-composed .v4-track { height: 186svh; }
+  .v4-composed .v4-passage {
+    background:
+      linear-gradient(to bottom, var(--entry-ivory) 9%, #dfdcdf 28%, #a69da9 42%, #524857 54%, transparent 65%),
+      radial-gradient(ellipse at 83% 83%, #362c40, var(--inkroom) 63%);
+  }
+  .v4-composed .v4-aperture {
+    opacity: var(--sheet-opacity, 1);
+    visibility: var(--sheet-visibility, visible);
+  }
+  .v4-composed .v4-reflect { margin-top: -48svh; }
+  .v4-composed .v4-art { z-index: 2; pointer-events: none; }
+  .v4-composed .v4-reflect-copy { position: relative; z-index: 3; }
+}
