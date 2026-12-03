@@ -13,8 +13,9 @@ Status, November 23, 2026: PR #2 (`aarushi/plaid-sandbox`, new work in commit `c
   - **Overview.**
 - **Adapter** (`src/plaid/adapter.ts`, `readSnapshot`). It invents nothing:
   - The **statement and minimum** come only from the card statement. Without them, or with a statement more than two months old, the accounts can't be compared; the dialog says why and offers sample data.
-  - The **due date** comes from the statement when usable; otherwise the user enters it.
-  - The **payday** is estimated from at least two regular payroll deposits; otherwise the user enters it.
+  - The **due date** comes from the statement when usable; otherwise the user enters it. A statement due date that has passed, or is today (before the payment date), is stated, and the accounts can't be compared: the last statement's balance no longer belongs to an upcoming due date.
+  - The **payday** is estimated from at least two regular payroll deposits; otherwise the user enters it. It has to come after the payment date. Pay due today is treated as already in the balance, so it is never counted again. A deposit expected today or tomorrow moves the estimate to the next one.
+  - **Entered dates,** typed or picked, are checked in the form (`checkDay`), when the scenario is built (`build`) and when it is connected (`plaidDatesProblem` in `model.ts`, used by `flow.ts`). Each is a real date, not in the past, no later than about two months out. The due date is on or after the payment date. Payday may fall before or after the due date, or on the same day.
   - The **upcoming bill** is optional: a monthly phone-like charge whose next date falls before payday. Without one, `Scenario.phoneBill` is 0. The comparison then uses checking, the payment and the statement; the bill rows, the confirmation and the "phone bill" reason are hidden; and the Overview says no recurring bills were found before payday.
   - The payment date is tomorrow, as in the demo. Amounts are rounded to whole dollars toward caution, stated in "How this was calculated".
 - **Sources:** `Scenario.plaid` (absent for Alex) holds the bank, which checking balance it gave, where the due date and payday came from (`SourceKind`: bank, estimated, entered, calculated) and ISO dates.
@@ -38,23 +39,26 @@ To review and refine the connected-account experience without Plaid keys:
 
 ```sh
 PLAID_MOCK=1 npm run dev
+PLAID_MOCK=1 PLAID_MOCK_LATENCY=0 npm run dev   # no simulated latency
 ```
 
 - **Plaid isn't contacted:** `/api/plaid/*` answer from `server/plaid-fixtures.js`, the same fixtures the Plaid test suite uses.
-- **A labeled stand-in replaces Plaid Link.** It offers four scenarios:
-  - like the sample demo;
-  - no recurring bill or payroll;
-  - cents, with a due date on the statement;
-  - can't be compared (old statement).
+- **Simulated latency:** the mock answers the account read after `PLAID_MOCK_LATENCY` milliseconds (1800 by default, 0–10000), so the reading state can be reviewed and recorded in full. The app itself adds no waiting. It only resolves the reading state for about 280 ms once the data is in.
+- **A stand-in replaces Plaid Link:** “Plaid Link runs here”, with four simulated returns:
+  - due before payday;
+  - payday before due;
+  - an old statement (can't be compared);
+  - a connection error.
 
-  It can also simulate a Plaid error or a close without connecting.
+  The first two pre-fill their dates (`mockDates`, a mock-only field Plaid never sends). ← Back closes it without connecting.
 - **Everything after the stand-in is the product's own UI:** Accounts connected, Overview, Card decision, Compare, Review, the result and My decisions.
 - **Labeled throughout:**
-  - "Plaid mock · Local only" on the entry and "Plaid mock · Local development only" in the dialog;
-  - "First Platypus Bank (mock)" as the bank;
-  - "Mock · Local data" in the header.
+  - “Plaid mock · Local only” on the entry;
+  - the intro sentence says Plaid isn't contacted;
+  - “First Platypus Bank (mock)” as the bank;
+  - “Mock · Local data” in the header.
 - **Development only:**
-  - Only the dev server honors `PLAID_MOCK`. `npm run preview`, builds and the Vercel functions ignore it.
+  - Only the dev server honors `PLAID_MOCK` and `PLAID_MOCK_LATENCY`. `npm run preview`, builds and the Vercel functions ignore them.
   - The stand-in and the fixtures are served by the dev server and are never in the app bundle.
   - Study routes never ask about Plaid.
 - **Check:** `output/playwright/plaid/mock.mjs`.

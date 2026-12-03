@@ -4,12 +4,16 @@
 //   - The statement and minimum come only from the card statement (Liabilities). The current card balance is
 //     never used in their place; without them the accounts can't be compared.
 //   - Payday is estimated from regular payroll deposits; without them, the user enters it.
-//   - A due date comes from the statement; without one, the user enters it. Nothing else invents one.
+//   - A due date comes from the statement; without one, the user enters it. Nothing else invents one. A statement
+//     due date that has passed (or is today, before the payment date) is stated, not replaced: the accounts can't
+//     be compared, since the last statement's balance no longer belongs to an upcoming due date.
+//   - Payday comes after the payment date. Pay that arrives today is already in the balance, so neither the
+//     estimate nor an entered date counts it again.
 //   - A monthly phone-like bill due before payday is estimated and labeled. Without one, the comparison uses
 //     checking, the payment and the statement only (Scenario.phoneBill 0), and the screens say no bill was found.
 //   - The simulated payment is dated tomorrow, as in the demo.
 import { DEFAULT_GOAL } from '../data';
-import type { Scenario } from '../model';
+import { plaidDatesProblem, type Scenario } from '../model';
 import type { PlaidAccount, PlaidSnapshot, PlaidTransaction } from './link';
 
 const PAYROLL = /(payroll|direct dep|salary|paycheck|gusto|adp)/i;
@@ -53,7 +57,9 @@ export interface PlaidReading {
   accounts: PlaidAccount[];
   problems: string[]; // why these accounts can't be compared; empty when they can
   bankDue: string | null; // ISO; from the statement, when usable. Otherwise the user enters the due date
+  dueNote: string | null; // why the statement's due date isn't used, when it has one (it is more than two months out)
   estimatedPayday: string | null; // ISO; from payroll deposits. Otherwise the user enters the next payday
+  today: string; // ISO; the snapshot day
   firstDay: string; // ISO; the payment date, the earliest date a person can enter
   lastDay: string;
   build(dueIso: string, paydayIso: string): Scenario;
@@ -77,8 +83,17 @@ export function readSnapshot(snap: PlaidSnapshot, institution: string, now = new
   else if (credit.statement <= 0) problems.push(`${label(card)} has nothing to pay on its last statement.`);
   else if (credit.minimum === null || credit.minimum <= 0) problems.push(`${label(card)} has no minimum payment on its statement.`);
   else if (credit.minimum > credit.statement) problems.push(`${label(card)}’s minimum payment is larger than its statement balance.`);
-  if (credit?.issueDate && between(parse(credit.issueDate), today) > MAX_STATEMENT_AGE) {
-    problems.push(`${card ? label(card) : 'The card'}’s last statement is from ${long(parse(credit.issueDate))}, too old for this month’s payment.`);
+  const tooOld = !!credit?.issueDate && between(parse(credit.issueDate), today) > MAX_STATEMENT_AGE;
+  if (tooOld) {
+    problems.push(`${card ? label(card) : 'The card'}’s last statement is from ${long(parse(credit!.issueDate!))}, too old for this month’s payment.`);
+  }
+
+  // A statement due date that has passed, or is today (before the payment date), is stated rather than replaced.
+  const bankDueDate = credit?.dueDate ? parse(credit.dueDate) : null;
+  if (card && bankDueDate && bankDueDate < payment && !tooOld) {
+    problems.push(bankDueDate < today
+      ? `${label(card)}’s payment was due ${long(bankDueDate)}. Nudge compares a payment before an upcoming due date.`
+      : `${label(card)}’s payment is due today, before the payment date Nudge uses (${short(payment)}).`);
   }
 
   const fromChecking = snap.transactions.filter(t => !checking || t.accountId === checking.id);
@@ -86,16 +101,19 @@ export function readSnapshot(snap: PlaidSnapshot, institution: string, now = new
   const payCadence = cadence(series(deposits));
   const estimated = payCadence ? nextAfter(series(deposits).at(-1)!, payCadence, payment) : null;
 
-  const bankDueDate = credit?.dueDate ? parse(credit.dueDate) : null;
   const usableDue = bankDueDate && bankDueDate >= payment && between(today, bankDueDate) <= MAX_AHEAD;
   const bankDue = usableDue ? credit!.dueDate : null;
+  const dueNote = bankDueDate && bankDueDate >= payment && !usableDue ? `The statement shows ${short(bankDueDate)}, more than two months away.` : null;
   const estimatedPayday = estimated ? isoDay(estimated) : null;
 
-  return {
-    institution, accounts: snap.accounts, problems, bankDue, estimatedPayday,
-    firstDay: isoDay(payment), lastDay: isoDay(addDays(today, MAX_AHEAD)),
+  const reading: PlaidReading = {
+    institution, accounts: snap.accounts, problems, bankDue, dueNote, estimatedPayday,
+    today: isoDay(today), firstDay: isoDay(payment), lastDay: isoDay(addDays(today, MAX_AHEAD)),
     build(dueIso, paydayIso) {
       if (problems.length) throw new Error('These accounts can’t be compared.');
+      // The same rules as the form, so no screen can build a scenario on dates it would refuse.
+      const wrong = (dueIso === bankDue ? null : checkDay(dueIso, reading, 'due')) ?? (paydayIso === estimatedPayday ? null : checkDay(paydayIso, reading, 'payday'));
+      if (wrong) throw new Error(wrong);
       const due = parse(dueIso);
       const payday = parse(paydayIso);
       // A monthly phone-like bill whose next charge falls between the payment and payday.
@@ -104,7 +122,7 @@ export function readSnapshot(snap: PlaidSnapshot, institution: string, now = new
       const next = billCadence?.step === 'month' ? nextAfter(series(charges).at(-1)!, billCadence, today) : null;
       const bill = next && next >= payment && next < payday ? { date: next, amount: charges.at(-1)!.amount } : null;
       const raw = [balance!, credit!.statement!, credit!.minimum!, bill?.amount ?? 0];
-      return {
+      const scenario: Scenario = {
         month: 'plaid', monthName: today.toLocaleDateString('en-US', { month: 'long' }), person: 'You', snapshot: long(today),
         // Whole dollars, toward caution: less cash, a slightly higher statement, minimum and bill.
         checking: Math.floor(balance!), statement: Math.ceil(credit!.statement!), minimum: Math.ceil(credit!.minimum!),
@@ -120,18 +138,25 @@ export function readSnapshot(snap: PlaidSnapshot, institution: string, now = new
           dates: { today: isoDay(today), payment: isoDay(payment), bill: bill ? isoDay(bill.date) : '', due: dueIso, payday: paydayIso },
         },
       };
+      const order = plaidDatesProblem(scenario.plaid!.dates);
+      if (order) throw new Error(order);
+      return scenario;
     },
   };
+  return reading;
 }
 
-// A date the person enters (the due date or the next payday): from the payment date to about two months out.
-// Payday must come after the payment date, so there is time before it to plan for.
-export function checkDay(value: string, reading: Pick<PlaidReading, 'firstDay' | 'lastDay'>, what: 'due' | 'payday'): string | null {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return what === 'due' ? 'Enter the due date from the card statement.' : 'Enter your next payday.';
-  if (what === 'payday' ? value <= reading.firstDay : value < reading.firstDay) {
-    const first = short(parse(reading.firstDay));
-    return what === 'payday' ? `Choose a date after ${first}, the payment date.` : `Choose ${first} or later, the payment date.`;
-  }
+// A date the person enters (the due date or the next payday), typed or picked: a real date from the payment date to
+// about two months out. A past date is named as passed. A due date of today is before the payment date. Payday has
+// to come after the payment date, and pay due today is treated as already in the balance (never counted twice).
+// Payday may fall before or after the due date.
+export function checkDay(value: string, reading: Pick<PlaidReading, 'today' | 'firstDay' | 'lastDay'>, what: 'due' | 'payday'): string | null {
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(value) ? parse(value) : null;
+  if (!day || isoDay(day) !== value) return what === 'due' ? 'Enter the due date from the card statement.' : 'Enter your next payday.';
+  const first = short(parse(reading.firstDay));
+  if (value < reading.today) return what === 'due' ? `${short(day)} has passed. Enter the next due date.` : `${short(day)} has passed. Enter your next payday.`;
+  if (value === reading.today) return what === 'due' ? `That’s today, before the payment date. Choose ${first} or later.` : 'Pay due today is already in your balance. Enter the payday after it.';
+  if (what === 'payday' && value === reading.firstDay) return `Choose a date after ${first}, the payment date.`;
   if (value > reading.lastDay) return `Choose a date before ${short(parse(reading.lastDay))}.`;
   return null;
 }

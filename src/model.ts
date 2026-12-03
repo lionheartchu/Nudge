@@ -80,6 +80,20 @@ const billIn = (bill: Bill, s: Scenario) => bill !== 'rejected' && hasBill(s);
 // (Alex's month snapshots in data.ts, or the Plaid dates). `bill` is null when there's no bill before payday.
 export interface DayOffsets { start: string; payment: number; bill: number | null; due: number; payday: number }
 const isoDay = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return Date.UTC(y, m - 1, d) / 86_400_000; };
+
+// Connected accounts: the order a scenario's dates must keep, checked when the scenario is built and when it is
+// connected. The payment is after the snapshot day; the due date is on or after the payment; payday comes after the
+// payment (pay that arrives on the snapshot day is already in the balance, so it is never counted again); a bill
+// falls from the payment to before payday. The due date may fall before or after payday.
+const realDay = (iso: string | undefined) => !!iso && /^\d{4}-\d{2}-\d{2}$/.test(iso) && new Date(isoDay(iso) * 86_400_000).toISOString().slice(0, 10) === iso;
+export function plaidDatesProblem(d: PlaidSource['dates']): string | null {
+  if (![d.today, d.payment, d.due, d.payday].every(realDay) || (d.bill && !realDay(d.bill))) return 'A date is missing or isn’t a real date.';
+  if (d.payment <= d.today!) return 'The payment must come after the snapshot day.';
+  if (d.due < d.payment) return 'The due date has to be on or after the payment date.';
+  if (d.payday <= d.payment) return 'Payday has to come after the payment date.';
+  if (d.bill && (d.bill < d.payment || d.bill >= d.payday)) return 'A bill must fall between the payment and payday.';
+  return null;
+}
 export function dayOffsets(s: Scenario): DayOffsets {
   if (s.plaid) {
     const d = s.plaid.dates;
