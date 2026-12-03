@@ -1,3 +1,145 @@
+# Compare · Aperture Split polish pass · December 3, 2026 (branch `feat/aperture-refinement`, uncommitted, awaiting review)
+
+- **Changed** (`CompareSplit.tsx`, `compare-split.css` only):
+  - Option B's amount is set like Option A's, in a hairline frame without a fill.
+  - The slider fills in violet up to the thumb.
+  - The belt is 10px, with a refined legend.
+  - The cash insight sits directly under the belt, in ink.
+  - The rail's arithmetic has a clearer hierarchy.
+  - Green is kept for meeting the buffer.
+- **Unchanged:** the layout, the interactions, the original Compare (`?compare=classic`), and the studies (`Workspace.tsx`, `src/connect`, `src/study-b`).
+- **Checks (actual results):**
+  - `npm run build`: passed.
+  - `compare/split.mjs`: **44**. The polish adds checks for:
+    - the same type on both amounts and no fill;
+    - the slider fill ratio;
+    - the 10px belt, with the insight under 20px from its legend and in ink;
+    - the rail's size hierarchy;
+    - ink, not green, below the buffer.
+  - `plaid/verify.mjs` **67**, `learning/verify.mjs` **24**, Study A **396**.
+  - `compare/verify.mjs` (original Compare): every functional check passes. The last check fails on the known `/api/study` 404.
+- **Scenarios reviewed at 1440 × 900 and 1280 × 800:**
+  - October (B selected);
+  - bill excluded ($340);
+  - a $480 buffer out of reach;
+  - an invalid amount;
+  - Option A selected (shortfall);
+  - November (full payment keeps the buffer; B at the $40 minimum);
+  - connected accounts with no bill before payday (the mock's “Payday before due”).
+- **Evidence** (`output/playwright/compare/split/polish/`):
+  - `compare-polish-side-by-side.mp4` (7.6 s, 60 fps): the same interaction on the build before and after this pass.
+  - The `-before` and `-after` clips and frames.
+- **Hero film:** `output/hero-film-assets/compare-payment-adjust.mp4` re-recorded on the polished design. The earlier take is in `superseded/`.
+
+# Homepage hero film · December 3, 2026 (branch `feat/aperture-refinement`, uncommitted, awaiting review)
+
+- **Film:** `~/Desktop/nudge-hero-vid.mp4` (approved in the Hero previewer) → `public/assets/homepage/hero/nudge-hero.mp4`.
+  - Kept as delivered: 1280 × 720, 24 fps, 240 frames, 10.0 s, the same colour tags (BT.601 matrix, BT.709 primaries, sRGB transfer), no filters.
+  - Changed for the web: the audio track removed; H.264 High at CRF 20 (veryslow, 2 s keyframes, faststart). 4.04 MB → 2.26 MB.
+  - Against the original: VMAF 96.1 (minimum 93.8), SSIM 0.993. CRF 22 (1.70 MB, VMAF 95.1) was set aside to keep the screen detail.
+- **Poster:** `nudge-hero.webp`, the encode's first frame, 1280 × 720, quality 90, 75 KB.
+  - Against the decoded frame: a per-channel bias of −0.01, 0.28 and 0.02, and a mean difference of 1.0 of 255.
+- **Crop:**
+  - From 761px up: `52% 50%`. It was tuned from 56%; at 52% the desk shot's Nudge screen and the sofa shot's laptop are both in frame.
+  - Below 761px: `56% 50%`. The film is only slightly cropped there.
+  - The earlier film used 61% and 62% `center`.
+- **Unchanged:** the composition, copy, navigation, both entries, the control, and the autoplay rules (in view, muted, looping, inline, paused out of view, poster only under reduced motion or Save-Data). `WindowSeat` gained optional `width`, `height` and `alt`, defaulting to the earlier film's.
+- **Earlier film, recoverable:** `public/assets/homepage/editorial-v3/window-seat.mp4` and `.webp` are unchanged. Restore it with `source="/assets/homepage/editorial-v3/window-seat"` (no other props) and the 61% / 62% crop.
+- **Checks:**
+  - `npm run build`: passed.
+  - New `homepage/hero-video.mjs`: **53**, at 1440 × 900, 1280 × 800, 390 × 844 and 360 × 780. It covers:
+    - sources, poster size and description, muted, looping and inline, no decoded audio, the crop;
+    - play and pause, pausing out of view;
+    - reduced motion (poster only, film not loaded);
+    - the poster matching the first frame (colour shift under 1.1 of 255);
+    - the hero layout identical to the earlier film's, element by element;
+    - no overflow, no console errors.
+- **Evidence:**
+  - `output/playwright/homepage/hero-video/pairs/`: the earlier vs new film at four sizes. Only the film differs.
+  - `output/playwright/homepage/hero-video/homepage-hero-loop.mp4`, the review recording: 17 s, 1440 × 900, 60 fps.
+    - The film plays one full loop from its first frame and starts again at 10 s.
+    - From 10.7 s the page scrolls into Product Overview, where the sheet settles. Frames: `-opening`, `-loop-restart`, `-overview`.
+- **Not verified:** Safari and Firefox playback, and a real mobile device or network.
+
+# Compare · Aperture Split (Mature M1) · December 3, 2026 (branch `feat/aperture-refinement`, uncommitted, awaiting review)
+
+- **Checks (actual results):**
+  - `npm run build`: passed.
+  - New `compare/split.mjs`: **40**. It covers:
+    - the ledger, nothing preselected, and the defaults ($280, the slider from $35 to $485);
+    - the belt level with the slider and sized $280 of $485;
+    - the rail's arithmetic;
+    - slider by keyboard and by pointer (live belt);
+    - presets, and selection kept apart from inspection;
+    - the reserved error line (no shift) and three invalid inputs;
+    - Option A's shortfall, an excluded bill, and an unreachable buffer;
+    - Review → simulate → result, dotted terms and Escape;
+    - the FLIP both ways (none under reduced motion);
+    - `?compare=classic`, and no overflow at 1280, 390 and 360.
+  - `plaid/verify.mjs` **67** (now through the Aperture Split: no-bill $340, rounded $539, the $40 minimum).
+  - `learning/verify.mjs` **24**, `plaid/dates.mjs` **35**, `plaid/mock.mjs` **19**, `plaid/loading.mjs` **10**, `overview/outlook.mjs` **34**.
+  - Study A **396**: its product section now reads Option B through `[data-option="B"]`. Study B **1033** and **133**.
+  - `compare/verify.mjs` now opens the original Compare (`?compare=classic`). Every functional check passes. The final console check fails on the known `/api/study` 404 under `vite preview`.
+- **Evidence** (`output/playwright/compare/split/`):
+  - `pairs/`: the original vs the Aperture Split at 1440, 390 and 360, open, Option B selected and an invalid amount.
+  - Also `before/`, `after/` and the suite's screenshots.
+- **Hero film:** `output/hero-film-assets/compare-payment-adjust.mp4` (3.8 s, 1920 × 1080, 60 fps): one slider drag from $400 to $280.
+- **Not verified:** Safari and Firefox (the range input's track and thumb use WebKit and Mozilla pseudo-elements), and a screen reader.
+
+# Connection review fixes · December 3, 2026 (branch `feat/aperture-refinement`, uncommitted, awaiting review)
+
+- **Dates:**
+  - Form: `checkDay`, for typed and picked dates.
+  - Scenario model: `build()` throws on the same rules, and `plaidDatesProblem()` in `model.ts` checks the order of the dates. `flow.ts` won't enter a connection that fails it.
+  - A statement due date that has passed, or is today, is stated as the reason the accounts can't be compared.
+  - The payday estimate never counts pay due today or on the payment date.
+  - “Ordered chronologically” is removed.
+- **Reading state:**
+  - When the data arrives, it resolves over 280 ms, then Accounts connected rises in over 200 ms. There's no artificial wait before that.
+  - The local mock's account read takes `PLAID_MOCK_LATENCY` ms, 1800 by default (measured 1.80 s). It affects the dev server only.
+- **Checks (actual results):**
+  - `npm run build`: passed; the bundle has no mock code.
+  - New `plaid/dates.mjs`: **35**.
+    - Model level: past, today, payment-day and far dates; impossible dates; due dates that have passed or are today; the estimate around today; `build()` refusals; payday before, after and on the due date; the order check and the reducer.
+    - Form level, dates typed on the keyboard: inline errors on leaving a field, the timeline, the same-day note, and payday before the due date through Overview, Card decision and Compare.
+  - New `plaid/loading.mjs`: **10**.
+    - Slow (1.8 s): the preparation lasts the whole read, resolves 1 ms after the data with no flicker, and Accounts connected follows 286 ms later.
+    - Fast: rows that hadn't started come into focus gradually, and Accounts connected arrives 286 ms after the data.
+    - Reduced motion: no resolution step.
+  - `plaid/verify.mjs` **67**, `plaid/mock.mjs` **19**, `learning/verify.mjs` **24**, `overview/outlook.mjs` **34**.
+  - Study A **396**. Study B `study-b/verify.mjs` **1033** and `revision/journey.mjs` **133**.
+- **Evidence:**
+  - `output/playwright/plaid/loading/`: frames of the slow read (reading, resolving, connected).
+- **Not verified:** a real Plaid Link connection, Safari and Firefox.
+
+# Account connection and contextual learning · December 3, 2026 (branch `feat/aperture-refinement`, uncommitted, awaiting review)
+
+- **Checks (actual results):**
+  - `npm run build`: passed. `dist/` has no Plaid key name, no mock stand-in and no mock token.
+  - `learning/verify.mjs` (new): **24**. It covers which terms are dotted, the note's position, size, emphasis and calculation, dismissal, focus, Escape inside Compare, the welcome note, and 390 and 360 (inside the window, flipping above).
+  - `plaid/mock.mjs`: **19**. `plaid/verify.mjs`: **67**. `overview/outlook.mjs`: **34**.
+  - Study A `connect-flow/verify.mjs`: **396**. Study B `study-b/verify.mjs`: **1033**, and `study-b/revision/journey.mjs`: **133**. Studies keep the definition dialog.
+  - `compare/verify.mjs`: every functional check passed. Its final “no console errors” check fails on a 404 from `/api/study` when it opens Study A's `/link-test`: `vite preview` has no study endpoint. `src/connect/` is unchanged.
+- **Tests updated:**
+  - `compare` now expects the anchored note, and that Escape closes only the note.
+  - `plaid/verify` and `plaid/mock` follow the new sheet and stand-in.
+  - `outlook` checks the welcome note, and enters through “Try sample data” after the homepage integration.
+  - The other agent's uncommitted edits in these files are kept.
+- **Not run or out of date, not caused by this change:**
+  - `product/verify.mjs` stops at the homepage: `.lp-title` has been gone since the homepage integration (`b2746ef`).
+  - `verify.js` still targets the v0.2 phone Home: `/` is now the homepage.
+  - Both belong with the homepage work.
+- **Fixed during the check:**
+  - The note's title and bold figures were hidden for about 60 ms after opening. A `visibility` toggle used for measuring was inherited through a transition. The note is now placed before the first paint without it.
+  - On phones, the first term click removed the welcome note above it. Scroll anchoring then fired a scroll that closed the note at once. A scroll now closes the note only when the term actually moves.
+  - Under reduced motion, the note appears at full opacity at once.
+  - At 360 the connection sheet's two actions wrapped. On phones they now stack, primary first.
+  - The welcome dot is centred on the first line when the note wraps.
+- **Evidence** (`output/playwright/connection-learning/`):
+  - `pairs/`: before (`f7a1980` on a mock dev server) and after, at 1440, 390 and 360, for 11 screens: Overview, Overview with a definition, the intro, the Link stand-in, accounts connected, the connected Overview, can't compare, error, Card decision, a Compare definition, Review.
+  - Also `learning/screens/` and `plaid/mock/`.
+- **Not verified:** Safari, Firefox, a screen reader, and real Plaid Link (no keys here; its hosted frame is unchanged).
+
 # Aperture refinement · phase 1: Overview Cash outlook · December 2, 2026 (branch `feat/aperture-refinement`, uncommitted, awaiting review)
 
 - **Checks:**
