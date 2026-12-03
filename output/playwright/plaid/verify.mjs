@@ -39,6 +39,20 @@ const custom = fixtures.alex.snapshot;
 const noBill = fixtures.noBill.snapshot;
 const rounded = fixtures.rounded.snapshot;
 const stale = fixtures.stale.snapshot;
+// Plaid's user_good as Sandbox returns it: eight accounts (cash, card, investments, a loan) and a 2019 statement.
+const userGood = {
+  ...stale,
+  accounts: [
+    { id: 'c1', name: 'Plaid Checking', mask: '0000', type: 'depository', subtype: 'checking', available: 100, current: 110, currency: 'USD' },
+    { id: 's1', name: 'Plaid Saving', mask: '1111', type: 'depository', subtype: 'savings', available: 200, current: 210, currency: 'USD' },
+    { id: 'cd', name: 'Plaid CD', mask: '2222', type: 'depository', subtype: 'cd', available: null, current: 1000, currency: 'USD' },
+    { id: 'cc', name: 'Plaid Credit Card', mask: '3333', type: 'credit', subtype: 'credit card', available: null, current: 410, currency: 'USD' },
+    { id: 'mm', name: 'Plaid Money Market', mask: '4444', type: 'depository', subtype: 'money market', available: 43200, current: 43200, currency: 'USD' },
+    { id: 'ira', name: 'Plaid IRA', mask: '5555', type: 'investment', subtype: 'ira', available: null, current: 320.76, currency: 'USD' },
+    { id: 'k', name: 'Plaid 401k', mask: '6666', type: 'investment', subtype: '401k', available: null, current: 23631.98, currency: 'USD' },
+    { id: 'sl', name: 'Plaid Student Loan', mask: '7777', type: 'loan', subtype: 'student', available: null, current: 65262, currency: 'USD' },
+  ],
+};
 
 // A labeled stand-in for Plaid Link: it shows for a moment, then reports success (or exit).
 const FAKE_LINK = `window.Plaid = { create(cfg) { return {
@@ -344,6 +358,17 @@ try {
   await shot(page, 1440, 'plaid-cannot-compare');
   await button(page, 'Use sample data').click();
   assert(await page.locator('dialog[open]').count() === 0 && (await text(page)).includes('Alex’s demo accounts'), 'Use sample data: back on Alex’s Overview');
+
+  // Many accounts (like Plaid's user_good: eight, with a 2019 statement): the sheet scrolls, so the reason and both
+  // actions stay reachable.
+  await page.setViewportSize({ width: 1440, height: 640 }); // a shorter window, as with a browser banner or a laptop screen
+  await connect(page, state, userGood);
+  const sheet = await page.locator('dialog.plaid-dialog').evaluate(d => ({ scrolls: d.scrollHeight > d.clientHeight, y: getComputedStyle(d).overflowY }));
+  await page.locator('.plaid-dialog .problem-list').scrollIntoViewIfNeeded();
+  assert(sheet.scrolls && sheet.y === 'auto' && await page.locator('.plaid-dialog .problem-list').isVisible(), 'Eight accounts: the sheet scrolls to the reason they can’t be compared');
+  await button(page, 'Use sample data').click();
+  assert(await page.locator('dialog[open]').count() === 0 && (await text(page)).includes('Alex’s demo accounts'), 'Eight accounts: Use sample data is reachable and works');
+  await page.setViewportSize({ width: 1440, height: 900 });
 
   await connect(page, state, { ...custom, credit: [] });
   assert((await text(page, '.plaid-dialog')).includes('has no statement balance. Nudge doesn’t use the current card balance instead.'), 'No statement balance: the current card balance is not substituted');

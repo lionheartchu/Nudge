@@ -3,7 +3,7 @@
 .dialog.plaid-dialog {
   --color-primary: var(--entry-violet);
   --color-primary-dark: var(--entry-violet-hover);
-  position: fixed; width: min(540px, calc(100% - 32px)); padding: 0; gap: 0; overflow: hidden;
+  position: fixed; width: min(540px, calc(100% - 32px)); padding: 0; gap: 0; overflow: hidden auto; /* scrolls when many accounts outgrow the window (the base .dialog's max-height) */
   border: 1px solid var(--entry-rule); border-radius: var(--radius-workspace); background: var(--entry-panel);
   box-shadow: 0 22px 54px rgb(12 11 45 / 14%), var(--shadow-soft);
   color: var(--entry-ink); font-family: 'Instrument Sans', var(--font-family);
