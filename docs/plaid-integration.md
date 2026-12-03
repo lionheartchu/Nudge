@@ -2,6 +2,8 @@
 
 Status, November 23, 2026: PR #2 (`aarushi/plaid-sandbox`, new work in commit `c6d2189`) is built on the November 9 `feat/authorization-study` branch. It conflicts with 9 files on `develop` and should not be merged as is. Port it onto `develop` in a fresh branch instead.
 
+**Credit:** the Plaid Sandbox integration was first built by Aarushi Singh ([@aarushsii](https://github.com/aarushsii)) in PR #2 (`aarushi/plaid-sandbox`): the Plaid API calls and the `PRODUCT_NOT_READY` retry, the Plaid Link loader, the heuristics that read the statement, minimum, recurring bill and payday from the snapshot, and the `user_nudge` custom user in `docs/plaid-custom-user-alex.json` (restored from PR #2, unchanged). PR #3 ported that work onto `develop`, and Aarushi verified the live Sandbox connection before merging it.
+
 **Implemented, November 29, 2026,** on `feat/plaid-sandbox` (pull request into `develop`). What was built and where it differs from the plan below:
 
 - **Entry:** **Connect your accounts**, marked "Plaid Sandbox", beside the Overview's Accounts heading (not on the homepage). The app asks `GET /api/plaid/status` once the product views open, never on the homepage or a study route. With connected accounts the same place offers **Use sample data** and **Connect other accounts**.
