@@ -38,6 +38,23 @@ export function plaidFixtures(now = new Date()) {
         { accountId: 'chk', date: day(-56), name: 'T-MOBILE', amount: 70.1 },
       ],
     } },
+    // Alex's month plus a brokerage account and a 401(k), like Plaid Investments returns them. The 401(k) has no
+    // balance from the bank, so its value is the sum of its holdings. Neither changes the payment comparison.
+    invest: { label: 'With a brokerage and a 401(k)', snapshot: {
+      ...alex,
+      accounts: [...alex.accounts,
+        { id: 'brk', name: 'Robinhood Individual', mask: '6214', type: 'investment', subtype: 'brokerage', available: null, current: 1312.48, currency: 'USD' },
+        { id: 'ret', name: 'Acme 401(k)', mask: '0918', type: 'investment', subtype: '401k', available: null, current: null, currency: 'USD' },
+      ],
+      holdings: [
+        { accountId: 'brk', name: 'Vanguard Total Stock Market ETF', ticker: 'VTI', kind: 'etf', quantity: 3, value: 842.1 },
+        { accountId: 'brk', name: 'Apple Inc.', ticker: 'AAPL', kind: 'equity', quantity: 1.5, value: 352.38 },
+        { accountId: 'brk', name: 'Cash sweep', ticker: null, kind: 'cash', quantity: 118, value: 118 },
+        { accountId: 'brk', name: 'Ford Motor Co.', ticker: 'F', kind: 'equity', quantity: 0, value: 0 },
+        { accountId: 'ret', name: 'Vanguard Target Retirement 2065', ticker: 'VLXVX', kind: 'mutual fund', quantity: 62.4, value: 2104.55 },
+        { accountId: 'ret', name: 'Fidelity 500 Index Fund', ticker: 'FXAIX', kind: 'mutual fund', quantity: 3.1, value: 640.2 },
+      ],
+    } },
     // Like Plaid's user_good: a card statement from years ago, so the accounts can't be compared.
     stale: { label: 'Can’t be compared (old statement)', snapshot: {
       accounts: [

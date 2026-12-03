@@ -32,6 +32,13 @@ Status, November 23, 2026: PR #2 (`aarushi/plaid-sandbox`, new work in commit `c
   - `vercel.json` gives `exchange` 30 seconds, because Plaid retries while it prepares transactions.
 - **Tests:** `output/playwright/plaid/server.mjs` (Plaid mocked) and `output/playwright/plaid/verify.mjs` (Link and `/api/plaid/*` stubbed). No live Plaid calls in tests.
 
+### Investments (brokerage and retirement accounts)
+
+- **Optional product:** the link token asks for `investments` under `optional_products`, so a bank or test user without investment accounts still links.
+- **Read once:** exchange calls `/investments/holdings/get` with the other reads and returns `holdings` (account, name, ticker, type, quantity, value). Without investment accounts it returns an empty list.
+- **Display only:** `readInvestments` in `src/plaid/adapter.ts` puts each investment account in the Overview's Accounts table. It shows the bank's balance, or the sum of the holdings when the bank gives no balance, plus the three largest holdings. No calculation reads investments: only checking counts as cash before payday, and the Overview says why.
+- **Try it:** `user_good` / `pass_good` at First Platypus Bank includes test IRA and 401(k) accounts. `user_nudge` has none until investment accounts are added to the custom user. In mock mode, choose "With a brokerage and a 401(k)".
+
 ### Local mock mode (no credentials)
 
 To review and refine the connected-account experience without Plaid keys:
@@ -41,10 +48,11 @@ PLAID_MOCK=1 npm run dev
 ```
 
 - **Plaid isn't contacted:** `/api/plaid/*` answer from `server/plaid-fixtures.js`, the same fixtures the Plaid test suite uses.
-- **A labeled stand-in replaces Plaid Link.** It offers four scenarios:
+- **A labeled stand-in replaces Plaid Link.** It offers five scenarios:
   - like the sample demo;
   - no recurring bill or payroll;
   - cents, with a due date on the statement;
+  - with a brokerage and a 401(k) (Investments);
   - can't be compared (old statement).
 
   It can also simulate a Plaid error or a close without connecting.

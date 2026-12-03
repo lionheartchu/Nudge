@@ -4,6 +4,9 @@
 // Sandbox only: the base URL is fixed, and PLAID_ENV must be unset or "sandbox". PLAID_CLIENT_ID and PLAID_SECRET
 // are read here on the server and never reach the browser. The access token lives only inside one exchange
 // request: the snapshot is read, the Item is removed, and nothing is stored.
+//
+// Investments is an optional product: an institution or test user without investment accounts still links, and
+// the snapshot then has no holdings.
 const BASE = 'https://sandbox.plaid.com';
 const DAY = 86_400_000;
 
@@ -38,7 +41,7 @@ async function ready(read, attempts = 10) {
 
 export async function createLinkToken(env = process.env) {
   const data = await call('/link/token/create', {
-    client_name: 'Nudge', language: 'en', country_codes: ['US'], products: ['transactions', 'liabilities'],
+    client_name: 'Nudge', language: 'en', country_codes: ['US'], products: ['transactions', 'liabilities'], optional_products: ['investments'],
     // A throwaway id per link: Nudge has no user accounts.
     user: { client_user_id: `nudge-sandbox-${Math.random().toString(36).slice(2, 10)}` },
   }, env);
@@ -47,8 +50,8 @@ export async function createLinkToken(env = process.env) {
 
 const isoDay = date => date.toISOString().slice(0, 10);
 
-// The normalized snapshot the browser receives: account summaries, card statements (Liabilities) and 180 days
-// of transactions. Plaid's sign convention is kept: a positive amount is money out, negative is money in.
+// The normalized snapshot the browser receives: account summaries, card statements (Liabilities), 180 days of
+// transactions and investment holdings. Plaid's sign convention is kept: a positive amount is money out, negative is money in.
 export async function exchangeAndSnapshot(publicToken, env = process.env) {
   const { access_token: token } = await call('/item/public_token/exchange', { public_token: publicToken }, env);
   try {
@@ -68,6 +71,22 @@ export async function exchangeAndSnapshot(publicToken, env = process.env) {
     const { transactions } = await ready(() => call('/transactions/get', {
       access_token: token, start_date: isoDay(new Date(end.getTime() - 180 * DAY)), end_date: isoDay(end), options: { count: 250 },
     }, env));
+    // Investment holdings (brokerage, IRA, 401(k)): shown beside checking and the card, never used in the payment
+    // comparison. No investment accounts, or a product the Item doesn't have, means no holdings.
+    let holdings = [];
+    try {
+      const data = await ready(() => call('/investments/holdings/get', { access_token: token }, env));
+      const securities = new Map((data.securities ?? []).map(s => [s.security_id, s]));
+      holdings = (data.holdings ?? []).map(h => {
+        const s = securities.get(h.security_id) ?? {};
+        return {
+          accountId: h.account_id, name: s.name || s.ticker_symbol || 'Unnamed holding', ticker: s.ticker_symbol ?? null,
+          kind: s.type ?? null, quantity: h.quantity ?? null, value: h.institution_value ?? null,
+        };
+      });
+    } catch (error) {
+      if (!(error instanceof PlaidError)) throw error;
+    }
     return {
       accounts: accounts.map(a => ({
         id: a.account_id, name: a.name, mask: a.mask ?? null, type: a.type, subtype: a.subtype ?? null,
@@ -75,6 +94,7 @@ export async function exchangeAndSnapshot(publicToken, env = process.env) {
       })),
       credit,
       transactions: transactions.map(t => ({ accountId: t.account_id, date: t.date, name: t.merchant_name || t.name, amount: t.amount })),
+      holdings,
     };
   } finally {
     // Nothing is kept: invalidate the access token as soon as the snapshot is read.

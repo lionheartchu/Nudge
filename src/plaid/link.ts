@@ -7,7 +7,10 @@ export interface PlaidAccount {
 export interface PlaidCredit { accountId: string | null; statement: number | null; minimum: number | null; dueDate: string | null; issueDate: string | null }
 // Plaid's sign convention: a positive amount is money out, negative is money in.
 export interface PlaidTransaction { accountId: string; date: string; name: string; amount: number }
-export interface PlaidSnapshot { accounts: PlaidAccount[]; credit: PlaidCredit[]; transactions: PlaidTransaction[] }
+// One position in an investment account (Plaid Investments). `value` is the institution's market value.
+export interface PlaidHolding { accountId: string; name: string; ticker: string | null; kind: string | null; quantity: number | null; value: number | null }
+// `holdings` is absent from older snapshots and empty without investment accounts.
+export interface PlaidSnapshot { accounts: PlaidAccount[]; credit: PlaidCredit[]; transactions: PlaidTransaction[]; holdings?: PlaidHolding[] }
 
 export type LinkResult =
   | { status: 'linked'; publicToken: string; institution: string }

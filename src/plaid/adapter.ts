@@ -9,8 +9,8 @@
 //     checking, the payment and the statement only (Scenario.phoneBill 0), and the screens say no bill was found.
 //   - The simulated payment is dated tomorrow, as in the demo.
 import { DEFAULT_GOAL } from '../data';
-import type { Scenario } from '../model';
-import type { PlaidAccount, PlaidSnapshot, PlaidTransaction } from './link';
+import type { InvestmentAccount, Scenario } from '../model';
+import type { PlaidAccount, PlaidHolding, PlaidSnapshot, PlaidTransaction } from './link';
 
 const PAYROLL = /(payroll|direct dep|salary|paycheck|gusto|adp)/i;
 const PHONE = /(wireless|mobile|phone|verizon|t-mobile|at&t|mint mobile|visible|cricket)/i;
@@ -48,6 +48,33 @@ function nextAfter(last: Date, c: Cadence, after: Date) {
 const series = (list: PlaidTransaction[]) => list.map(t => parse(t.date)).sort((a, b) => a.getTime() - b.getTime());
 const label = (a: PlaidAccount) => (a.mask ? `${a.name} ••${a.mask}` : a.name);
 
+// Plaid investment subtypes → the names people use. Anything else gets its first letter capitalized.
+const INVESTMENT_KINDS: Record<string, string> = {
+  ira: 'IRA', roth: 'Roth IRA', '401k': '401(k)', 'roth 401k': 'Roth 401(k)', '403b': '403(b)', '457b': '457(b)',
+  '529': '529 plan', hsa: 'HSA', brokerage: 'Brokerage', 'non-taxable brokerage account': 'Brokerage', sep: 'SEP IRA',
+  'simple ira': 'SIMPLE IRA', pension: 'Pension', 'mutual fund': 'Mutual fund', stock_plan: 'Stock plan',
+};
+export const investmentKind = (subtype: string | null) =>
+  subtype ? INVESTMENT_KINDS[subtype.toLowerCase()] ?? `${subtype[0].toUpperCase()}${subtype.slice(1)}` : 'Investments';
+const isInvestment = (a: PlaidAccount) => a.type === 'investment' || a.type === 'brokerage';
+const SHOWN_HOLDINGS = 3;
+
+// Investment accounts for the Accounts list: the bank's balance, or the sum of the holdings when it gives none.
+// Display only; nothing here feeds the payment comparison.
+export function readInvestments(accounts: PlaidAccount[], holdings: PlaidHolding[] = []): InvestmentAccount[] {
+  return accounts.filter(isInvestment).flatMap(a => {
+    const own = holdings.filter(h => h.accountId === a.id && h.value !== null && h.value > 0)
+      .sort((x, y) => y.value! - x.value!);
+    const total = a.current ?? (own.length ? own.reduce((sum, h) => sum + h.value!, 0) : null);
+    if (total === null) return [];
+    return [{
+      name: label(a), kind: investmentKind(a.subtype), value: Math.floor(total),
+      holdings: own.slice(0, SHOWN_HOLDINGS).map(h => ({ name: h.name, ticker: h.ticker, value: Math.floor(h.value!) })),
+      more: Math.max(0, own.length - SHOWN_HOLDINGS),
+    }];
+  });
+}
+
 export interface PlaidReading {
   institution: string;
   accounts: PlaidAccount[];
@@ -64,6 +91,7 @@ export function readSnapshot(snap: PlaidSnapshot, institution: string, now = new
   const payment = addDays(today, 1);
   const problems: string[] = [];
 
+  const investments = readInvestments(snap.accounts, snap.holdings);
   const checking = snap.accounts.find(a => a.type === 'depository' && a.subtype === 'checking');
   const balance = checking ? checking.available ?? checking.current : null;
   if (!checking) problems.push('No checking account was connected.');
@@ -118,6 +146,7 @@ export function readSnapshot(snap: PlaidSnapshot, institution: string, now = new
           payday: paydayIso === estimatedPayday ? 'estimated' : 'entered',
           rounded: raw.some(n => !Number.isInteger(n)),
           dates: { payment: isoDay(payment), bill: bill ? isoDay(bill.date) : '', due: dueIso, payday: paydayIso },
+          ...(investments.length ? { investments } : {}),
         },
       };
     },

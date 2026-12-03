@@ -3,7 +3,7 @@ import { ArrowRight } from '@phosphor-icons/react';
 import { Dialog } from '../components/Dialog';
 import { money } from '../model';
 import type { PlaidSession } from '../flow';
-import { checkDay, readSnapshot, type PlaidReading } from './adapter';
+import { checkDay, investmentKind, readSnapshot, type PlaidReading } from './adapter';
 import { prepareLink, readAccounts, type PlaidAccount } from './link';
 import '../styles/plaid.css';
 
@@ -15,10 +15,11 @@ type Step =
   | { name: 'review'; reading: PlaidReading }
   | { name: 'error'; message: string };
 
-const kind = (a: PlaidAccount) => `${a.subtype ? `${a.subtype[0].toUpperCase()}${a.subtype.slice(1)}` : a.type}${a.mask ? ` ••${a.mask}` : ''}`;
+const isInvestment = (a: PlaidAccount) => a.type === 'investment' || a.type === 'brokerage';
+const kind = (a: PlaidAccount) => `${isInvestment(a) ? investmentKind(a.subtype) : a.subtype ? `${a.subtype[0].toUpperCase()}${a.subtype.slice(1)}` : a.type}${a.mask ? ` ••${a.mask}` : ''}`;
 // Cash accounts show what's available; a card shows what's owed (Plaid's `available` is the unused credit).
 function amount(a: PlaidAccount) {
-  const value = a.type === 'credit' ? a.current : a.available ?? a.current;
+  const value = a.type === 'credit' || isInvestment(a) ? a.current : a.available ?? a.current;
   return value === null ? '—' : a.type === 'credit' ? `${money(value)} owed` : money(value);
 }
 
@@ -81,14 +82,14 @@ export function PlaidConnect({ mock = false, replacing, onClose, onConnect, onUs
 
   if (step.name === 'intro' || step.name === 'opening') return <Dialog className="dialog plaid-dialog" labelledBy={title} onClose={onClose}>
     {head('Connect your accounts', mock ? undefined : 'Plaid Sandbox · Test accounts only')}
-    <p>Connect a checking account and a credit card to see your card payment options with their balances and dates. {mock ? 'Plaid isn’t contacted: you’ll choose mock test accounts next.' : 'Use a Plaid test sign-in, not a real bank login.'}</p>
+    <p>Connect a checking account and a credit card to see your card payment options with their balances and dates. Investment accounts, if you have them, appear beside them. {mock ? 'Plaid isn’t contacted: you’ll choose mock test accounts next.' : 'Use a Plaid test sign-in, not a real bank login.'}</p>
     {!mock && <details className="disclosure plaid-details">
       <summary>Test sign-in details</summary>
       <ul>
         <li><strong>user_nudge</strong>, any password: a month like the sample data, when your team has set it up.</li>
         <li><strong>user_good</strong> / <strong>pass_good</strong>: Plaid’s standard test user.</li>
       </ul>
-      <p>Nudge reads balances, the card statement and recent transactions once, and doesn’t keep the connection.</p>
+      <p>Nudge reads balances, the card statement, recent transactions and any investment holdings once, and doesn’t keep the connection. user_good includes test retirement accounts.</p>
     </details>}
     {step.name === 'intro' && step.note && <p className="plaid-note" role="status">{step.note}</p>}
     <div className="dialog-actions">

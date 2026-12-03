@@ -1,11 +1,17 @@
 import { useState, type ReactNode } from 'react';
-import { ArrowDownLeft, ArrowRight, Bank, CalendarBlank, CreditCard, WarningCircle } from '@phosphor-icons/react';
-import { bufferName, explain, hasBill, insight, money, outcome, signed, simulated, sourceNote } from '../model';
+import { ArrowDownLeft, ArrowRight, Bank, CalendarBlank, ChartLineUp, CreditCard, WarningCircle } from '@phosphor-icons/react';
+import { bufferName, explain, hasBill, insight, money, outcome, signed, simulated, sourceNote, type InvestmentAccount } from '../model';
 import { paymentFor, scenarioOf, type Action, type State } from '../flow';
 import { T } from '../components/Tip';
 import { PhoneBill } from '../components/PhoneBill';
 import { PlaidConnect } from '../plaid/PlaidConnect';
 import '../styles/overview.css';
+
+// "VTI · Apple Inc. · +4 more": the largest holdings, by ticker when there is one.
+function holdingsLine(inv: InvestmentAccount) {
+  if (!inv.holdings.length) return 'Balance from the bank · no holdings listed';
+  return [...inv.holdings.map(h => h.ticker ?? h.name), ...(inv.more ? [`+${inv.more} more`] : [])].join(' · ');
+}
 
 // Overview: the one situation that matters this month comes first, then the accounts, the dated activity it
 // depends on and the cash outlook. Every figure is the month in view (October, or November after the check-in), or
@@ -20,6 +26,7 @@ export function Overview({ state, dispatch, plaidReady = false, plaidMock = fals
   const outlook = result ?? (draft === null ? full : outcome(draft, bill, s));
   const outlookTitle = result ? `After your ${simulated(s)} payment` : draft !== null ? 'With your draft payment' : 'If you pay in full';
   const note = s.plaid ? sourceNote(s.plaid) : null;
+  const investments = s.plaid?.investments ?? [];
   const here = s.plaid ? 'simulation' : 'demo';
   const buffer = bufferName(s, state.goalSet);
   // A shared dollar scale keeps the zero and buffer markers aligned across rows.
@@ -121,8 +128,14 @@ export function Overview({ state, dispatch, plaidReady = false, plaidMock = fals
             <td className="account-context">{result ? <T id="unpaid">Statement left unpaid</T> : <T id="statement">Statement amount due</T>}<span>{result?.remaining === 0 ? `Cleared in this ${here}` : `Due ${s.dueDate}`}</span></td>
             <td className="account-amount"><span className="num">{money(result ? result.remaining : s.statement)}</span></td>
           </tr>
+          {investments.map(inv => <tr key={inv.name}>
+            <th scope="row"><div className="overview-identity"><ChartLineUp className="overview-icon" aria-hidden /><div><strong>{inv.name}</strong><span>{holdingsLine(inv)}</span></div></div></th>
+            <td className="account-context">{inv.kind} balance<span>Not used for this payment</span></td>
+            <td className="account-amount"><span className="num">{money(inv.value)}</span></td>
+          </tr>)}
         </tbody>
       </table>
+      {investments.length > 0 && <p className="fine agenda-note">Investments are shown for the full picture. Selling them takes days and can have taxes or penalties, so only checking counts as cash before payday.</p>}
     </section>
 
     <section className="overview-upcoming" aria-labelledby="upcoming-title">
