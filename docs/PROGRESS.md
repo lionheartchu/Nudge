@@ -1,5 +1,24 @@
 # Nudge progress and handoff
 
+## Plaid Sandbox integration · November 29, 2026 (branch `feat/plaid-sandbox`, pull request into `develop`)
+
+- **What it adds:** **Connect your accounts** (Plaid Sandbox, test accounts only) beside the Overview's Accounts heading. It shows only when the server has Sandbox keys, and never in a study.
+  - The path: Plaid Link → Accounts connected (balances, and only the dates the comparison needs) → the same Overview, Card decision, Compare, Review, result and My decisions.
+  - Ported from PR #2 per `docs/plaid-integration.md`; the branch was not merged.
+- **Productization pass:**
+  - Plain product language, with test sign-in details on demand.
+  - No provenance audit before the product.
+  - Short source notes in four kinds: bank, estimated, entered, calculated.
+  - Sandbox identified once, in the header.
+  - "Checking after payment" for simulated balances, in Alex's demo too.
+  - Accounts without a recurring bill can be compared; payday can be entered when payroll can't be read.
+- **Unchanged:** the homepage and its CTA; Alex's demo, its dates and figures; `src/data.ts` and the calculations; Study A and Study B (their in-repo journeys show the corrected "Checking after payment" label).
+- **Data rules:** the statement and minimum come only from the card statement. Nothing is invented: a missing due date or payday is entered by the user, and a missing statement means the accounts can't be compared.
+- **Isolation:** connected decisions live inside the connection (session storage only) and end with Use sample data, a new connection or Reset. "Try next month" is hidden for connected accounts.
+- **Open:**
+  - Sandbox keys and the `user_nudge` custom user, for a live check.
+  - A Vercel project for the Preview (not deployed; no existing project touched).
+
 ## Shared development baseline · November 23, 2026 (branch `develop`)
 
 - **What `develop` holds:**

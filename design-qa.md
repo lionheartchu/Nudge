@@ -1,3 +1,20 @@
+# Plaid Sandbox integration · November 29, 2026 (branch `feat/plaid-sandbox`, not deployed)
+
+- **Productization pass, focused checks:**
+  - `npm run build`: passed; no `PLAID_` value, key or token in `dist/`.
+  - `plaid/verify.mjs` (Plaid stubbed): **65**. `plaid/server.mjs` (Plaid mocked): **16**.
+  - Shared copy changed, so these ran too: `product/verify.mjs` **220**, `compare/verify.mjs` **88**, `connect-flow/verify.mjs` **401**.
+  - Study B suites not rerun this pass: its code and the October figures it reads are unchanged. The bill-less wording applies only when `phoneBill` is 0, which never happens for Alex.
+- **Alex's demo** (`product/capture.mjs`, 1440 and 1280, compared with `develop`):
+  - The only changes are the intended "Checking after payment" label, on Review completed, the result, Overview after payment and the November result.
+  - Pairs: `output/playwright/plaid/alex-label-pairs/`. Also a 7–25 px border anti-aliasing diff on Compare's invalid-amount screen, seen before.
+- **Earlier pass:** the same suites plus `study-b/revision/journey.mjs` **132**, `study-b/central.mjs` **46** and `connect-flow/central.mjs` **52** passed.
+- **Evidence** (`output/playwright/plaid/`):
+  - `screens/`: entry, intro, Link stand-in, accounts connected, Overview, Card decision, Compare, Review, Review completed, result, My decisions, the no-bill/no-payroll case, the "can't be compared" case. At 1440 and 1280.
+  - `video/plaid-journey.mp4`.
+  - `reference-pr2/`: PR #2's original screens.
+- **Not verified:** a live Plaid Sandbox connection (no keys here), a Vercel Preview, Safari, Firefox and a screen reader. The screenshots and recording use a labeled stand-in for Plaid Link.
+
 # Homepage redesign · November 22, 2026 (uncommitted, not deployed)
 
 - **Results:**

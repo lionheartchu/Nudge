@@ -14,6 +14,8 @@ export function PhoneBill({ bill, onChange, presentation = 'inline', scenario: d
     requestAnimationFrame(() => change.current?.focus({ preventScroll: true }));
   };
   const expanded = bill === 'predicted' || editing;
+  // Connected accounts may have no recurring bill before payday (Scenario.phoneBill 0): nothing to confirm.
+  if (demo.phoneBill <= 0) return null;
   const controls = expanded ? <div className="bill-answers" aria-labelledby={id}>
     <button ref={yes} type="button" className="btn btn-secondary btn-small" onClick={() => answer('confirmed')}>Yes, include it</button>
     <button type="button" className="btn btn-quiet btn-small" onClick={() => answer('rejected')}>Not this month</button>

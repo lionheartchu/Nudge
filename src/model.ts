@@ -3,7 +3,7 @@
 import { DEFAULT_GOAL, dates, months, type MonthId } from './data';
 
 export interface Scenario {
-  month: MonthId;
+  month: MonthId | 'plaid';
   monthName: string;
   person: string;
   snapshot: string;
@@ -18,8 +18,36 @@ export interface Scenario {
   goal: number; // the cash buffer to keep until payday: an example ($200) until the user sets or confirms it
   checkingName: string;
   cardName: string;
+  // Only for Plaid Sandbox test accounts (src/plaid/adapter.ts): where each figure came from. Alex's scenarios
+  // never have it, so the demo and both studies read exactly the same object as before.
+  plaid?: PlaidSource;
 }
 
+// Where a figure comes from, shown as a short source note: the bank (or its card statement), an estimate from
+// past transactions, something the user entered, or Nudge's arithmetic.
+export type SourceKind = 'bank' | 'estimated' | 'entered' | 'calculated';
+
+export interface PlaidSource {
+  institution: string;
+  balance: 'Available balance' | 'Current balance'; // which checking balance the bank gave
+  due: SourceKind; // 'bank' (the card statement) or 'entered'
+  payday: SourceKind; // 'estimated' (payroll deposits) or 'entered'
+  rounded: boolean; // cents rounded to whole dollars, toward caution
+  dates: Record<'payment' | 'bill' | 'due' | 'payday', string>; // ISO days ('' for no bill), to list activity in date order
+}
+
+// Alex's month always has his phone bill. Connected accounts may have no recurring bill before payday: the
+// comparison then uses checking, the payment and the statement only, and says so.
+export const hasBill = (s: Scenario) => s.phoneBill > 0;
+// The short source note for each figure of connected accounts.
+export const sourceNote = (p: PlaidSource) => ({
+  checking: `From ${p.institution}`,
+  card: 'From the card statement',
+  due: p.due === 'entered' ? 'Entered by you' : 'From the card statement',
+  payday: p.payday === 'entered' ? 'Entered by you' : 'Estimated from payroll deposits',
+});
+// Alex's sample data is a demo; connected test accounts get neutral wording for the simulated payment.
+export const simulated = (s: Scenario) => (s.plaid ? 'simulated' : 'demo');
 function scenarioFor(id: MonthId): Scenario {
   const m = months[id];
   const d = dates(m);
@@ -44,6 +72,7 @@ export const money = (n: number) => dollars.format(n);
 export const signed = (n: number) => (n < 0 ? `−${money(-n)}` : money(n));
 
 export const upcoming = (bill: Bill, s: Scenario = demo) => (bill === 'rejected' ? 0 : s.phoneBill);
+const billIn = (bill: Bill, s: Scenario) => bill !== 'rejected' && hasBill(s);
 
 // Projected pre-payday cash = checking − payment − upcoming expenses before payday.
 export function outcome(payment: number, bill: Bill, s: Scenario = demo) {
@@ -116,10 +145,12 @@ export function explain(topic: Topic, payment: number, bill: Bill, s: Scenario =
   const demo = s;
   if (topic === 'projected') return {
     title: o.shortfall ? 'Why would this leave me short?' : `Why would I have ${money(o.projected)} before payday?`,
-    body: bill === 'rejected'
+    body: !hasBill(demo)
+      ? `This subtracts your card payment from checking. No recurring bills were found before payday; other spending and future income aren’t included.`
+      : bill === 'rejected'
       ? `This subtracts your card payment from checking. You excluded the phone bill; no other spending or future income is included.`
       : `This subtracts your card payment and the ${bill === 'predicted' ? 'predicted' : 'confirmed'} phone bill from checking. ${o.shortfall ? 'The result is below zero, so this payment cannot be simulated.' : 'It includes only the expenses shown here, not future income or other spending.'}`,
-    math: `${money(demo.checking)} − ${money(payment)}${bill === 'rejected' ? '' : ` − ${money(demo.phoneBill)}`} = ${signed(o.projected)} before payday`,
+    math: `${money(demo.checking)} − ${money(payment)}${billIn(bill, demo) ? ` − ${money(demo.phoneBill)}` : ''} = ${signed(o.projected)} before payday`,
   };
   if (topic === 'unpaid') return {
     title: o.remaining === 0 ? 'Does paying in full avoid interest?' : `What could happen to the ${money(o.remaining)} left unpaid?`,
@@ -140,7 +171,7 @@ export function explain(topic: Topic, payment: number, bill: Bill, s: Scenario =
 export function learningSummary(payment: number, bill: Bill, s: Scenario = demo) {
   const o = outcome(payment, bill, s);
   if (o.shortfall) return o.remaining === 0
-    ? 'Clears the statement, but the phone bill takes checking below $0 before payday.'
+    ? hasBill(s) ? 'Clears the statement, but the phone bill takes checking below $0 before payday.' : 'Clears the statement, but takes checking below $0 before payday.'
     : 'Leaves part of the statement unpaid, and checking still goes below $0 before payday.';
   if (o.remaining > 0) return o.vsGoal >= 0
     ? 'Keeps the cash buffer until payday, and carries part of the statement to next month.'

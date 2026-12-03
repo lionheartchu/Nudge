@@ -31,6 +31,17 @@ export interface DecisionRecord {
   // What the user said in the next month's check-in (never assumed).
   followUp?: 'paid' | 'not-yet';
   feeling?: 'enough' | 'tight' | 'more';
+  source?: 'plaid'; // a Plaid Sandbox decision; kept with its connection only (PlaidSession)
+}
+
+// Plaid Sandbox test accounts in view (docs/plaid-integration.md). The scenario replaces Alex's for every
+// calculation; its decisions live here, apart from Alex's history, and end with the connection (a new
+// connection, Use the sample demo, or Reset).
+export interface PlaidSession {
+  id: string;
+  scenario: Scenario;
+  decisions: DecisionRecord[];
+  mock?: true; // local mock fixtures (PLAID_MOCK=1 npm run dev), never Plaid
 }
 
 // The November check-in answers (§6.1). Each is optional; nothing is preselected.
@@ -60,11 +71,12 @@ export interface State {
   decisions: DecisionRecord[];
   revisit: Revisit;
   link: LinkState; // Connect flow skeleton before the demo (src/connect/state.ts)
+  plaid: PlaidSession | null; // null: Alex's sample demo
 }
 
 export const initial: State = {
   stage: 'welcome', linked: 0, month: 'oct', bill: 'predicted', goal: DEFAULT_GOAL, goalSet: false, workspace: false, choice: null, customDraft: null,
-  explaining: null, review: false, paid: null, recordId: null, reminder: false, decisions: [], revisit: noRevisit, link: initialLink,
+  explaining: null, review: false, paid: null, recordId: null, reminder: false, decisions: [], revisit: noRevisit, link: initialLink, plaid: null,
 };
 
 export type Action =
@@ -77,14 +89,21 @@ export type Action =
   | { type: 'reasons'; id: string; reasons: ReasonTag[]; note: string } | { type: 'delete-record'; id: string } | { type: 'clear-records' }
   | { type: 'reminder' } | { type: 'finish' } | { type: 'reset' }
   | { type: 'next-month' } | { type: 'revisit'; answer: Partial<Revisit> } | { type: 'revisit-done' }
-  | { type: 'link'; action: LinkAction } | { type: 'link-finish' };
+  | { type: 'link'; action: LinkAction } | { type: 'link-finish' }
+  | { type: 'plaid-connect'; session: PlaidSession } | { type: 'plaid-leave' };
 
 export const LINKED_TOTAL = 4;
 
 // The scenario in view, with the buffer the user has (or hasn't) set.
-export const scenarioOf = (state: Pick<State, 'month' | 'goal'>): Scenario => withGoal(scenarios[state.month], state.goal);
+export const scenarioOf = (state: Pick<State, 'month' | 'goal'> & Partial<Pick<State, 'plaid'>>): Scenario =>
+  withGoal(state.plaid ? state.plaid.scenario : scenarios[state.month], state.goal);
 
-// The latest saved decision for a month, if the user kept it.
+// The decisions of the source in view: Alex's demo history, or this Plaid connection's.
+export const recordsOf = (state: Pick<State, 'decisions' | 'plaid'>) => (state.plaid ? state.plaid.decisions : state.decisions);
+const withRecords = (state: State, list: DecisionRecord[]): State =>
+  (state.plaid ? { ...state, plaid: { ...state.plaid, decisions: list } } : { ...state, decisions: list });
+
+// The latest saved decision for a month of Alex's demo, if the user kept it.
 export const lastRecord = (state: Pick<State, 'decisions'>, month: MonthId) => [...state.decisions].reverse().find(r => r.month === month) ?? null;
 
 // Option A pays the whole statement. Option B starts from the amount that keeps the buffer; in November it starts
@@ -107,6 +126,8 @@ export function paymentFor(state: State, choice: Choice): number | null {
 
 const newId = () => Math.random().toString(36).slice(2, 10);
 const monthReset = { choice: null, customDraft: null, explaining: null, review: false, paid: null, recordId: null, reminder: false, workspace: false } as const;
+// Switching between Alex's demo and Plaid test accounts starts the decision over, with the example buffer.
+const sourceReset = { ...monthReset, month: 'oct', bill: 'predicted', goal: DEFAULT_GOAL, goalSet: false, revisit: noRevisit, stage: 'overview' } as const;
 
 export function reducer(state: State, action: Action): State {
   const afterConnect = !['welcome', 'connecting', 'connected', 'analyzing'].includes(state.stage);
@@ -154,22 +175,24 @@ export function reducer(state: State, action: Action): State {
         id: newId(), month: state.month, snapshot: s.snapshot, payment, statement: s.statement, minimum: s.minimum,
         afterPayment: o.afterPayment, projected: o.projected, remaining: o.remaining, goal: s.goal, goalSet: state.goalSet,
         bill: state.bill, phoneBill: s.phoneBill, paymentDate: s.paymentDate, dueDate: s.dueDate, payday: s.payday, reasons: [], note: '',
+        ...(state.plaid ? { source: 'plaid' as const } : {}),
       };
-      return { ...state, paid: payment, recordId: record.id, decisions: [...state.decisions, record] };
+      return { ...withRecords(state, [...recordsOf(state), record]), paid: payment, recordId: record.id };
     }
-    case 'reasons': return { ...state, decisions: state.decisions.map(r => (r.id === action.id ? { ...r, reasons: action.reasons, note: action.note.trim().slice(0, 140) } : r)) };
+    case 'reasons': return withRecords(state, recordsOf(state).map(r => (r.id === action.id ? { ...r, reasons: action.reasons, note: action.note.trim().slice(0, 140) } : r)));
     // Deleting a record never undoes the simulated payment it describes.
-    case 'delete-record': return { ...state, decisions: state.decisions.filter(r => r.id !== action.id), recordId: state.recordId === action.id ? null : state.recordId };
-    case 'clear-records': return { ...state, decisions: [], recordId: null };
+    case 'delete-record': return { ...withRecords(state, recordsOf(state).filter(r => r.id !== action.id)), recordId: state.recordId === action.id ? null : state.recordId };
+    case 'clear-records': return { ...withRecords(state, []), recordId: null };
     case 'reminder': return { ...state, reminder: !state.reminder };
     case 'finish': return { ...state, review: false, workspace: false, explaining: null };
-    // Reset starts the scenario over. Saved decisions are a separate memory, cleared only from My decisions.
+    // Reset starts Alex's scenario over. His saved decisions are a separate memory, cleared only from My decisions;
+    // a Plaid connection and its decisions end here.
     case 'reset': return { ...initial, decisions: state.decisions };
     // "Try next month": an explicit switch to the independent November snapshot. The phone bill and buffer start
     // from what the user answers in the check-in, not from October's choices.
     case 'next-month': {
       const next = nextMonth[state.month];
-      if (!next || !afterConnect) return state;
+      if (!next || !afterConnect || state.plaid) return state; // Plaid has one snapshot, no next month
       return { ...state, ...monthReset, stage: 'revisit', month: next, bill: 'predicted', revisit: noRevisit };
     }
     case 'revisit': {
@@ -188,6 +211,10 @@ export function reducer(state: State, action: Action): State {
     case 'link': return state.stage === 'welcome' ? { ...state, link: linkReducer(state.link, action.action) } : state;
     case 'link-finish':
       return state.stage === 'welcome' && state.link.step === 'review' ? { ...state, stage: 'overview', link: { ...state.link, step: null } } : state;
+    // Plaid Sandbox, from the Overview: the new accounts replace whatever was in view, including an earlier
+    // connection and its decisions. Leaving returns to Alex's October Overview with his history.
+    case 'plaid-connect': return afterConnect ? { ...state, ...sourceReset, plaid: action.session } : state;
+    case 'plaid-leave': return state.plaid ? { ...state, ...sourceReset, plaid: null } : state;
   }
 }
 

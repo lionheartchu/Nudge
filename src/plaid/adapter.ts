@@ -1,0 +1,137 @@
+// Plaid Sandbox snapshot → a Nudge Scenario, so every calculation and screen works the same as for Alex.
+// Heuristics ported from PR #2 (src/connect/plaidScenario.ts). The rules:
+//   - Figures the bank provides are used as they are (rounded to whole dollars, toward caution).
+//   - The statement and minimum come only from the card statement (Liabilities). The current card balance is
+//     never used in their place; without them the accounts can't be compared.
+//   - Payday is estimated from regular payroll deposits; without them, the user enters it.
+//   - A due date comes from the statement; without one, the user enters it. Nothing else invents one.
+//   - A monthly phone-like bill due before payday is estimated and labeled. Without one, the comparison uses
+//     checking, the payment and the statement only (Scenario.phoneBill 0), and the screens say no bill was found.
+//   - The simulated payment is dated tomorrow, as in the demo.
+import { DEFAULT_GOAL } from '../data';
+import type { Scenario } from '../model';
+import type { PlaidAccount, PlaidSnapshot, PlaidTransaction } from './link';
+
+const PAYROLL = /(payroll|direct dep|salary|paycheck|gusto|adp)/i;
+const PHONE = /(wireless|mobile|phone|verizon|t-mobile|at&t|mint mobile|visible|cricket)/i;
+const MAX_STATEMENT_AGE = 62; // days: an older statement isn't this month's decision
+const MAX_AHEAD = 62; // days: the latest due date or payday a person can enter
+
+// Local calendar days: Plaid dates are plain YYYY-MM-DD.
+const parse = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const addMonths = (d: Date, n: number) => {
+  const last = new Date(d.getFullYear(), d.getMonth() + n + 1, 0).getDate();
+  return new Date(d.getFullYear(), d.getMonth() + n, Math.min(d.getDate(), last));
+};
+const between = (a: Date, b: Date) => Math.round((b.getTime() - a.getTime()) / 86_400_000);
+export const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const short = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+const long = (d: Date) => d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+
+type Cadence = { step: 'month' } | { step: 'days'; days: number };
+// The usual gap between repeating transactions, or null when there are too few or they don't repeat evenly.
+function cadence(dates: Date[]): Cadence | null {
+  if (dates.length < 2) return null;
+  const gaps = dates.slice(1).map((d, i) => between(dates[i], d)).sort((a, b) => a - b);
+  const gap = gaps[Math.floor(gaps.length / 2)];
+  if (gap >= 26 && gap <= 35) return { step: 'month' };
+  if (gap >= 13 && gap <= 15) return { step: 'days', days: 14 };
+  if (gap >= 6 && gap <= 8) return { step: 'days', days: 7 };
+  return null;
+}
+function nextAfter(last: Date, c: Cadence, after: Date) {
+  let next = last;
+  for (let i = 1; next <= after; i++) next = c.step === 'month' ? addMonths(last, i) : addDays(last, c.days * i);
+  return next;
+}
+const series = (list: PlaidTransaction[]) => list.map(t => parse(t.date)).sort((a, b) => a.getTime() - b.getTime());
+const label = (a: PlaidAccount) => (a.mask ? `${a.name} ••${a.mask}` : a.name);
+
+export interface PlaidReading {
+  institution: string;
+  accounts: PlaidAccount[];
+  problems: string[]; // why these accounts can't be compared; empty when they can
+  bankDue: string | null; // ISO; from the statement, when usable. Otherwise the user enters the due date
+  estimatedPayday: string | null; // ISO; from payroll deposits. Otherwise the user enters the next payday
+  firstDay: string; // ISO; the payment date, the earliest date a person can enter
+  lastDay: string;
+  build(dueIso: string, paydayIso: string): Scenario;
+}
+
+export function readSnapshot(snap: PlaidSnapshot, institution: string, now = new Date()): PlaidReading {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const payment = addDays(today, 1);
+  const problems: string[] = [];
+
+  const checking = snap.accounts.find(a => a.type === 'depository' && a.subtype === 'checking');
+  const balance = checking ? checking.available ?? checking.current : null;
+  if (!checking) problems.push('No checking account was connected.');
+  else if (balance === null) problems.push(`${label(checking)} has no balance.`);
+  else if (balance < 0) problems.push(`${label(checking)} is already below $0.`);
+
+  const card = snap.accounts.find(a => a.type === 'credit' && a.subtype === 'credit card') ?? snap.accounts.find(a => a.type === 'credit');
+  const credit = card ? snap.credit.find(c => c.accountId === card.id) : undefined;
+  if (!card) problems.push('No credit card was connected.');
+  else if (!credit || credit.statement === null) problems.push(`${label(card)} has no statement balance. Nudge doesn’t use the current card balance instead.`);
+  else if (credit.statement <= 0) problems.push(`${label(card)} has nothing to pay on its last statement.`);
+  else if (credit.minimum === null || credit.minimum <= 0) problems.push(`${label(card)} has no minimum payment on its statement.`);
+  else if (credit.minimum > credit.statement) problems.push(`${label(card)}’s minimum payment is larger than its statement balance.`);
+  if (credit?.issueDate && between(parse(credit.issueDate), today) > MAX_STATEMENT_AGE) {
+    problems.push(`${card ? label(card) : 'The card'}’s last statement is from ${long(parse(credit.issueDate))}, too old for this month’s payment.`);
+  }
+
+  const fromChecking = snap.transactions.filter(t => !checking || t.accountId === checking.id);
+  const deposits = fromChecking.filter(t => t.amount < 0 && PAYROLL.test(t.name));
+  const payCadence = cadence(series(deposits));
+  const estimated = payCadence ? nextAfter(series(deposits).at(-1)!, payCadence, payment) : null;
+
+  const bankDueDate = credit?.dueDate ? parse(credit.dueDate) : null;
+  const usableDue = bankDueDate && bankDueDate >= payment && between(today, bankDueDate) <= MAX_AHEAD;
+  const bankDue = usableDue ? credit!.dueDate : null;
+  const estimatedPayday = estimated ? isoDay(estimated) : null;
+
+  return {
+    institution, accounts: snap.accounts, problems, bankDue, estimatedPayday,
+    firstDay: isoDay(payment), lastDay: isoDay(addDays(today, MAX_AHEAD)),
+    build(dueIso, paydayIso) {
+      if (problems.length) throw new Error('These accounts can’t be compared.');
+      const due = parse(dueIso);
+      const payday = parse(paydayIso);
+      // A monthly phone-like bill whose next charge falls between the payment and payday.
+      const charges = fromChecking.filter(t => t.amount > 0 && PHONE.test(t.name)).sort((a, b) => a.date.localeCompare(b.date));
+      const billCadence = cadence(series(charges));
+      const next = billCadence?.step === 'month' ? nextAfter(series(charges).at(-1)!, billCadence, today) : null;
+      const bill = next && next >= payment && next < payday ? { date: next, amount: charges.at(-1)!.amount } : null;
+      const raw = [balance!, credit!.statement!, credit!.minimum!, bill?.amount ?? 0];
+      return {
+        month: 'plaid', monthName: today.toLocaleDateString('en-US', { month: 'long' }), person: 'You', snapshot: long(today),
+        // Whole dollars, toward caution: less cash, a slightly higher statement, minimum and bill.
+        checking: Math.floor(balance!), statement: Math.ceil(credit!.statement!), minimum: Math.ceil(credit!.minimum!),
+        paymentDate: short(payment), phoneBill: bill ? Math.ceil(bill.amount) : 0, phoneDate: bill ? short(bill.date) : '',
+        dueDate: short(due), payday: short(payday),
+        goal: DEFAULT_GOAL, checkingName: label(checking!), cardName: label(card!),
+        plaid: {
+          institution,
+          balance: checking!.available !== null ? 'Available balance' : 'Current balance',
+          due: dueIso === bankDue ? 'bank' : 'entered',
+          payday: paydayIso === estimatedPayday ? 'estimated' : 'entered',
+          rounded: raw.some(n => !Number.isInteger(n)),
+          dates: { payment: isoDay(payment), bill: bill ? isoDay(bill.date) : '', due: dueIso, payday: paydayIso },
+        },
+      };
+    },
+  };
+}
+
+// A date the person enters (the due date or the next payday): from the payment date to about two months out.
+// Payday must come after the payment date, so there is time before it to plan for.
+export function checkDay(value: string, reading: Pick<PlaidReading, 'firstDay' | 'lastDay'>, what: 'due' | 'payday'): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return what === 'due' ? 'Enter the due date from the card statement.' : 'Enter your next payday.';
+  if (what === 'payday' ? value <= reading.firstDay : value < reading.firstDay) {
+    const first = short(parse(reading.firstDay));
+    return what === 'payday' ? `Choose a date after ${first}, the payment date.` : `Choose ${first} or later, the payment date.`;
+  }
+  if (value > reading.lastDay) return `Choose a date before ${short(parse(reading.lastDay))}.`;
+  return null;
+}
