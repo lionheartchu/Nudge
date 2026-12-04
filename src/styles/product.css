@@ -54,12 +54,6 @@ body:has(:is(.overview, .dash, .decisions, .revisit, .workspace)),
 .onboard-tip { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); padding-bottom: 10px; color: var(--entry-muted); font-size: 13px; }
 .onboard-tip-text { display: inline-flex; align-items: center; gap: var(--space-2); }
 .onboard-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--entry-violet); flex: none; }
-.onboard-tip.is-welcome { padding: var(--space-3) 0; border-bottom: 1px solid var(--entry-rule); font-size: 13.5px; }
-.onboard-tip.is-welcome .onboard-tip-text { align-items: flex-start; line-height: 1.45; }
-.onboard-tip.is-welcome .onboard-dot { margin-top: calc(0.725em - 3px); } /* centred on the first line when the note wraps */
-.overview > .onboard-tip.is-welcome { margin-bottom: calc(var(--space-5) - var(--space-8)); }
-.onboard-tip-text strong { color: var(--entry-ink); font-weight: 560; }
-.onboard-dot.is-connected { background: var(--color-positive); }
 .onboard-dismiss { flex: none; min-height: var(--touch-target); margin-block: -12px; padding: 0 6px; border: 0; border-radius: 4px; background: none; color: var(--entry-muted); font: inherit; font-size: 12.5px; font-weight: 550; cursor: pointer; }
 .onboard-dismiss:hover { color: var(--entry-ink); background: var(--entry-neutral); }
 .field-error { flex-basis: 100%; margin: 0; color: var(--color-deadline-text); font-size: var(--font-small); line-height: var(--line-relaxed); }

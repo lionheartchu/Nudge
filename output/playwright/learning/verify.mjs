@@ -1,5 +1,5 @@
 // Contextual learning in the product (src/components/Tip.tsx, src/learn.ts): dotted terms only on consequential
-// concepts, the anchored note (position, emphasis, calculation, dismissal, focus), the Overview welcome note for
+// concepts, the anchored note (position, emphasis, calculation, dismissal, focus), no separate welcome note (the tour is the Overview's guidance) for
 // sample data, and the note kept inside a phone-width window. Study sessions keep the definition dialog (covered by
 // the Study A and Study B suites).
 //   npx vite preview --port 4184 --strictPort
@@ -32,11 +32,10 @@ const term = (page, name, scope = 'main') => page.locator(scope).locator('.tm', 
 const note = page => page.locator('.annotation');
 const opened = page => page.locator('.annotation.is-open').waitFor();
 
-// ---- Overview at 1440: which labels are dotted, the note itself, and the welcome note
+// ---- Overview at 1440: which labels are dotted and the note itself
 {
   const { context, page } = await open({ width: 1440, height: 900 });
-  const welcome = norm(await page.locator('.onboard-tip').innerText());
-  assert(welcome.startsWith('Exploring Alex’s sample data. Click any dotted financial term') && await page.locator('.onboard-dot.is-connected').count() === 0, 'Overview: the sample-data welcome note (violet dot)');
+  assert(await page.locator('.onboard-tip').count() === 0, 'Overview: no separate welcome note (the tour is the first-use guidance)');
   const dotted = await page.locator('main .tm').allInnerTexts();
   assert(dotted.includes('Statement amount due') && dotted.includes('Minimum payment') && !dotted.some(t => /Checking balance|Card due|Payday/.test(t)), `Overview: only consequential concepts are dotted (${dotted.join(', ')})`);
   assert(await page.locator('.demo-tag .tm').count() === 0, 'Header: the sample-data label is plain text');
@@ -48,7 +47,6 @@ const opened = page => page.locator('.annotation.is-open').waitFor();
   assert(Math.abs(n.y - (t.y + t.height + 8)) <= 1 && Math.abs(n.x - t.x) <= 1, 'The note opens 8px below its term, aligned with it');
   assert(await page.locator('dialog[open]').count() === 0 && await note(page).getAttribute('role') === 'dialog' && await statement.getAttribute('aria-expanded') === 'true' && await statement.getAttribute('aria-controls') === await note(page).getAttribute('id'), 'Not a modal: no dialog opens; the term is expanded and controls the note');
   assert(norm(await note(page).innerText()).startsWith('Statement balance') && norm(await page.locator('.annotation .em-violet').first().innerText()) === '$485', 'Title, then the body with the statement amount emphasised');
-  assert(await page.locator('.onboard-tip').count() === 0 && await page.evaluate(() => localStorage.getItem('nudge_overview_welcome_dismissed')) === 'sample', 'The first term click dismisses the welcome note, for sample data only');
   const style = await note(page).evaluate(el => { const s = getComputedStyle(el); return `${s.width} ${s.borderRadius} ${s.boxShadow.includes('0.06')}`; });
   assert(style === '328px 10px true', `The note: 328px wide, small radius, light shadow (${style})`);
   await page.screenshot({ path: path.join(OUT, '1440-overview-statement.png') });
@@ -102,7 +100,7 @@ for (const width of [390, 360]) {
   await minimum.click();
   await opened(page);
   await page.waitForTimeout(150);
-  assert(await page.locator('.onboard-tip').count() === 0 && await note(page).count() === 1, `${width}: the first term click removes the welcome note above it without closing the definition (scroll anchoring isn’t a scroll away)`);
+  assert(await note(page).count() === 1, `${width}: the definition stays open after the term is brought into view and clicked`);
   const n = await note(page).boundingBox();
   assert(n.x >= 12 - 0.5 && n.x + n.width <= width - 12 + 0.5, `${width}: the note stays 12px inside the window (${Math.round(n.x)}–${Math.round(n.x + n.width)})`);
   await page.screenshot({ path: path.join(OUT, `${width}-overview-minimum.png`) });

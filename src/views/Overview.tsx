@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { ArrowDownLeft, ArrowRight, Bank, CalendarBlank, ChartLineUp, CreditCard, WarningCircle } from '@phosphor-icons/react';
 import { bufferName, bufferPayment, dayOffsets, hasBill, insight, money, outcome, simulated, sourceNote, type InvestmentAccount } from '../model';
 import { paymentFor, scenarioOf, type Action, type State } from '../flow';
@@ -10,21 +10,19 @@ import { CashOutlookRibbon, type PathKind } from './CashOutlook';
 import { Tour, type TourStep } from '../components/Tour';
 import '../styles/overview.css';
 
-const WELCOME_KEY = 'nudge_overview_welcome_dismissed';
-const readWelcomed = (): string[] => { try { return (localStorage.getItem(WELCOME_KEY) ?? '').split(',').filter(Boolean); } catch { return []; } };
-const saveWelcomed = (list: string[]) => { try { localStorage.setItem(WELCOME_KEY, list.join(',')); } catch { /* storage blocked: the tip just hides */ } };
-
-// The Overview tour: shown once, the first time the Overview opens in this browser, and on request after that.
+// The Overview tour: shown once, the first time the Overview opens in this browser, and on request after that. It
+// is the Overview's only first-use guidance (it replaced the welcome note, which said the same in one line).
 const TOUR_KEY = 'nudge_overview_tour_done';
 const readTourDone = () => { try { return localStorage.getItem(TOUR_KEY) === '1'; } catch { return true; } };
 const saveTourDone = () => { try { localStorage.setItem(TOUR_KEY, '1'); } catch { /* storage blocked: it may show again */ } };
-const TOUR: TourStep[] = [
-  { target: 'attention', title: 'Start with what needs attention', body: 'Nudge picks the one decision that matters this month and says what could go wrong, like a card payment that could leave you short before payday.' },
-  { target: 'accounts', title: 'Your accounts, together', body: 'Checking and your card statement side by side, with where each number comes from. You can connect test accounts here too.' },
-  { target: 'terms', title: 'Dotted terms explain themselves', body: 'Click any dotted term, like “Statement amount due”, to see what it means with your own numbers.' },
-  { target: 'upcoming', title: 'What’s coming before payday', body: 'Bills, the card due date and payday in date order. Confirm or remove a predicted bill and every number updates.' },
-  { target: 'outlook', title: 'Where your cash goes', body: 'Your checking balance day by day until payday. Hover a day to inspect it; the buffer is the cash you want to keep.' },
-  { target: 'decide', title: 'Compare before you pay', body: 'Open the decision to compare paying in full with a smaller amount. Nothing is paid: Nudge only simulates it.' },
+// Short, action-first steps; the upcoming step names the predicted bill only when there is one to confirm.
+const tourSteps = (billToConfirm: boolean, done: boolean): TourStep[] => [
+  { target: 'attention', title: done ? 'Your simulated payment' : 'Start here', body: done ? 'What the payment changed, and what’s still open.' : 'The one decision that matters this month, and what could go wrong.' },
+  { target: 'accounts', title: 'Check the numbers', body: 'Each figure says where it comes from. Connect test accounts here to use your own.' },
+  { target: 'terms', title: 'Click a dotted term', body: 'See what it means with your own numbers.' },
+  { target: 'upcoming', title: billToConfirm ? 'Confirm the predicted bill' : 'What’s due before payday', body: billToConfirm ? 'Keep it or remove it; every figure updates.' : 'Your card payment, due date and payday, in date order.' },
+  { target: 'outlook', title: 'Hover the timeline', body: 'See your balance on any day until payday.' },
+  { target: 'decide', title: done ? 'See the result' : 'Compare your payment', body: done ? 'The payment, what’s left on the card, and your next step.' : 'Try paying in full or a smaller amount. Nothing is paid; Nudge only simulates.' },
 ];
 
 // "VTI · Apple Inc. · +4 more": the largest holdings, by ticker when there is one.
@@ -42,24 +40,15 @@ export function Overview({ state, dispatch, plaidReady = false, plaidMock = fals
   const s = scenarioOf(state);
   const [connecting, setConnecting] = useState(false);
   const [hoveredDay, setHoveredDay] = useState<number | null>(null);
-  // First-use guidance, once per journey (sample data, connected accounts); never in study sessions.
-  const journey = s.plaid ? 'plaid' : 'sample';
-  const [welcomed, setWelcomed] = useState(readWelcomed);
-  const welcome = !study().active && !welcomed.includes(journey);
-  const dismissWelcome = () => { if (!welcome) return; const next = [...welcomed, journey]; setWelcomed(next); saveWelcomed(next); };
-  // The tour starts by itself on the first visit and replaces the welcome note. Never in study sessions. Automated
+  // The tour starts by itself on the first visit. Never in study sessions. Automated
   // browsers (the Playwright suites and the product recordings) start without it, so they see the page as before;
   // ?tour=1 starts it anyway.
   const [touring, setTouring] = useState(() => !study().active && !readTourDone()
     && (!navigator.webdriver || new URLSearchParams(location.search).has('tour')));
-  const endTour = () => { setTouring(false); saveTourDone(); dismissWelcome(); };
-  useEffect(() => {
-    if (!welcome) return;
-    const onTerm = (event: MouseEvent) => { if ((event.target as Element | null)?.closest?.('.tm')) dismissWelcome(); };
-    document.addEventListener('click', onTerm, true);
-    return () => document.removeEventListener('click', onTerm, true);
-  });
+  const endTour = () => { setTouring(false); saveTourDone(); };
   const result = paid !== null ? outcome(paid, bill, s) : null;
+  const billToConfirm = hasBill(s) && bill === 'predicted';
+  const steps = useMemo(() => tourSteps(billToConfirm, result !== null), [billToConfirm, result !== null]);
   const full = insight(bill, s).full;
   const draft = choice ? paymentFor(state, choice) : null;
   const note = s.plaid ? sourceNote(s.plaid) : null;
@@ -117,13 +106,6 @@ export function Overview({ state, dispatch, plaidReady = false, plaidMock = fals
   if (s.plaid) agenda.sort((a, b) => (days[a.key] ?? 0) - (days[b.key] ?? 0));
 
   return <section className="overview" aria-labelledby="overview-title">
-    {welcome && !touring && <div className="onboard-tip is-welcome" role="note">
-      <span className="onboard-tip-text"><i className={`onboard-dot${s.plaid ? ' is-connected' : ''}`} aria-hidden="true" />
-        <span>{s.plaid
-          ? <><strong>{s.plaid.institution} connected.</strong> Click any dotted financial term to inspect what it means for your numbers, or hover the timeline below.</>
-          : <><strong>Exploring Alex’s sample data.</strong> Click any dotted financial term to see how Nudge explains it, or inspect the cash timeline below.</>}</span></span>
-      <button type="button" className="onboard-dismiss" onClick={dismissWelcome}>Got it</button>
-    </div>}
     <div className="overview-heading">
       <h1 id="overview-title">Your money at a glance</h1>
       <p className="fine">{result ? `After ${simulated(s)} payment · ${s.paymentDate}` : s.snapshot} · {s.plaid ? s.plaid.institution : <>{s.person}’s demo accounts</>}
@@ -191,11 +173,12 @@ export function Overview({ state, dispatch, plaidReady = false, plaidMock = fals
       {!hasBill(s) && <p className="fine agenda-note">No recurring bills were found before payday. Other spending isn’t included.</p>}
     </section>
     <CashOutlookRibbon s={s} bill={bill} primary={primary} goalSet={state.goalSet}
-      hoveredDay={hoveredDay} onHover={day => { if (day !== null) dismissWelcome(); setHoveredDay(day); }}
+      hoveredDay={hoveredDay} onHover={setHoveredDay}
       onAdjust={paid === null ? () => { dispatch({ type: 'show-discovery' }); dispatch({ type: 'open-workspace' }); } : null} />
     {connecting && <PlaidConnect mock={plaidMock} replacing={!!state.plaid?.decisions.length} onClose={() => setConnecting(false)}
       onConnect={session => { setConnecting(false); dispatch({ type: 'plaid-connect', session }); }}
       onUseSample={() => { setConnecting(false); if (s.plaid) dispatch({ type: 'plaid-leave' }); }} />}
-    {touring && !connecting && <Tour steps={TOUR} onClose={endTour} />}
+    {touring && !connecting && <Tour steps={steps} onClose={endTour}
+      finish={{ label: result ? s.plaid ? 'View result' : 'View demo result' : 'Review decision', run: openDecision }} />}
   </section>;
 }
