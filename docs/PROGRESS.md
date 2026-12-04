@@ -1,5 +1,16 @@
 # Nudge progress and handoff
 
+## Demo Day polish · December 3, 2026 (on `develop` after Aarushi's PRs #7–#10, awaiting review)
+
+- **Baseline:** `develop` at c567dc1 with Aarushi's unit tests in CI (#7), Plaid Sandbox statement dates (#8 into `main`, #9 into `develop`) and the Overview tour (#10). All kept.
+- **Changed:**
+  - The tour, refined: a lighter dim, a closer highlight, a card in the definition-note style that never covers its section, steps that show only once the scroll settles, shorter copy, and a last step that leads into Review decision.
+  - The Overview welcome note removed (the tour replaces it).
+  - The Plaid connection sheet: no staged reading sequence (a progress line only for slow reads), and incompatible accounts show the reason and the relevant accounts first, with the actions in view.
+  - The homepage scroll arrow, anchored to the film's bottom edge on the text column.
+- **Unchanged:** M1 Compare, the Aperture Ribbon, definitions, decision history, calculations, Plaid's Link and the adapter, and the studies.
+- **Details:** `docs/DESIGN_SYSTEM.md` (top entry) and `design-qa.md`.
+
 ## Homepage hero film · December 3, 2026 (uncommitted, awaiting review)
 
 - The approved `nudge-hero-vid.mp4` replaces the window-seat film. It is web-encoded without audio, with a matching WebP poster, at a `52% 50%` crop on desktop and `56% 50%` on mobile. The earlier film's files are kept. Details and results are in `design-qa.md`.
@@ -10,7 +21,7 @@
 - **Done:**
   - Nudge's own connection sheet, and the local mock's “Plaid Link runs here” with four scenarios.
   - Anchored definitions in the product, with dotted terms kept only for consequential concepts.
-  - The Overview welcome note for both journeys, replacing phase 1's chart tip.
+  - The Overview welcome note for both journeys, replacing phase 1's chart tip (removed on December 3 in favour of the tour).
 - **Not ours:** item D (dotted terms inside the homepage's embedded preview) belongs to the homepage worktree. `Landing.tsx` and `Homepage.tsx` are untouched.
 - **Review fixes (same day):** date validation at the form and model levels; the reading state resolves before Accounts connected; the mock's read latency is configurable (`PLAID_MOCK_LATENCY`). See `design-qa.md`.
 - **Compare (Mature M1):** built on December 3 as phase 2, awaiting review. `?compare=classic` opens the original Compare; study sessions always use it. See `design-qa.md`.

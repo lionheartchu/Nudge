@@ -2,6 +2,25 @@
 
 > **Authority (2026-11-08).** The current product is the **desktop web implementation** (`src/views/`, `src/connect/`, `src/styles/web.css`, `connect.css`, `link.css`, `tokens.css`), described by the dated desktop entries below, newest first. Older phone-oriented sections are **historical** context only: the v1.1 system from “Product principles” on, the phone frame, `ui.tsx`, `data.ts`, `app.css`, the 390 px layouts and mobile QA. Where they conflict with the code or a newer entry, the code and the newer entry win.
 
+## Overview tour and Demo Day polish · December 3, 2026 (on `develop` after PR #10, awaiting review)
+
+- **Source:** Aarushi's onboarding tour (PR #10: `src/components/Tour.tsx`, `src/styles/tour.css`, the `data-tour` targets in `Overview.tsx`). Its six steps, their order, first-visit start (`nudge_overview_tour_done`; off in study sessions and under automation unless `?tour=1`), Skip, Escape and “Take the tour” are kept. This pass only refines it.
+- **Tour card:** in the family of the definition notes: `--entry-panel`, a 1px `--entry-rule` border, `--radius-small`, a light two-layer shadow, a small pointer carrying the hairline, a 15px/600 title and 13.5px body. `CARD` is 352px, so the last step's three buttons stay on one line.
+- **Dim and highlight:** the page is dimmed at 10% (`--tour-dim`, ink); the section is cleared with 10px around it (`PAD`), a `--radius-small` corner and a fine white ring.
+- **Moving between steps:**
+  - The page scrolls so the section and its card are centred together, or puts the section near the top when they don't fit.
+  - While it scrolls, the page is evenly dimmed and the card is hidden and `inert`. The step shows once the section has held still for two frames, so the highlight is never drawn at an old position.
+  - Once shown, the highlight and card follow the section on every frame it moves (scrolling, resizing, the bill being excluded), without easing. Under reduced motion there's no smooth scroll and no fade.
+- **Placement:** below the section, else above it, else at the bottom of the window (only when the section alone fills it). At 1440 × 900 and 1280 × 800 every step sits below or above, never over its section.
+- **Copy:** short and action-first (“Start here”, “Check the numbers”, “Click a dotted term”, “Confirm the predicted bill”, “Hover the timeline”, “Compare your payment”). The upcoming step reads “What’s due before payday” when there's no predicted bill to confirm. After a simulated payment, the first and last steps speak about the result.
+- **Last step:** “Done” (left) just ends the tour. The primary action leads on: “Review decision”, or “View demo result” / “View result” after a simulation.
+- **Welcome note removed:** the tour now is the Overview's first-use guidance, so the welcome note (Account connection and contextual learning, below) is gone, with its `nudge_overview_welcome_dismissed` key. The shared `.onboard-tip` stays for M1's tip.
+- **Connection sheet:**
+  - Plaid Link shows its own progress, so the staged optical preparation is removed. A read that takes more than 300 ms (`QUIET_MS`) shows the heading “Reading your accounts…”, the bank and one 2px progress line (`.sheet-progress`; still under reduced motion). A quicker read goes straight to Accounts connected. Fetching, normalisation, validation and errors are unchanged.
+  - Accounts that can't be compared: the heading, then the reason (the peach callout), then only the accounts the comparison uses (checking and the credit card), then “{n} other accounts aren’t used for this comparison.”, then the actions, all in view at 1440 × 640 without scrolling.
+  - Plaid Sandbox's sample statement dates (Aarushi, PR #9): set aside in Sandbox; the sheet asks for the due date (`dueNote`).
+- **Homepage scroll arrow:** `.v4-scroll` sits on the film's bottom edge (`bottom: 0`, its icon aligned to the bottom) and on the text column's left edge, with a 44px target.
+
 ## Compare · Aperture Split (Mature M1) · December 3, 2026 (phase 2 of the approved handoff, awaiting review)
 
 - **Source:** `~/Documents/nudge-handoff/m1-compare-final.html`. M1 is the interaction and layout reference; the type scale, spacing, controls and tokens are the original Compare's.
@@ -45,9 +64,7 @@
   - `min(540px, 100% − 32px)`, `--entry-panel`, a 1px `--entry-rule` border, `--radius-workspace`, a 2.5px `--nudge-signature` top edge; the backdrop is `--color-scrim` with a 6px blur.
   - The heading comes first; there are no pill labels. The bank is a muted line under the heading, and three quiet step dots sit on the right (connect · Plaid · accounts).
   - Intro: one sentence naming Plaid Sandbox and test sign-ins (the local mock says Plaid isn't contacted), and the “Test sign-in details” disclosure (+/−). Actions: Cancel and “Continue to Plaid →”.
-  - Reading: the optical preparation (a beam and three rows coming into focus). It shows only while `readAccounts` is in flight, with no added waiting.
-  - When the data arrives, the preparation resolves over about 280 ms (`RESOLVE_MS`): every row comes into focus from where it is, the light fades, and the statuses read “✓ Read / Checked”. Accounts connected then rises in (200 ms). Nothing reads “Reading…” after the data is in.
-  - Under reduced motion: no beam, no blur and no resolution step.
+  - Reading: superseded on December 3 (Demo Day polish, top entry): no staged preparation, only a quiet progress line when the read takes more than 300 ms.
   - Accounts connected: the account ledger, then, only when dates are missing, the dates block on `--entry-plane`.
     - It holds a mini-timeline (Today, Card due, Next payday), always in date order. A date not yet entered, or refused, waits on the right as “Add date”. Only the same day gets a note (“Same day · ordered automatically”); there is no “Ordered chronologically” label. `PlaidReading.today` feeds the timeline.
     - Below it are the 44px date fields with their hints. Typed and picked dates get the same check (`checkDay`). Its inline error shows when a field is left holding a date, or on Continue.
@@ -63,7 +80,7 @@
   - Study sessions and Study B keep the definition dialog.
 - **Dotted terms:** only consequential concepts stay dotted: statement, minimum, buffer, projected, unpaid, overdraft, interest, APR, grace period, and predicted bills. `Quiet` shows ordinary labels as plain text in the product: checking, due date, payday, after payment, in full, shortfall, and the header's data label. They stay dotted in study sessions.
 - **Interaction tiers:** (1) anchored notes for single definitions; (2) in-place inspection for live comparisons (the Aperture Ribbon); (3) blocking dialogs only for the connection, Review/Simulate and destructive actions.
-- **Overview welcome note** (replaces phase 1's chart tip): one line at the top of the Overview, `.onboard-tip.is-welcome`. For connected accounts: “{Bank} connected. …” with a positive dot. For sample data: “Exploring Alex’s sample data. …” with a violet dot. It goes on the first dotted-term click, the first chart hover, or “Got it”, and is remembered per journey (`nudge_overview_welcome_dismissed`). It isn't shown in study sessions.
+- **Overview welcome note** (removed on December 3 in favour of the tour; see the top entry) (replaced phase 1's chart tip): one line at the top of the Overview, `.onboard-tip.is-welcome`. For connected accounts: “{Bank} connected. …” with a positive dot. For sample data: “Exploring Alex’s sample data. …” with a violet dot. It goes on the first dotted-term click, the first chart hover, or “Got it”, and is remembered per journey (`nudge_overview_welcome_dismissed`). It isn't shown in study sessions.
 
 ## Overview Cash outlook · Aperture Ribbon · December 2, 2026 (phase 1 of the approved handoff, awaiting review)
 
@@ -85,7 +102,7 @@
   - The figures count to their new values (360 ms).
   - The column shows the change inline (“+$60 payment”, “+$60 available cash”) for 2.6 s.
   - All of it is skipped under reduced motion.
-- **First-use tip:** replaced on December 3 by the Overview welcome note (entry above).
+- **First-use tip:** replaced on December 3 by the Overview welcome note, itself replaced by the tour (top entry).
 - **Tokens added** (`tokens.css`): `--entry-soft` (#6f6b79, darker than the handoff's #8d8a96 so small text keeps 4.5:1 on ivory), `--entry-rule-strong`, and `--ribbon-zero|full|tick|axis|date|off|off-soft`. The shared `.onboard-tip` lives in `product.css`.
 
 ## Connect flow · November 8, 2026 (desktop refinement)

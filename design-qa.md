@@ -1,3 +1,51 @@
+# Demo Day polish · Overview tour, connection sheet, homepage arrow · December 3, 2026 (on `develop` after PR #10, awaiting review)
+
+- **Baseline:** `develop` at c567dc1: Aarushi's unit tests in CI (#7), Plaid Sandbox statement dates (#9; #8 into `main`) and the Overview tour (#10). Nothing of theirs was reverted.
+- **Changed:**
+  - `Tour.tsx` and `tour.css`: a lighter dim, a closer highlight, a card in the definition-note style placed below or above its section, steps shown only once the scroll settles, shorter copy, and a last step with Done and Review decision.
+  - `Overview.tsx` and `product.css`: the tour's steps adapt to the bill and the result; the welcome note is removed.
+  - `PlaidConnect.tsx` and `plaid.css`: no staged reading sequence; reason-first incompatible sheet.
+  - `editorial-v4-refined.css`: the scroll arrow is anchored to the film's bottom edge.
+- **Unchanged:** M1 Compare, the Aperture Ribbon, definitions, decision history, `model.ts`, `flow.ts`, `data.ts`, the Plaid adapter and server, Plaid's Link, and the studies (`src/connect`, `src/study-b`, `Workspace.tsx`).
+- **Fixed while testing:**
+  - The tour's first highlight could be drawn at the top of the window. When the veil and the highlight swapped in the same element, React kept the element and the highlight read `top: 0`. They are now keyed separately.
+  - A step could show while the Overview was still settling its layout. Steps now show once the section holds still for two frames.
+  - Hidden with `visibility`, the card's text briefly read empty. It is now hidden with opacity and `inert`.
+- **Checks (actual results):**
+  - `npm run typecheck` and `npm run build`: passed.
+  - `npm test` (Aarushi's vitest): **55** passed (model 13, adapter 35, server 7).
+  - `overview/tour.mjs` (new): **95**.
+    - Sample data at 1440 × 900 and 1280 × 800: every step's highlight matches its section, and the card is in the window, never over the section.
+    - Nothing is highlighted while the page scrolls.
+    - Focus, Tab + Enter, Escape, Back, Skip and replay; Done and Review decision.
+    - The copy after a simulation and under reduced motion.
+    - Three connected journeys on the mock: with a bill, without one, and with investments.
+  - Product and Plaid suites, all passing:
+
+    | Suite | Checks | Notes |
+    |---|---|---|
+    | `learning/verify` | 23 | The welcome-note checks are now “no welcome note”. |
+    | `overview/outlook` | 33 | Same change. |
+    | `plaid/mock` | 23 | The quiet reading state; no welcome note. |
+    | `plaid/loading` | 5 | Rewritten: no reading state for a fast read; a progress line after 300 ms for a slow one; the data shown at once; still under reduced motion. |
+    | `plaid/verify` | 70 | The eight-accounts case: reason first, only checking and the card, “6 other accounts…”, actions in view at 1440 × 640, Use sample data works. |
+    | `plaid/dates` | 35 | |
+    | `plaid/server` | 16 | |
+    | `product/verify` | 201 | |
+    | `compare/split` | 44 | |
+    | `homepage/hero-video` | 53 | |
+  - Two older assertions now expect the tour's “Take the tour” link at the end of the heading line (placed there by PR #10).
+  - Studies: Study A **396**, Study B **1032**, Study B journey **132**, the same as before this pass. The studies' files are untouched.
+  - `compare/verify` (classic): only the known `/api/study` 404 under `vite preview`.
+- **Before/after:** `output/playwright/demo-day/{before,after,pairs}/` (before = c567dc1), from `capture.mjs`.
+  - Every tour step at 1440, 1280, 390 and 360.
+  - The Overview's first view.
+  - The reading and incompatible sheets at 1440 × 640 and 390.
+  - The homepage at 1440 and 1280.
+  - On phones, the Cash outlook step's card sits at the bottom of the window inside the section, because the section is taller than the window.
+- **Still open:**
+  - The Overview's Cash outlook can overflow by 8px for one frame on its first render at 1280. It was already there and is left alone during the freeze.
+
 # Compare · Aperture Split polish pass · December 3, 2026 (branch `feat/aperture-refinement`, uncommitted, awaiting review)
 
 - **Changed** (`CompareSplit.tsx`, `compare-split.css` only):
