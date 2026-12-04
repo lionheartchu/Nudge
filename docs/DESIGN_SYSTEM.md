@@ -30,6 +30,12 @@
 - **Growth:**
   - The bars unfold from the right (October, then November 140ms later); the figures and the $200 guide follow.
   - The legend items are buttons: a mouse hover shows one part of both bars, a click or tap pins it (`aria-pressed`), with a 44px target.
+- **Scroll cue** (December 4): two stacked chevrons (inline SVG, 1.6 stroke, muted ink, violet on hover) replace the arrow.
+  - It sits on the text column's left edge, the chevrons hanging 12px below the hero's baseline, with a 44 × 44 target. `.v4-opening` has `z-index: 1` so the next chapter doesn't cover it.
+  - The chevrons pulse in turn (`v4-cue`, 1.8s, the second 0.22s later: 25% → 90% → 25% while drifting 3px down).
+  - Past 40px of scroll it fades out (240ms), leaves the tab order and pauses; it returns near the top.
+  - Anchor links on the homepage (the cue, How it works) glide (`scroll-behavior: smooth` while `.v4-home` is shown, with motion).
+  - Hidden at 760px and below; under reduced motion the chevrons rest at 65%.
 - **Reduced motion:** every heading, bar and figure is in its final state at once. There is no entrance, sheen, beckon or drawn rule, and the nav changes without easing. Under reduced motion the homepage diffs to 0px against the previous build, except the glass nav once scrolled.
 
 ## Overview tour and Demo Day polish · December 3, 2026 (on `develop` after PR #10, awaiting review)
@@ -49,7 +55,7 @@
   - Plaid Link shows its own progress, so the staged optical preparation is removed. A read that takes more than 300 ms (`QUIET_MS`) shows the heading “Reading your accounts…”, the bank and one 2px progress line (`.sheet-progress`; still under reduced motion). A quicker read goes straight to Accounts connected. Fetching, normalisation, validation and errors are unchanged.
   - Accounts that can't be compared: the heading, then the reason (the peach callout), then only the accounts the comparison uses (checking and the credit card), then “{n} other accounts aren’t used for this comparison.”, then the actions, all in view at 1440 × 640 without scrolling.
   - Plaid Sandbox's sample statement dates (Aarushi, PR #9): set aside in Sandbox; the sheet asks for the due date (`dueNote`).
-- **Homepage scroll arrow:** `.v4-scroll` sits on the film's bottom edge (`bottom: 0`, its icon aligned to the bottom) and on the text column's left edge, with a 44px target.
+- **Homepage scroll arrow:** superseded on December 4 by the scroll cue (Homepage motion polish, above).
 
 ## Compare · Aperture Split (Mature M1) · December 3, 2026 (phase 2 of the approved handoff, awaiting review)
 

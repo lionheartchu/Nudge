@@ -41,8 +41,8 @@ async function open([width, height], { motion = 'no-preference', earlier = false
 }
 const film = page => page.locator('.ed-film video');
 const atStart = page => page.evaluate(() => new Promise(r => { const v = document.querySelector('.ed-film video'); v.pause(); if (v.currentTime === 0 && v.readyState >= 2) return r(); v.addEventListener('seeked', () => r(), { once: true }); v.currentTime = 0; }));
-// Measured once the hero's entrance (headline lines, invitation, film) has finished.
-const layout = page => page.evaluate(async () => { await Promise.all(document.getAnimations().filter(a => a.effect?.target?.closest?.('.v4-opening')).map(a => a.finished)); return Object.fromEntries(['.v4-hero-copy h1', '.v4-invite p', '.v4-invite .lp-start', '.v4-invite .entry-link', '.v4-film', '.lp-nav', '.v4-scroll'].map(sel => {
+// Measured once the hero's entrance (headline lines, invitation, film) has finished; the scroll cue pulses on.
+const layout = page => page.evaluate(async () => { await Promise.all(document.getAnimations().filter(a => a.effect?.target?.closest?.('.v4-opening') && a.effect.getTiming().iterations !== Infinity).map(a => a.finished)); return Object.fromEntries(['.v4-hero-copy h1', '.v4-invite p', '.v4-invite .lp-start', '.v4-invite .entry-link', '.v4-film', '.lp-nav', '.v4-scroll'].map(sel => {
   const el = document.querySelector(sel);
   const r = el?.getBoundingClientRect();
   return [sel, r && getComputedStyle(el).display !== 'none' ? [r.x, r.y, r.width, r.height].map(Math.round).join(',') : 'hidden'];
