@@ -1,5 +1,5 @@
 /* The refinement shares v4's layout and content. All overrides belong to this preview. */
-.v4-refined .v4-hero-copy h1 span { background: none; padding: 0; }
+.v4-refined .v4-hero-copy h1 > span { background: none; padding: 0; }
 .v4-refined .v4-pin { background: var(--entry-neutral); padding-top: 0; }
 .v4-refined .v4-pin::before, .v4-refined .v4-pin::after { content: none; }
 .v4-refined .v4-aperture { background: var(--entry-ivory); }
@@ -44,7 +44,7 @@
   .v4-refined .v4-reflect { margin-top: -12svh; }
 }
 @media (max-width: 760px) {
-  .v4-refined .v4-hero-copy h1 span:last-child { margin-top: .03em; }
+  .v4-refined .v4-hero-copy h1 > span:last-child { margin-top: .03em; }
   .v4-refined .v4-stage-rail { padding-inline: var(--inset); }
   .v4-refined .v4-reflect { align-items: end; min-height: 580px; }
   .v4-refined .v4-art { width: 154%; right: -44%; top: 10%; }

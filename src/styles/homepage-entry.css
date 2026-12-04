@@ -27,3 +27,72 @@
 .v4-invite .entry-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px 24px; }
 .entry-actions .entry-link { color:var(--entry-violet-hover); background:none; border:0; padding-inline:0; text-decoration:underline; text-underline-offset:3px; font:inherit; font-size:15px; cursor:pointer; min-height:44px; }
 .entry-actions :focus-visible { outline:2px solid var(--entry-violet); outline-offset:3px; }
+
+/* Demo Day motion polish (December 3, 2026). Everything that moves is under no-preference: with reduced motion the
+   homepage is in its final state at once. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Hero: each headline line rises inside its own mask (on phones, where the first lines run together, they fade in
+     place), then the invitation and the film settle. */
+  .v4-hero-copy h1 > span > span { animation: v4-fade 640ms var(--ease-out-expo) var(--d, 0ms) both; }
+  @media (min-width: 761px) {
+    /* .v4-home so the mask's padding outranks .v4-refined's padding: 0 */
+    .v4-home .v4-hero-copy h1 > span { display: block; overflow: hidden; padding: 0 .12em .08em 0; margin: 0 -.12em -.08em 0; max-width: calc(100% + .12em); }
+    .v4-hero-copy h1 > span > span { display: inline-block; animation-name: v4-hero-rise; animation-duration: 760ms; }
+  }
+  .v4-invite { animation: v4-fade-rise 680ms var(--ease-out-expo) 260ms both; }
+  .v4-film { animation: v4-film-settle 920ms var(--ease-out-expo) both; }
+
+  /* Chapter headings come into focus as they enter (Homepage.tsx adds is-in), and are sharp once settled. */
+  .v4-home [data-reveal] {
+    opacity: 0; transform: translateY(18px); filter: blur(4px);
+    transition: opacity 680ms var(--ease-out-expo), transform 720ms var(--ease-out-expo), filter 660ms var(--ease-out-expo);
+    transition-delay: var(--rd, 0ms);
+  }
+  .v4-home [data-reveal].is-in { opacity: 1; transform: none; filter: none; }
+
+  /* The overview quote's violet rule draws down over its own border. */
+  .rp-overview blockquote { position: relative; border-left-color: transparent; }
+  .rp-overview blockquote::before {
+    content: ''; position: absolute; inset: 0 auto 0 -2px; width: 2px; background: var(--entry-violet);
+    transform-origin: top center; transform: scaleY(0); transition: transform 720ms var(--ease-out-expo) 180ms;
+  }
+  .rp-overview blockquote.is-in::before { transform: scaleY(1); }
+
+  /* Growth: the bars unfold from the right, October first, then their figures and the $200 guide. */
+  .v4-graph .v4-bar { transform-origin: right center; transform: scaleX(0); transition: transform 880ms var(--ease-out-expo); }
+  .v4-graph .v4-month:nth-of-type(2) .v4-bar { transition-delay: 140ms; }
+  .v4-graph.is-in .v4-bar { transform: none; }
+  .v4-graph .unfold-value { opacity: 0; transition: opacity 380ms ease 420ms; }
+  .v4-graph.is-in .unfold-value { opacity: 1; }
+  .v4-refined .v4-graph .v4-month:first-of-type .v4-plot::after { transform-origin: top center; transform: scaleY(0); transition: transform 620ms var(--ease-out-expo) 520ms; }
+  .v4-refined .v4-graph.is-in .v4-month:first-of-type .v4-plot::after { transform: none; }
+}
+@keyframes v4-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes v4-hero-rise { from { opacity: 0; transform: translateY(108%); } to { opacity: 1; transform: none; } }
+@keyframes v4-fade-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes v4-film-settle { from { opacity: .78; clip-path: inset(0 0 0 2.5%); } to { opacity: 1; clip-path: inset(0); } }
+
+/* Compare: a soft highlight crosses the sheet as it unfolds (CompareStage sets --sheen-x and --sheen-o). Only where the
+   sheet unfolds: wide, tall enough, and with motion. */
+@media (min-width: 761px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) {
+  .v4-aperture::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none; opacity: var(--sheen-o, 0);
+    background: linear-gradient(112deg, transparent 18%, rgb(255 255 255 / 32%) 45%, rgb(236 180 135 / 12%) 52%, transparent 74%);
+    transform: translateX(var(--sheen-x, -65%)); transition: opacity 140ms linear;
+  }
+}
+
+/* Growth legend: each item shows its part of both bars. */
+.v4-legend-btn {
+  position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px; margin: -4px -6px;
+  border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; cursor: pointer;
+  transition: color 180ms ease, background-color 180ms ease;
+}
+.v4-legend-btn::after { content: ''; position: absolute; inset: -10px -4px; } /* a 44px target (the button is 25.5px) */
+.v4-legend-btn:hover, .v4-legend-btn[aria-pressed="true"] { color: var(--entry-ink); background: var(--entry-neutral); }
+.v4-legend-btn:focus-visible { outline: 2px solid var(--entry-violet); outline-offset: 2px; }
+.v4-bar > span { transition: opacity 240ms ease, filter 240ms ease; }
+.v4-graph[data-focus="phone"] .v4-bar > :not(.v4-phone),
+.v4-graph[data-focus="paid"] .v4-bar > :not(.v4-paid),
+.v4-graph[data-focus="kept"] .v4-bar > :not(.v4-kept) { opacity: .28; filter: saturate(.5); }
+@media (prefers-reduced-motion: reduce) { .v4-legend-btn, .v4-bar > span { transition: none; } }

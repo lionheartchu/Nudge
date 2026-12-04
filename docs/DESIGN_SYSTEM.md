@@ -2,6 +2,36 @@
 
 > **Authority (2026-11-08).** The current product is the **desktop web implementation** (`src/views/`, `src/connect/`, `src/styles/web.css`, `connect.css`, `link.css`, `tokens.css`), described by the dated desktop entries below, newest first. Older phone-oriented sections are **historical** context only: the v1.1 system from “Product principles” on, the phone frame, `ui.tsx`, `data.ts`, `app.css`, the 390 px layouts and mobile QA. Where they conflict with the code or a newer entry, the code and the newer entry win.
 
+## Homepage motion polish · December 4, 2026 (approved handoff, on `develop`)
+
+- **Source:** `~/Documents/nudge-homepage-motion-polish/HANDOFF_FOR_CLAUDE_CODE.md`, its six core refinements. The prototype's markup isn't copied. Copy, layout, type, palette, the hero film, the Context Lens's FLIP, the Undertow canvas and `chapter.js` are unchanged. The optional enhancements aren't adopted.
+- **Token:** `--ease-out-expo` (`cubic-bezier(0.16, 1, 0.3, 1)`) in `tokens.css`.
+- **Hero** (`homepage-entry.css`):
+  - Desktop: each headline line rises inside its own mask (760ms, at 40 / 125 / 210ms).
+  - Phones: the first two lines run together, so all three fade in place.
+  - The invitation rises at 260ms, and the film settles from a 2.5% left clip.
+  - The hero's line rules are now `h1 > span`, so the mask inside each line isn't styled as a line.
+- **Chapter headings:** six `[data-reveal]` headings rise into focus as they enter, sharp at rest (`filter: none`):
+  - the overview heading and quote;
+  - the Undertow heading and lede;
+  - the Growth heading and paragraph.
+
+  One `IntersectionObserver` in `Homepage.tsx` adds `is-in`: at 18% visible for headings, 45% for the Growth chart and the Context Lens. The overview quote's violet rule draws down over its own (now transparent) border.
+- **Nav** (`Landing.tsx`, `landing.css`):
+  - Sticky. Clear over the hero.
+  - Ivory glass after 40px of scroll: `rgb(250 250 248 / 86%)`, 14px blur.
+  - Dark glass while over `#optical-field`: `rgb(23 32 36 / 74%)`, with a `#f3f1f6` wordmark and link.
+  - The hairline is a shadow, so the nav keeps its height.
+- **Compare:** `placeComposedSheet()` also sets `--sheen-x` and `--sheen-o`. A soft diagonal highlight (`.v4-aperture::after`) crosses the sheet while it reclines and is off at both ends. Only where the sheet unfolds: at least 761 × 560, with motion.
+- **Context Lens:**
+  - `$200` beckons once as the chapter enters.
+  - On hover, `$200` takes a mint tint, drawn with a matching shadow so its box and the FLIP are unchanged, and the sentence around it steps back to 56%.
+  - The +/− symbol turns 180° when the calculation opens.
+- **Growth:**
+  - The bars unfold from the right (October, then November 140ms later); the figures and the $200 guide follow.
+  - The legend items are buttons: a mouse hover shows one part of both bars, a click or tap pins it (`aria-pressed`), with a 44px target.
+- **Reduced motion:** every heading, bar and figure is in its final state at once. There is no entrance, sheen, beckon or drawn rule, and the nav changes without easing. Under reduced motion the homepage diffs to 0px against the previous build, except the glass nav once scrolled.
+
 ## Overview tour and Demo Day polish · December 3, 2026 (on `develop` after PR #10, awaiting review)
 
 - **Source:** Aarushi's onboarding tour (PR #10: `src/components/Tour.tsx`, `src/styles/tour.css`, the `data-tour` targets in `Overview.tsx`). Its six steps, their order, first-visit start (`nudge_overview_tour_done`; off in study sessions and under automation unless `?tour=1`), Skip, Escape and “Take the tour” are kept. This pass only refines it.
