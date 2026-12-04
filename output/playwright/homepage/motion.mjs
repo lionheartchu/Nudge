@@ -1,4 +1,4 @@
-// The homepage motion polish (December 3, 2026): the hero entrance, the sticky nav (glass, and dark glass over the
+// The homepage motion polish (December 3–4, 2026): the hero entrance and scroll cue, the sticky nav (glass, and dark glass over the
 // Undertow chapter), chapter-heading reveals with the overview quote's rule, the Compare sheet's sheen, the Context
 // Lens's discovery cues (with its FLIP and assumption toggle unchanged), the Undertow chapter's own reveal, the Growth
 // bars and legend, reduced motion, phones, and the two entries (Try sample data, Connect accounts).
@@ -37,6 +37,38 @@ const nav = page => page.evaluate(() => { const n = document.querySelector('.lp-
   assert(await style(page, '.v4-invite', 'animationName') === 'v4-fade-rise' && await style(page, '.v4-film', 'animationName') === 'v4-film-settle' && await style(page, '#v4-title > span', 'overflow') === 'hidden', 'Hero: the invitation rises after the lines and the film settles');
   await page.waitForTimeout(1300);
   assert(await page.evaluate(() => [...document.querySelectorAll('#v4-title > span > span, .v4-invite')].every(s => getComputedStyle(s).opacity === '1' && ['none', 'matrix(1, 0, 0, 1, 0, 0)'].includes(getComputedStyle(s).transform))), 'Hero: everything at rest after the entrance');
+
+  // Scroll cue: two chevrons in the text column, 12px below the hero's edge, pulsing in turn; it fades once scrolled
+  const cue = () => page.evaluate(() => {
+    const a = document.querySelector('.v4-scroll'), svg = a.querySelector('svg'), r = a.getBoundingClientRect(), s = svg.getBoundingClientRect();
+    const paths = [...svg.querySelectorAll('path')].map(p => getComputedStyle(p));
+    return {
+      box: [Math.round(r.width), Math.round(r.height)], left: Math.round(s.left), text: Math.round(document.querySelector('.v4-invite').getBoundingClientRect().left),
+      below: Math.round(s.bottom - document.querySelector('.v4-opening').getBoundingClientRect().bottom),
+      onTop: !!document.elementFromPoint(s.left + 8, s.bottom - 3)?.closest('.v4-scroll'),
+      paths: paths.map(p => `${p.animationName} ${p.animationDuration} ${p.animationDelay} ${p.animationIterationCount} ${p.animationPlayState}`),
+      stroke: svg.getAttribute('stroke-width'), opacity: getComputedStyle(a).opacity, visibility: getComputedStyle(a).visibility, events: getComputedStyle(a).pointerEvents,
+      color: getComputedStyle(a).color, violet: getComputedStyle(document.querySelector('.v4-kicker')).color,
+    };
+  });
+  const rest = await cue();
+  assert(rest.box.join() === '44,44' && rest.left === rest.text && rest.below === 12 && rest.onTop && rest.stroke === '1.6', 'Scroll cue: a 44px target in the text column, 12px below the hero’s edge, not covered by the next chapter');
+  assert(rest.paths.join(' | ') === 'v4-cue 1.8s 0s infinite running | v4-cue 1.8s 0.22s infinite running', 'Scroll cue: two chevrons pulse downward, the second 0.22s later');
+  await page.locator('.v4-scroll').hover(); await page.waitForTimeout(250);
+  assert((await cue()).color === rest.violet, 'Scroll cue: violet on hover');
+  await page.mouse.move(1300, 120);
+  await page.evaluate(() => window.scrollTo({ top: 41, behavior: 'instant' })); await page.waitForTimeout(400);
+  const away = await cue();
+  assert(away.opacity === '0' && away.visibility === 'hidden' && away.events === 'none' && away.paths.every(p => p.endsWith('paused')), 'Scroll cue: past 40px it fades out, leaves the tab order and pauses');
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' })); await page.waitForTimeout(400);
+  const back = await cue();
+  assert(back.opacity === '1' && back.visibility === 'visible' && back.paths.every(p => p.endsWith('running')), 'Scroll cue: back near the top it returns');
+  await page.locator('.v4-scroll').click();
+  await page.waitForTimeout(120);
+  const gliding = await page.evaluate(() => scrollY);
+  await page.waitForFunction(() => { const how = document.querySelector('#how'); return Math.abs(how.getBoundingClientRect().top - parseFloat(getComputedStyle(how).scrollMarginTop)) < 2; }, null, { timeout: 4000 }); // #how keeps its 24px scroll margin
+  assert(gliding > 0 && gliding < await page.evaluate(() => scrollY) && await page.evaluate(() => location.hash) === '#how', 'Scroll cue: a click glides to the product overview (#how)');
+  await page.evaluate(() => { history.replaceState(null, '', location.pathname); window.scrollTo({ top: 0, behavior: 'instant' }); }); await page.waitForTimeout(400);
 
   // Nav
   const top = await nav(page);
@@ -149,9 +181,10 @@ const nav = page => page.evaluate(() => { const n = document.querySelector('.lp-
     rule: getComputedStyle(document.querySelector('.rp-overview blockquote')).borderLeftColor,
     beckon: getComputedStyle(document.querySelector('.elens-total label')).animationName,
     navMotion: getComputedStyle(document.querySelector('.lp-nav')).transitionDuration,
+    cue: [...document.querySelectorAll('.v4-scroll path')].map(p => `${getComputedStyle(p).animationName} ${getComputedStyle(p).opacity}`).join(),
   }));
   assert(still.reveals && still.hero && still.bars && still.values && still.sheen === 'none' && still.rule !== 'rgba(0, 0, 0, 0)', 'Reduced motion: every heading, figure and bar is in place at once; no entrance, sheen or drawn rule');
-  assert(still.beckon === 'none' && parseFloat(still.navMotion) < .001, 'Reduced motion: no beckon, and the nav changes without easing');
+  assert(still.beckon === 'none' && parseFloat(still.navMotion) < .001 && still.cue === 'none 0.65,none 0.65', 'Reduced motion: no beckon or pulse (the chevrons rest at 65%), and the nav changes without easing');
   await page.evaluate(() => window.scrollTo({ top: 200, behavior: 'instant' })); await page.waitForTimeout(200);
   assert((await nav(page)).scrolled, 'Reduced motion: the nav still turns to glass');
   await context.close();
@@ -164,8 +197,9 @@ for (const [w, h] of [[390, 844], [360, 780]]) {
     lines: [...document.querySelectorAll('#v4-title > span')].map(s => getComputedStyle(s).display).join(),
     fade: getComputedStyle(document.querySelector('#v4-title > span > span')).animationName,
     sheen: getComputedStyle(document.querySelector('.v4-aperture'), '::after').content,
+    cue: getComputedStyle(document.querySelector('.v4-scroll')).display,
   }));
-  assert(phone.lines === 'inline,inline,block' && phone.fade === 'v4-fade' && phone.sheen === 'none', `${w}: the hero lines keep their phone layout and fade in place; no sheen`);
+  assert(phone.lines === 'inline,inline,block' && phone.fade === 'v4-fade' && phone.sheen === 'none' && phone.cue === 'none', `${w}: the hero lines keep their phone layout and fade in place; no sheen or scroll cue`);
   let widest = 0;
   for (const stop of ['#how', '#feature', '#optical-field', '.v4-growth', '.v4-close']) {
     await scrollTo(page, stop); await page.waitForTimeout(250);

@@ -96,3 +96,29 @@
 .v4-graph[data-focus="paid"] .v4-bar > :not(.v4-paid),
 .v4-graph[data-focus="kept"] .v4-bar > :not(.v4-kept) { opacity: .28; filter: saturate(.5); }
 @media (prefers-reduced-motion: reduce) { .v4-legend-btn, .v4-bar > span { transition: none; } }
+
+/* Hero scroll cue (December 4, 2026): two stacked chevrons in the text column, hanging 12px below the hero's baseline,
+   that pulse downward in turn. Hidden on phones (editorial-v4.css); it fades once the page leaves the top (Homepage.tsx
+   adds is-away). The hero sits above the next chapter so the part below its edge isn't covered. */
+@media (min-width: 761px) {
+  .v4-refined .v4-opening { z-index: 1; }
+  .v4-refined .v4-scroll {
+    bottom: -12px; align-items: flex-end; min-width: 44px; min-height: 44px;
+    transition: opacity 240ms ease, visibility 0s;
+  }
+  .v4-refined .v4-scroll.is-away { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 240ms ease, visibility 0s linear 240ms; }
+  .v4-scroll path { opacity: .25; }
+}
+@media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
+  .v4-scroll path { animation: v4-cue 1.8s ease-in-out infinite; }
+  .v4-scroll path + path { animation-delay: .22s; }
+  .v4-scroll.is-away path { animation-play-state: paused; }
+  /* Anchor links on the homepage (the cue, How it works) glide to their chapter. */
+  html:has(.v4-home) { scroll-behavior: smooth; }
+}
+@media (prefers-reduced-motion: reduce) { .v4-scroll path { opacity: .65; } }
+@keyframes v4-cue {
+  0% { opacity: .25; transform: translateY(-1.5px); }
+  50% { opacity: .9; }
+  100% { opacity: .25; transform: translateY(1.5px); }
+}

@@ -1,3 +1,49 @@
+# Homepage scroll cue · December 4, 2026 (branch `polish/scroll-cue`)
+
+- **Changed:**
+  - `Homepage.tsx`: the chevrons, and the cue's `is-away` state past 40px.
+  - `homepage-entry.css`: placement, pulse, fade, smooth anchors.
+  - `editorial-v4-refined.css`: the earlier arrow anchoring is removed.
+  - `hero-video.mjs`: skips the cue's infinite pulse when waiting for the hero's entrance.
+  - `motion.mjs`: adds six cue checks.
+- **Placement:**
+  - Centring it on the page (as first asked) put it on the film, 46px inside its edge, where muted chevrons barely show.
+  - Per Gloria it stays at the text column's left edge, lowered so the chevrons hang 12px below the hero's baseline.
+  - The hero now sits above the next chapter (`z-index: 1`), which otherwise covered that overhang.
+- **Checks (actual results):**
+  - typecheck, build and vitest (55): passed.
+  - `homepage/motion.mjs`: **43**. The cue checks cover:
+    - the 44px target in the text column, 12px below the edge, on top;
+    - the two pulses, 0.22s apart;
+    - violet on hover;
+    - fading, leaving the tab order and pausing past 40px, and returning;
+    - a click gliding to `#how` (its 24px scroll margin);
+    - reduced motion at 65% with no pulse;
+    - hidden on phones.
+  - The other suites pass:
+
+    | Suite | Checks |
+    |---|---|
+    | `hero-video` | 53 |
+    | `product` | 200 |
+    | `tour` | 95 |
+    | `learning` | 23 |
+    | `outlook` | 33 |
+    | `split` | 44 |
+    | Plaid `mock` | 23 |
+    | Plaid `loading` | 5 |
+    | Plaid `verify` | 70 |
+    | Plaid `dates` | 35 |
+    | Plaid `server` | 16 |
+    | Study A | 396 |
+    | Study B | 1032 |
+    | Study B journey | 132 |
+  - Pixels against the previous capture: only the cue's 13 × 27px area changes at 1440 and 1280; every other stop, and 390 and 360, are 0px.
+- **Evidence** (`output/playwright/homepage/motion/`):
+  - `scroll-cue.mp4` (the pulse, hover and click);
+  - `scroll-cue-closeup.mp4`;
+  - `pairs/scroll-cue-{1440,1280}.png`.
+
 # Homepage motion polish · December 4, 2026 (branch `polish/homepage-motion`, into `develop`)
 
 - **Changed:**

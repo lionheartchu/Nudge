@@ -23,8 +23,6 @@
   .v4-refined .v4-hero-copy { min-height: inherit; display: flex; flex-direction: column; justify-content: center; padding-block: 26px 70px; }
   .v4-refined .v4-hero-copy h1 { font-size: clamp(42px, 5.35vw, 92px); letter-spacing: -.052em; line-height: 1.046; }
   .v4-refined .v4-invite { width: min(35vw, 365px); margin-top: clamp(22px, 3.2svh, 40px); }
-  /* The scroll cue sits on the hero's baseline (the film's bottom edge), in the text column; its 44px target reaches up. */
-  .v4-refined .v4-scroll { bottom: 0; min-width: 44px; align-items: flex-end; }
   .v4-refined .v4-month { --row-top: 24px; --row-bottom: 14px; padding-block: var(--row-top) var(--row-bottom); align-items: stretch; }
   .v4-refined .v4-plot { position: relative; --bar-height: clamp(50px, 4.1vw, 72px); }
   .v4-refined .v4-bar { height: var(--bar-height); }

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { ArrowDown } from '@phosphor-icons/react';
 import { reasonTags } from '../data';
 import { bufferPayment, demo, explain, money, outcome, scenarios, signed } from '../model';
 import { WindowSeat } from './WindowSeat';
@@ -157,9 +156,20 @@ function Growth() {
 
 export function Homepage({ entry, closing }: { entry: ReactNode; closing: ReactNode }) {
   const home = useRef<HTMLDivElement>(null);
+  const cue = useRef<HTMLAnchorElement>(null);
   useEffect(() => {
     const id = location.hash.slice(1);
-    if (['feature', 'how', 'entry', 'optical-field'].includes(id)) document.getElementById(id)?.scrollIntoView();
+    if (['feature', 'how', 'entry', 'optical-field'].includes(id)) document.getElementById(id)?.scrollIntoView({ behavior: 'instant' });
+  }, []);
+  // The scroll cue fades once the page has left the top, and returns near it.
+  useEffect(() => {
+    const link = cue.current!;
+    let frame = 0;
+    const paint = () => { frame = 0; link.classList.toggle('is-away', window.scrollY > 40); };
+    const request = () => { if (!frame) frame = requestAnimationFrame(paint); };
+    window.addEventListener('scroll', request, { passive: true });
+    paint();
+    return () => { cancelAnimationFrame(frame); window.removeEventListener('scroll', request); };
   }, []);
   // Chapter headings rise into focus as they enter; the bars and the Context Lens wait until more of them is in view.
   useEffect(() => {
@@ -187,7 +197,11 @@ export function Homepage({ entry, closing }: { entry: ReactNode; closing: ReactN
         <h1 id="v4-title">{line('Understand', 40)} {line('your money', 125)} {line('while you decide.', 210)}</h1>
         <div className="v4-invite"><p>See what’s due, what you could pay, and what you’d have left.</p>{entry}</div>
       </div>
-      <a className="v4-scroll" href="#how" aria-label="Scroll to product overview"><ArrowDown size={18} aria-hidden /></a>
+      <a ref={cue} className="v4-scroll" href="#how" aria-label="Scroll to product overview">
+        <svg width="16" height="18" viewBox="0 0 16 18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M3 3.5 8 8.5 13 3.5" /><path d="M3 9.5 8 14.5 13 9.5" />
+        </svg>
+      </a>
     </section>
     <div className="v4-passage">
       <CompareStage />
