@@ -1,5 +1,18 @@
 # Nudge progress and handoff
 
+## Homepage motion polish · December 4, 2026 (on `develop`)
+
+- **Source:** `~/Documents/nudge-homepage-motion-polish/HANDOFF_FOR_CLAUDE_CODE.md`, its six core refinements:
+  - the hero entrance;
+  - the sticky glass nav, with dark inversion over Undertow;
+  - the Compare sheen and the quote rule;
+  - Context Lens discovery;
+  - the Undertow heading reveal;
+  - the Growth bar unfold and legend.
+- **Not adopted:** the optional extras.
+- **Unchanged:** copy, layout, the hero film, the Context Lens's FLIP, the Undertow canvas and `chapter.js`, and the product and studies.
+- **Details:** `docs/DESIGN_SYSTEM.md` (top entry) and `design-qa.md`.
+
 ## Demo Day polish · December 3, 2026 (on `develop` after Aarushi's PRs #7–#10, awaiting review)
 
 - **Baseline:** `develop` at c567dc1 with Aarushi's unit tests in CI (#7), Plaid Sandbox statement dates (#8 into `main`, #9 into `develop`) and the Overview tour (#10). All kept.

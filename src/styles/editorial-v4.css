@@ -17,8 +17,8 @@
 .v4-film :is(video, img) { object-position: 56% 50%; } /* nudge-hero; the earlier window-seat film used 62% center */
 .v4-hero-copy { padding: clamp(45px, 7svh, 92px) 0 84px var(--inset); pointer-events: none; }
 .v4-hero-copy h1 { font-size: clamp(62px, 6.45vw, 108px); line-height: 1.02; letter-spacing: -.057em; }
-.v4-hero-copy h1 span { display: table; width: max-content; max-width: 100%; background: var(--entry-ivory); padding: 0 .16em .035em 0; }
-.v4-hero-copy h1 span:last-child { color: var(--entry-violet); }
+.v4-hero-copy h1 > span { display: table; width: max-content; max-width: 100%; background: var(--entry-ivory); padding: 0 .16em .035em 0; }
+.v4-hero-copy h1 > span:last-child { color: var(--entry-violet); }
 .v4-invite { width: min(25vw, 350px); margin-top: clamp(26px, 3.6vh, 52px); }
 .v4-invite p { max-width: 29ch; font-size: clamp(17px, 1.32vw, 21px); line-height: 1.48; color: var(--entry-muted); margin-bottom: 22px; }
 .v4-invite button { pointer-events: auto; }
@@ -95,8 +95,8 @@
   .v4-opening { min-height: auto; display: flex; flex-direction: column; margin-top: 0; }
   .v4-hero-copy { order: -1; padding: 24px var(--inset) 26px; }
   .v4-hero-copy h1 { font-size: clamp(39px, 9.2vw, 64px); }
-  .v4-hero-copy h1 span { display: inline; padding: 0; }
-  .v4-hero-copy h1 span:last-child { display: block; }
+  .v4-hero-copy h1 > span { display: inline; padding: 0; }
+  .v4-hero-copy h1 > span:last-child { display: block; }
   .v4-invite { width: auto; margin-top: 16px; }
   .v4-invite p { margin-bottom: 15px; }
   .v4-film { position: relative; inset: auto; height: clamp(245px, 64vw, 360px); }

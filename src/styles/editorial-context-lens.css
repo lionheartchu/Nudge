@@ -84,3 +84,22 @@
 .elens-filter, .elens-echo { position: absolute; pointer-events: none; }
 .elens-echo { white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .elens-echo { visibility: hidden; } }
+
+/* Discovery (December 3, 2026): $200 is the way in. Its tint is drawn with a matching shadow, so the figure's box, and
+   with it the calculation's FLIP, is unchanged. */
+.elens-total label { border-radius: 4px; transition: background-color 220ms ease, box-shadow 220ms ease, text-decoration-color 220ms ease; }
+.elens[data-open="false"] .elens-total label:hover { background: rgb(24 101 79 / 9%); box-shadow: 0 0 0 4px rgb(24 101 79 / 9%); text-decoration-color: var(--cash); }
+/* While $200 is hovered, the sentence around it steps back. */
+.elens[data-open="false"] :is(.elens-word, .elens-ending) { transition: opacity 240ms var(--ease-out-expo); }
+.elens[data-open="false"] .elens-line:has(.elens-total label:hover) :is(.elens-word, .elens-ending) { opacity: .56; }
+@media (prefers-reduced-motion: no-preference) {
+  /* Once, as the chapter comes into view (Homepage.tsx adds is-in). */
+  .elens.is-in .elens-total label { animation: elens-beckon 1.4s var(--ease-out-expo) 350ms 1; }
+  .elens-foot button > span[aria-hidden="true"] { display: inline-block; transition: transform 320ms var(--ease-out-expo); }
+  .elens[data-open="true"] .elens-foot button > span[aria-hidden="true"] { transform: rotate(180deg); }
+}
+@media (prefers-reduced-motion: reduce) { .elens-total label, .elens[data-open="false"] :is(.elens-word, .elens-ending) { transition: none; } }
+@keyframes elens-beckon {
+  0%, 100% { background-color: transparent; box-shadow: 0 0 0 4px transparent; }
+  38% { background-color: rgb(24 101 79 / 12%); box-shadow: 0 0 0 4px rgb(24 101 79 / 12%); }
+}

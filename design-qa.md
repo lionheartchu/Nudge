@@ -1,3 +1,59 @@
+# Homepage motion polish · December 4, 2026 (branch `polish/homepage-motion`, into `develop`)
+
+- **Changed:**
+  - `Homepage.tsx`: the hero masks, reveals, sheen variables and legend buttons.
+  - `Landing.tsx`: the nav state.
+  - `homepage-entry.css`, `landing.css`, `editorial-context-lens.css`.
+  - `editorial-v4.css` and `editorial-v4-refined.css`: the hero line rules are now `h1 > span`.
+  - `tokens.css`: `--ease-out-expo`.
+- **Adapted from the handoff:**
+  - **The nav hairline is a shadow.** A 1px border made the nav, and the whole page, 1px taller.
+  - **The mask is desktop-only.** On phones the first two lines run together inline, and a mask would put them on separate lines; they fade in place instead.
+  - **The mask rule outranks `.v4-refined`'s `padding: 0`.** At lower specificity the padding was zeroed while the negative margin still applied, so the headline moved.
+  - **The Context Lens section is only observed, not faded.** A blur on the whole full-width section would be heavy.
+  - **The `$200` tint is a shadow, not padding.** This keeps the FLIP measurements unchanged.
+  - **The beckon runs once.** It is tied to `is-in` rather than `data-open`, so it doesn't replay after closing.
+  - **The Growth unfold waits for the chart** (`.v4-graph` at 45%), not the section, so the bars unfold in view.
+  - **The legend target is 45.5px.** The handoff's 4px padding gave 25.5px.
+  - **Legend hover is mouse-only**, so a tap pins rather than flickers.
+  - **The quote's rule draws over the transparent border.** Removing the border would have moved the text 2px.
+- **Checks (actual results):**
+  - `npm run typecheck`, `npm run build` and `npm test` (55): passed.
+  - `homepage/motion.mjs` (new): **37**. It covers:
+    - the hero timing and resting state;
+    - the nav at the top, as glass, as dark glass over Undertow and back, at the same height;
+    - the reveals, the quote rule and the sheen curve (peak, direction, off at both ends);
+    - the Context Lens: the beckon once, the hover dim, the FLIP flight, $200 ↔ $260, the same box after closing, no replay;
+    - Undertow: the canvas drawn and the saved reason still following `--reason-reveal`;
+    - the Growth unfold order, the figures, the guide, and the legend (hover, pin, Enter, 44px);
+    - 1280; reduced motion; 390 and 360 (the phone hero layout, no sheen, no horizontal scroll);
+    - Try sample data and Connect accounts.
+  - `homepage/hero-video.mjs`: **53**. The layout is now measured after the hero's entrance.
+  - The rest pass unchanged:
+
+    | Suite | Checks |
+    |---|---|
+    | `product/verify` | 200 |
+    | `overview/tour` | 95 |
+    | `learning` | 23 |
+    | `outlook` | 33 |
+    | `compare/split` | 44 |
+    | Plaid `mock` | 23 |
+    | Plaid `loading` | 5 |
+    | Plaid `verify` | 70 |
+    | Plaid `dates` | 35 |
+    | Plaid `server` | 16 |
+    | Study A | 396 |
+    | Study B | 1032 |
+    | Study B journey | 132 |
+- **Pixel comparison** (`homepage/motion/capture.mjs`; before = `develop` at eed04c2):
+  - With reduced motion, at 1440, 1280, 390 and 360, the hero is **0 px** and every other stop differs only in the nav band (the glass).
+  - With motion, after each entrance, the desktop hero is **0 px**.
+  - The remaining differences are the live Undertow canvas, and, on phones, headings at the bottom edge that haven't reached their reveal threshold yet.
+- **Evidence:** `output/playwright/homepage/motion/`
+  - `{before,after}/` and `pairs/`;
+  - `homepage-motion.mp4` (40 s at 1440 × 900, from `record.mjs`).
+
 # Demo Day polish · Overview tour, connection sheet, homepage arrow · December 3, 2026 (on `develop` after PR #10, awaiting review)
 
 - **Baseline:** `develop` at c567dc1: Aarushi's unit tests in CI (#7), Plaid Sandbox statement dates (#9; #8 into `main`) and the Overview tour (#10). Nothing of theirs was reverted.
