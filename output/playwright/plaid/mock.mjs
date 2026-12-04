@@ -1,6 +1,6 @@
 // Smoke check of the local Plaid mock (PLAID_MOCK=1 npm run dev): Nudge's connection sheet, the stand-in for Plaid
 // Link and its four simulated returns (two date orders, an old statement, an error), the reading state, the dates in
-// date order, and the connected Overview with its welcome note. Real dev server, no stubs.
+// date order, and the connected Overview. Real dev server, no stubs.
 //   PLAID_MOCK=1 npx vite --port 4183 --strictPort
 //   PLAYWRIGHT_PATH=… node output/playwright/plaid/mock.mjs [http://127.0.0.1:4183/]
 import fs from 'node:fs';
@@ -63,18 +63,18 @@ await button('Close').click();
 const order = () => page.locator('.mini-tl .mtl-lbl').allInnerTexts();
 await openMock();
 await page.locator('.pm-card', { hasText: 'Due before payday' }).click();
-await page.locator('.optical-prep').waitFor({ timeout: 5000 });
-assert(norm(await page.locator('.optical-prep').innerText()).includes('Checking balance Reading… Credit card statement Reading… Recurring bills & payday Checking…'), 'Reading: the preparation shows while the accounts are read');
+await page.locator('.sheet-progress').waitFor({ timeout: 5000 });
+assert((await text('.plaid-dialog')).startsWith('Reading your accounts… First Platypus Bank (mock)') && await page.locator('.prep-row').count() === 0, 'Reading: a quiet progress line while the accounts are read (no staged sequence)');
 await shot('reading');
 await page.locator('.plaid-dialog h2', { hasText: 'Accounts connected' }).waitFor({ timeout: 10000 });
-assert(await page.locator('.optical-prep').count() === 0 && (await text('.plaid-dialog')).startsWith('Accounts connected First Platypus Bank (mock) Everyday Checking'), 'Accounts connected: institution under the heading, then the ledger');
+assert(await page.locator('.sheet-progress').count() === 0 && (await text('.plaid-dialog')).startsWith('Accounts connected First Platypus Bank (mock) Everyday Checking'), 'Accounts connected: institution under the heading, then the ledger');
 assert((await order()).join(' → ') === 'Today → Card due → Next payday' && await page.locator('.dates-why').count() === 0, 'Due before payday: the card due date comes first (no “Ordered chronologically” label)');
 assert(await page.getByLabel('Card due date').inputValue() === day(2) && await page.getByLabel('Next payday').inputValue() === day(17), 'Mock dates are pre-filled');
 await shot('accounts-due-first');
 await button('Continue').click();
 await page.locator('.overview').waitFor();
-assert((await text('.demo-tag')).startsWith('Mock · Local data') && (await text('.overview-heading .fine')).endsWith('First Platypus Bank (mock)') && (await text('main')).includes('$5 short'), 'Overview: the product UI on mock figures, labeled “Mock · Local data”');
-assert((await text('.onboard-tip')).startsWith('First Platypus Bank (mock) connected. Click any dotted financial term') && await page.locator('.onboard-dot.is-connected').count() === 1, 'Overview: the connected welcome note');
+assert((await text('.demo-tag')).startsWith('Mock · Local data') && (await text('.overview-heading .fine')).endsWith('First Platypus Bank (mock) · Take the tour') && (await text('main')).includes('$5 short'), 'Overview: the product UI on mock figures, labeled “Mock · Local data”');
+assert(await page.locator('.onboard-tip').count() === 0, 'Overview: no separate welcome note after connecting');
 await shot('overview');
 
 await openMock();

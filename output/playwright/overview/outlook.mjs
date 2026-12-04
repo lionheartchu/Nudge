@@ -1,6 +1,6 @@
 // Overview › Cash outlook (Aperture Ribbon, src/views/CashOutlook.tsx): the figures from model.ts, both paths and the
 // band, the before-payday column, inspecting a day from the chart (mouse and keyboard) and from Upcoming activity,
-// the include/exclude feedback, the Overview welcome note going after the first chart hover, November (one path), a draft, a simulated result, the link to
+// the include/exclude feedback, no separate welcome note (the tour is the first-use guidance), November (one path), a draft, a simulated result, the link to
 // Compare, and no horizontal overflow at 1440, 1280, 390 and 360.
 //   PLAYWRIGHT_PATH=… node output/playwright/overview/outlook.mjs [http://127.0.0.1:4173/]
 import fs from 'node:fs';
@@ -31,13 +31,13 @@ async function open(viewport, session = null, { tip = false } = {}) {
 const text = async (page, sel) => norm(await page.locator(sel).first().innerText());
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 
-// ---- October from the homepage, with the welcome note
+// ---- October from the homepage
 {
   const { context, page } = await open({ width: 1440, height: 900 }, null, { tip: true });
   await button(page, 'Try sample data').first().click();
   await page.locator('.cash-outlook').waitFor();
   await page.mouse.move(5, 5); // the pointer lands where the homepage button was, over Upcoming activity
-  assert((await text(page, '.onboard-tip')) === 'Exploring Alex’s sample data. Click any dotted financial term to see how Nudge explains it, or inspect the cash timeline below. Got it' && await page.locator('.cash-outlook .onboard-tip').count() === 0, 'First use: one welcome note at the top of the Overview, none inside the chart');
+  assert(await page.locator('.onboard-tip').count() === 0, 'First use: no separate welcome note above the Overview (the tour covers it)');
   assert((await text(page, '.outlook-verdict')) === 'Paying $280 keeps $205 more in checking than paying in full, and leaves $205 unpaid.', 'Verdict: the buffer-keeping payment against paying in full');
   assert((await text(page, '.payday-col')) === 'Before payday · Oct 25 Keep $200 buffer $200 Pay $280 · $205 unpaid Pay in full −$5 Pay $485 · $0 unpaid', 'Before payday · Oct 25: Keep $200 buffer $200 (pay $280) and Pay in full −$5');
   assert((await text(page, '.ribbon-foot')).startsWith('Full payment: $540 − $485 − $60 bill = −$5'), 'The full-payment arithmetic under the chart');
@@ -60,7 +60,6 @@ const button = (page, name) => page.getByRole('button', { name, exact: true });
   const payX = await page.locator('.rb-tick').nth(1).evaluate(t => Number(t.getAttribute('x1')));
   await page.mouse.move(box.x + payX + 2, box.y + 100);
   assert((await text(page, '.probe-readout')) === 'On Oct 21 Card payment Buffer path $260 Full payment $55' && await page.locator('li.overview-payment.is-hilite').count() === 1, 'Hovering the chart at Oct 21 shows both balances and highlights the Card payment row');
-  assert(await page.locator('.onboard-tip').count() === 0 && await page.evaluate(() => localStorage.getItem('nudge_overview_welcome_dismissed')) === 'sample', 'The welcome note goes after the first chart hover, and stays gone for sample data');
   await page.mouse.move(5, 5);
   assert(norm(await page.locator('.probe-readout').innerText()) === 'Daily balance · Oct 20 – Oct 25', 'Leaving the chart returns to the resting readout');
 

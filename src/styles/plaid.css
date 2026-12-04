@@ -42,26 +42,10 @@
 .cred-list strong { color: var(--entry-ink); font-weight: 600; }
 .cred-note { margin-top: 10px; color: var(--entry-soft); font-size: 13px; }
 
-/* Reading: the optical preparation while Plaid's data is in flight (no added waiting). When the data arrives
-   (.is-resolved), every row comes into focus from wherever it is, the light fades, and the statuses read “Read”;
-   about 280 ms later (RESOLVE_MS in PlaidConnect.tsx) the accounts sheet rises in. */
-.optical-prep { position: relative; overflow: hidden; padding: var(--space-7) 32px 28px; background: radial-gradient(360px 220px at 88% 12%, rgb(91 76 181 / 7.5%), transparent 72%), radial-gradient(320px 200px at 14% 92%, rgb(236 180 135 / 9.5%), transparent 74%), var(--entry-panel); }
-.prep-sub { margin-top: 6px; }
-.prep-light { position: absolute; inset: 0; pointer-events: none; transition: opacity 220ms ease; }
-.optical-prep.is-resolved .prep-light { opacity: 0; }
-.prep-beam { position: absolute; top: 0; bottom: 0; left: -12%; width: 22%; pointer-events: none; background: linear-gradient(90deg, transparent 0%, rgb(91 76 181 / 8%) 44%, rgb(91 76 181 / 36%) 50%, rgb(236 180 135 / 14%) 58%, transparent 100%); animation: beam-sweep 1.85s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
-@keyframes beam-sweep { 0% { left: -24%; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { left: 106%; opacity: 0; } }
-.prep-signals { display: flex; flex-direction: column; margin-top: var(--space-5); border-top: 1px solid var(--entry-rule); }
-.prep-row { display: flex; justify-content: space-between; align-items: center; padding: 13px 0; border-bottom: 1px solid var(--entry-rule); color: var(--entry-soft); font-size: var(--font-small); opacity: .45; filter: blur(1.2px); animation: prep-focus 340ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-@keyframes prep-focus { to { opacity: 1; filter: none; color: var(--entry-ink); } }
-.prep-left { display: inline-flex; align-items: center; gap: 10px; }
-.prep-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--entry-violet); }
-.prep-val { color: var(--entry-muted); font-size: 13.5px; font-weight: 540; }
-.optical-prep.is-resolved .prep-row { animation: none; opacity: 1; filter: none; color: var(--entry-ink); transition: opacity 200ms cubic-bezier(0.16, 1, 0.3, 1), filter 200ms cubic-bezier(0.16, 1, 0.3, 1), color 200ms ease; }
-.prep-val.is-done { display: inline-flex; align-items: center; gap: 5px; color: var(--color-positive-text); animation: prep-val-in 180ms ease both; }
-@keyframes prep-val-in { from { opacity: 0; } to { opacity: 1; } }
-.sheet-body.is-entering { animation: sheet-enter 200ms cubic-bezier(0.16, 1, 0.3, 1) both; }
-@keyframes sheet-enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+/* Reading: shown only when reading the accounts takes a moment (Plaid Link has its own progress). */
+.sheet-progress { height: 2px; overflow: hidden; border-radius: 1px; background: var(--entry-rule); }
+.sheet-progress i { display: block; width: 32%; height: 100%; border-radius: 1px; background: var(--entry-violet); animation: sheet-progress 1.1s ease-in-out infinite; }
+@keyframes sheet-progress { from { transform: translateX(-100%); } to { transform: translateX(320%); } }
 
 /* Accounts connected: the ledger and, when needed, the dates to add in date order. */
 .acct-ledger { border-top: 1px solid var(--entry-rule); list-style: none; }
@@ -95,12 +79,11 @@
 .df-err { color: var(--color-deadline-text); font-size: 12.5px; font-weight: 520; }
 
 @media (prefers-reduced-motion: reduce) {
-  .dialog.plaid-dialog, .prep-beam, .sheet-body.is-entering, .prep-val.is-done { animation: none; }
-  .prep-light { display: none; }
-  .prep-row { filter: none; opacity: 1; color: var(--entry-ink); animation: none; }
+  .dialog.plaid-dialog { animation: none; }
+  .sheet-progress i { width: 100%; animation: none; opacity: .5; }
 }
 @media (max-width: 680px) {
-  .sheet-body, .optical-prep { padding: var(--space-6) var(--space-5); }
+  .sheet-body { padding: var(--space-6) var(--space-5); }
 }
 /* Phones: a shorter heading, and the primary action full width with the quiet one beneath it. */
 @media (max-width: 420px) {
