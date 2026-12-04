@@ -196,7 +196,7 @@ await beat();
 // Overview on the connected figures, with concise sources.
 const overview = await text(page);
 assert(norm(await page.locator('.demo-tag').first().innerText()).startsWith('Sandbox · Test data'), 'Header: “Sandbox · Test data” identifies the source once');
-assert(norm(await page.locator('.overview-heading .fine').innerText()).endsWith('· First Platypus Bank') && !/Alex|Chase|Plaid Sandbox test accounts|\(Sandbox\)/.test(overview), 'Overview: the bank once in the heading; no Alex, Chase or repeated Sandbox wording');
+assert(norm(await page.locator('.overview-heading .fine').innerText()).endsWith('· First Platypus Bank · Take the tour') && !/Alex|Chase|Plaid Sandbox test accounts|\(Sandbox\)/.test(overview), 'Overview: the bank once in the heading (then the tour replay); no Alex, Chase or repeated Sandbox wording');
 assert(overview.includes('Everyday Checking ••4821 From First Platypus Bank Checking balance Available balance $540') && overview.includes('Student Rewards Card ••7392 From the card statement'), 'Overview: accounts with short source notes');
 assert(overview.includes('$5 short') && overview.includes(`Due ${short(9)}`) && overview.includes('Entered by you') && overview.includes('Estimated from payroll deposits'), 'Overview: the shortfall; the due date you entered; payday estimated');
 assert(norm(await page.locator('.accounts-source').innerText()) === 'Use sample data Connect other accounts', 'Overview: Use sample data and Connect other accounts');
@@ -359,13 +359,15 @@ try {
   await button(page, 'Use sample data').click();
   assert(await page.locator('dialog[open]').count() === 0 && (await text(page)).includes('Alex’s demo accounts'), 'Use sample data: back on Alex’s Overview');
 
-  // Many accounts (like Plaid's user_good: eight, with a 2019 statement): the sheet scrolls, so the reason and both
-  // actions stay reachable.
+  // Many accounts (like Plaid's user_good: eight, with a 2019 statement, outside Sandbox's date allowance): the reason
+  // comes first, then only the checking account and the card, and both actions stay in view without scrolling.
   await page.setViewportSize({ width: 1440, height: 640 }); // a shorter window, as with a browser banner or a laptop screen
   await connect(page, state, userGood);
-  const sheet = await page.locator('dialog.plaid-dialog').evaluate(d => ({ scrolls: d.scrollHeight > d.clientHeight, y: getComputedStyle(d).overflowY }));
-  await page.locator('.plaid-dialog .problem-list').scrollIntoViewIfNeeded();
-  assert(sheet.scrolls && sheet.y === 'auto' && await page.locator('.plaid-dialog .problem-list').isVisible(), 'Eight accounts: the sheet scrolls to the reason they can’t be compared');
+  const sheetText = await text(page, '.plaid-dialog');
+  const ledger = await page.locator('.plaid-dialog .acct-ledger li').allInnerTexts();
+  assert(sheetText.indexOf('too old for this month’s payment') < sheetText.indexOf('Plaid Checking') && ledger.length === 2 && sheetText.includes('6 other accounts aren’t used for this comparison.'), 'Eight accounts: the reason first, then only checking and the card, with the rest counted');
+  const actions = await page.locator('.plaid-dialog .sheet-actions').boundingBox();
+  assert(await page.locator('dialog.plaid-dialog').evaluate(d => d.scrollTop === 0) && actions.y + actions.height <= 640, 'Eight accounts: both actions are in view without scrolling');
   await button(page, 'Use sample data').click();
   assert(await page.locator('dialog[open]').count() === 0 && (await text(page)).includes('Alex’s demo accounts'), 'Eight accounts: Use sample data is reachable and works');
   await page.setViewportSize({ width: 1440, height: 900 });

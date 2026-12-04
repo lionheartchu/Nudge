@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { ArrowRight, Check } from '@phosphor-icons/react';
+import { ArrowRight } from '@phosphor-icons/react';
 import { Dialog } from '../components/Dialog';
 import { money } from '../model';
 import type { PlaidSession } from '../flow';
@@ -11,9 +11,8 @@ type Step =
   | { name: 'intro'; note?: string }
   | { name: 'opening' }
   | { name: 'linking' } // Plaid Link is open; Nudge's dialog steps aside
-  | { name: 'reading' }
-  | { name: 'resolving'; reading: PlaidReading } // the data is in: the preparation resolves, then gives way to review
-  | { name: 'review'; reading: PlaidReading; entering?: boolean }
+  | { name: 'reading'; institution: string } // Plaid Link has closed; Nudge is reading and checking the accounts
+  | { name: 'review'; reading: PlaidReading }
   | { name: 'error'; message: string };
 
 const isInvestment = (a: PlaidAccount) => a.type === 'investment' || a.type === 'brokerage';
@@ -24,10 +23,9 @@ function amount(a: PlaidAccount) {
   return value === null ? '—' : a.type === 'credit' ? `${money(value)} owed` : money(value);
 }
 const isoValid = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v);
-// Once the accounts are read, the preparation resolves and gives way to review in about this long (plaid.css times
-// the same steps). It follows the data, so nothing appears to still be working after it arrives.
-const RESOLVE_MS = 280;
-const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Plaid Link shows its own progress. After it closes, Nudge's reading state appears only if reading the accounts
+// takes longer than this, so a quick read goes straight to the accounts (the data is never held back).
+const QUIET_MS = 300;
 const shortDate = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
 
 // Three quiet segments: connect, Plaid (and reading), accounts.
@@ -85,12 +83,14 @@ export function PlaidConnect({ mock = false, replacing, onClose, onConnect, onUs
   const live = useRef(true);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
-  useEffect(() => { heading.current?.focus(); }, [step.name]);
+  const [slow, setSlow] = useState(false);
   useEffect(() => {
-    if (step.name !== 'resolving') return;
-    const timer = setTimeout(() => setStep({ name: 'review', reading: step.reading, entering: true }), RESOLVE_MS);
+    setSlow(false);
+    if (step.name !== 'reading') return;
+    const timer = setTimeout(() => setSlow(true), QUIET_MS);
     return () => clearTimeout(timer);
-  }, [step]);
+  }, [step.name]);
+  useEffect(() => { heading.current?.focus(); }, [step.name, slow]);
 
   const start = async () => {
     setStep({ name: 'opening' });
@@ -102,18 +102,18 @@ export function PlaidConnect({ mock = false, replacing, onClose, onConnect, onUs
       if (!live.current) return;
       if (result.status === 'exit') return setStep({ name: 'intro', note: 'Plaid closed before any accounts were connected.' });
       if (result.status === 'error') return setStep({ name: 'error', message: result.message });
-      setStep({ name: 'reading' });
+      setStep({ name: 'reading', institution: result.institution });
       const snapshot = await readAccounts(result.publicToken);
       if (!live.current) return;
       setDue(snapshot.mockDates?.due ?? ''); setPayday(snapshot.mockDates?.payday ?? ''); setTried(false); setLeft({ due: false, payday: false }); setBuildError(null);
       const reading = readSnapshot(snapshot, result.institution);
-      setStep(reducedMotion() ? { name: 'review', reading } : { name: 'resolving', reading });
+      setStep({ name: 'review', reading });
     } catch (error) {
       if (live.current) setStep({ name: 'error', message: error instanceof Error ? error.message : 'Plaid didn’t connect.' });
     }
   };
 
-  if (step.name === 'linking') return null;
+  if (step.name === 'linking' || (step.name === 'reading' && !slow)) return null;
   const title = 'plaid-connect-title';
   const head = (text: string, at: number, institution?: string, sub?: ReactNode) => <div className="sheet-head">
     <div>
@@ -145,21 +145,10 @@ export function PlaidConnect({ mock = false, replacing, onClose, onConnect, onUs
     </div>
   </div>);
 
-  if (step.name === 'reading' || step.name === 'resolving') {
-    const done = step.name === 'resolving';
-    return sheet(<div className={`optical-prep${done ? ' is-resolved' : ''}`}>
-      <div className="prep-light" aria-hidden="true"><div className="prep-beam" /></div>
-      {head('Bringing your accounts into focus…', 1, undefined, <p className="sheet-sub prep-sub">Reading balances, statement details and recent transaction dates.</p>)}
-      <div className="prep-signals" role="status" aria-live="polite">
-        {['Checking balance', 'Credit card statement', 'Recurring bills & payday'].map((label, i) => <div key={label} className="prep-row" style={{ animationDelay: `${260 + i * 500}ms` }}>
-          <span className="prep-left"><i className="prep-dot" />{label}</span>
-          {done
-            ? <span key="done" className="prep-val is-done"><Check size={13} weight="bold" aria-hidden />{i === 2 ? 'Checked' : 'Read'}</span>
-            : <span className="prep-val">{i === 2 ? 'Checking…' : 'Reading…'}</span>}
-        </div>)}
-      </div>
-    </div>);
-  }
+  if (step.name === 'reading') return sheet(<div className="sheet-body">
+    {head('Reading your accounts…', 1, step.institution)}
+    <div className="sheet-progress" role="progressbar" aria-label="Reading your accounts" aria-busy="true"><i /></div>
+  </div>);
 
   if (step.name === 'error') return sheet(<div className="sheet-body">
     {head('Couldn’t connect', 1)}
@@ -171,10 +160,15 @@ export function PlaidConnect({ mock = false, replacing, onClose, onConnect, onUs
   </div>);
 
   const { reading } = step;
+  // Accounts that can't be compared: the reason first, then only the accounts it's about (checking and cards),
+  // with the way out right after them.
+  const relevant = reading.accounts.filter(a => (a.type === 'depository' && a.subtype === 'checking') || a.type === 'credit');
+  const others = reading.accounts.length - relevant.length;
   if (reading.problems.length) return sheet(<div className="sheet-body">
     {head('These accounts can’t be compared yet', 2, reading.institution)}
-    <Ledger accounts={reading.accounts} />
     <ul className="sheet-callout problem-list">{reading.problems.map(p => <li key={p}>{p}</li>)}</ul>
+    {relevant.length > 0 && <Ledger accounts={relevant} />}
+    {others > 0 && <p className="sheet-note">{others === 1 ? '1 other account isn’t' : `${others} other accounts aren’t`} used for this comparison.</p>}
     <div className="sheet-actions">
       <button type="button" className="btn btn-quiet" onClick={start}>Try other accounts</button>
       <button type="button" className="btn btn-primary" onClick={onUseSample}>Use sample data</button>
@@ -200,7 +194,7 @@ export function PlaidConnect({ mock = false, replacing, onClose, onConnect, onUs
       setBuildError(error instanceof Error ? error.message : 'These dates can’t be used.');
     }
   };
-  return sheet(<div className={`sheet-body${step.entering ? ' is-entering' : ''}`}>
+  return sheet(<div className="sheet-body">
     {head('Accounts connected', 2, reading.institution)}
     <Ledger accounts={reading.accounts} />
     {asks > 0 && <section className="dates-block" aria-labelledby="plaid-needed">
